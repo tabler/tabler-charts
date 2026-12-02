@@ -56,7 +56,7 @@ test('the download menu on the chart saves the chosen format', async ({ page }) 
   await toggle.click()
   const menu = page.locator('#export .tc-download-menu')
   await expect(menu).toBeVisible()
-  await expect(menu.getByRole('menuitem')).toHaveText(['PNG', 'SVG', 'JPEG', 'WebP'])
+  await expect(menu.getByRole('menuitem')).toHaveText(['PNG', 'SVG', 'JPEG', 'WebP', 'CSV'])
   const [file] = await Promise.all([
     page.waitForEvent('download'),
     menu.getByRole('menuitem', { name: 'SVG' }).click(),

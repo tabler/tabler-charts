@@ -2,8 +2,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { Chart } from './chart-default.ts'
 import { line } from './charts/line.ts'
-import { downloadChart, exportSVG } from './export.ts'
+import { pie } from './charts/pie.ts'
+import { downloadChart, exportCSV, exportSVG } from './export.ts'
 import { flush } from './scheduler.ts'
+import './time.ts'
 
 const data = {
   labels: ['Mon', 'Tue', 'Wed'],
@@ -126,7 +128,111 @@ describe('exportSVG()', () => {
   })
 })
 
+describe('exportCSV()', () => {
+  const csv = (config: object, options?: { delimiter?: string }) => {
+    const el = document.createElement('div')
+    document.body.append(el)
+    const chart = new Chart(el, { width: 400, height: 200, locale: 'en-US', ...config } as never)
+    return { chart, text: () => exportCSV(chart, options) }
+  }
+
+  test('a row per category and a column per series, with plain values', () => {
+    const { text } = csv({
+      type: line,
+      data: {
+        labels: ['Mon', 'Tue', 'Wed'],
+        series: [
+          { name: 'Price', values: [1234.5, null, -2] },
+          { name: 'Sold', values: [3, 5, 4] },
+        ],
+      },
+      // The file has the numbers, not their display text.
+      y: { format: { style: 'currency', currency: 'USD' } },
+    })
+    expect(text()).toBe(',Price,Sold\r\nMon,1234.5,3\r\nTue,,5\r\nWed,-2,4')
+  })
+
+  test('leaves hidden series out, and has every row whatever the table shows', () => {
+    const { chart, text } = csv({ type: line, data, table: { maxRows: 1 } })
+    expect(text().split('\r\n')).toHaveLength(4)
+    chart.toggleSeries('Sign-ups')
+    flush()
+    expect(text()).toBe(',Visitors\r\nMon,3\r\nTue,5\r\nWed,4')
+  })
+
+  test('dates in ISO 8601 on a time axis', () => {
+    const { text } = csv({
+      type: line,
+      x: { type: 'time' },
+      data: {
+        labels: [new Date(Date.UTC(2026, 0, 1)), new Date(Date.UTC(2026, 0, 2))],
+        series: [{ name: 'A', values: [1, 2] }],
+      },
+    })
+    expect(text()).toBe(',A\r\n2026-01-01T00:00:00.000Z,1\r\n2026-01-02T00:00:00.000Z,2')
+  })
+
+  test('quotes what needs it, and takes another delimiter', () => {
+    const tricky = {
+      labels: ['a,b', 'say "hi"', 'two\nlines'],
+      series: [{ name: 'A;B', values: [1.5, 2, 3] }],
+    }
+    expect(csv({ type: line, data: tricky }).text()).toBe(
+      ',A;B\r\n"a,b",1.5\r\n"say ""hi""",2\r\n"two\nlines",3',
+    )
+    expect(csv({ type: line, data: tricky }, { delimiter: ';' }).text()).toBe(
+      ';"A;B"\r\na,b;1.5\r\n"say ""hi""";2\r\n"two\nlines";3',
+    )
+  })
+
+  test('text is never a formula, numbers keep their sign', () => {
+    const { text } = csv({
+      type: line,
+      data: {
+        labels: ['=SUM(A1:A9)', '@cmd', '-5'],
+        series: [{ name: '+1+1', values: [-1, 2, 3] }],
+      },
+    })
+    expect(text()).toBe(",'+1+1\r\n'=SUM(A1:A9),-1\r\n'@cmd,2\r\n-5,3")
+  })
+
+  test('other chart types give the text of their data table', () => {
+    const { text } = csv({
+      type: pie,
+      data: [
+        { name: 'Direct', value: 75 },
+        { name: 'Search', value: 25 },
+      ],
+    })
+    expect(text()).toBe(',Value,Share\r\nDirect,75,75%\r\nSearch,25,25%')
+  })
+
+  test('needs the chart, not its element', () => {
+    const { el } = mount()
+    expect(() => exportCSV(el as never)).toThrow(/takes the chart/)
+  })
+})
+
 describe('downloadChart()', () => {
+  test('saves the data as a csv file that spreadsheets read as UTF-8', async () => {
+    const { chart } = mount()
+    const created = vi.fn((_blob: Blob) => 'blob:chart')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }))
+    let saved: HTMLAnchorElement | undefined
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved = this
+    })
+    await downloadChart(chart, { format: 'csv' })
+    expect(saved?.download).toBe('Weekly visitors.csv')
+    const blob = created.mock.calls[0]?.[0] as Blob
+    expect(blob.type).toBe('text/csv;charset=utf-8')
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
+    expect(new TextDecoder().decode(bytes)).toBe(exportCSV(chart))
+  })
+
   test('saves an svg file named after the title', async () => {
     const { chart } = mount()
     const created = vi.fn((_blob: Blob) => 'blob:chart')

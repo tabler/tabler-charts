@@ -5,7 +5,9 @@
  * outside), stacked segments and heatmap cells in their middle, lines and
  * points above their point (the last one by default), slices in their
  * middle with their share. A label that does not fit its mark or the plot,
- * or that would cover another one, is left out: labels never overlap.
+ * or that would cover another one, is left out: labels never overlap. One
+ * that would cover a mark of another series is left out too, unless
+ * `overMarks` lets the labels of points lie over the bars they cross.
  */
 import type { ChartConfig, RenderContext } from '../chart.ts'
 import type { PostStep } from '../features.ts'
@@ -19,6 +21,12 @@ export interface ValueLabelOptions {
   format?: NumberFormat
   /** Which points of lines, areas and scatters get a label. Defaults to `'last'`. */
   points?: 'last' | 'all'
+  /**
+   * Let the label of a point lie over a bar or a cell when it has no free
+   * place (a line over bars): every point keeps its label. Labels still
+   * never cover each other. Defaults to `false`.
+   */
+  overMarks?: boolean
 }
 
 /** Space between a mark and its label, and around labels. */
@@ -168,13 +176,17 @@ export function valueLabels(
     // Labels may rise into the margin above the plot, not over the axes.
     const room = { ...area, y: 0, height: area.y + area.height }
     // Glyphs leave a little room at their sides (`slim`): a label may brush a neighbour.
-    const fits = (p: Placed, slim = { ...p.box, x: p.box.x + 5, width: p.box.width - 10 }) =>
+    const slim = (p: Placed): Rect => ({ ...p.box, x: p.box.x + 5, width: p.box.width - 10 })
+    const fits = (p: Placed, over = false) =>
       contains(pie ? area : room, p.box) &&
       (!p.inside || !box || contains(box, p.box)) &&
       (!pie || sliceFits(item, area, share, p.box)) &&
       !placed.some((other) => overlaps(other.box, p.box)) &&
-      !marks.some((mark) => mark !== box && overlaps(mark, slim))
-    const spot = candidates.find((p) => fits(p))
+      (over || !marks.some((mark) => mark !== box && overlaps(mark, slim(p))))
+    // A free place first; with `overMarks`, a point's label may then lie over a bar.
+    const spot =
+      candidates.find((p) => fits(p)) ??
+      (options.overMarks && !box && !pie ? candidates.find((p) => fits(p, true)) : undefined)
     if (spot) placed.push(spot)
   })
 

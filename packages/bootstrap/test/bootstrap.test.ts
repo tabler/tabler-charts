@@ -30,7 +30,7 @@ function rule(css: string, selector: string): string {
 /** `--tc-color-N` colors (2–8) declared in a block of text (the fallback of a `var()`). */
 const palette = (block: string) =>
   Object.fromEntries(
-    [...block.matchAll(/--tc-color-([2-8]):\s*(?:var\(--tblr-[a-z-]+, )?(#[0-9a-f]{6})/g)].map(
+    [...block.matchAll(/--tc-color-([2-8]):\s*(?:var\(--tblr-[a-z0-9-]+, )*(#[0-9a-f]{6})/g)].map(
       (m) => [m[1], m[2]],
     ),
   )
@@ -87,7 +87,7 @@ describe('bootstrap mapping', () => {
       const scopes =
         ':where(:root, [data-bs-theme], [data-bs-theme-primary], [data-bs-theme-base], [data-bs-theme-font], [data-bs-theme-radius])'
       const tokens = rule(tabler, scopes)
-      expect(tokens).toContain('--tc-color-1: var(--tblr-primary, #066fd1)')
+      expect(tokens).toContain('--tc-color-1: var(--tblr-chart-1, var(--tblr-primary, #066fd1))')
       // Charts sit on cards: the surface is Tabler's card background.
       expect(tokens).toContain('--tc-surface: var(--tblr-bg-surface, #fff)')
       expect(tokens).toContain('--tc-tooltip-bg: var(--tblr-tooltip-bg, #0b0b0b)')
@@ -96,7 +96,7 @@ describe('bootstrap mapping', () => {
       expect(tokens).toContain('--tc-grid-color: var(--tblr-border-color-translucent, #e1e0d9)')
       expect(tokens).toContain('--tc-font-family: var(--tblr-body-font-family, inherit)')
       expect(tabler).not.toContain('--bs-')
-      // Series 2–8 stay with the core stylesheet, which reads Tabler's named colors.
+      // Series 2–8 stay with the core stylesheet, which reads Tabler's chart palette.
       expect(tabler).not.toMatch(/--tc-color-[2-8]/)
       expect(tabler).not.toContain('[data-bs-theme=dark]')
     })
@@ -113,7 +113,7 @@ describe('bootstrap mapping', () => {
     test('the built tabler.css is the compiled preset', () => {
       const built = readFileSync(new URL('../dist/tabler.css', import.meta.url), 'utf8')
       expect(built.startsWith('/*! @tabler/charts-bootstrap, Tabler preset | MIT */')).toBe(true)
-      expect(built).toContain('--tc-color-1:var(--tblr-primary,#066fd1)')
+      expect(built).toContain('--tc-color-1:var(--tblr-chart-1,var(--tblr-primary,#066fd1))')
       expect(built).not.toContain('--tc-color-2')
     })
   })

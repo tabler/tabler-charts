@@ -28,18 +28,30 @@ describe('style.css', () => {
     }
     for (const [scope, body] of Object.entries(scopes)) {
       for (const n of SLOTS) {
-        // Tabler's variable first, then the chart's own color.
+        // Tabler's chart palette (series 1–5), then its named color, then the chart's own.
+        const palette = n <= 5 ? `var\\(--tblr-chart-${n}, ` : ''
         expect(body, `${scope} --tc-color-${n}`).toMatch(
-          new RegExp(`--tc-color-${n}:\\s*var\\(--tblr-[a-z-]+, #[0-9a-f]{6}\\)`),
+          new RegExp(`--tc-color-${n}:\\s*${palette}var\\(--tblr-[a-z-]+, #[0-9a-f]{6}\\)`),
         )
       }
       expect(body, `${scope} --tc-surface`).toMatch(/--tc-surface: var\(--tblr-bg-surface, #/)
     }
   })
 
+  test('series 6–8 take no color of Tabler’s chart palette', () => {
+    // --tblr-chart-1 … 5 are primary, green, azure, purple and orange.
+    for (const n of [6, 7, 8]) {
+      const names = [...css.matchAll(new RegExp(`--tc-color-${n}: var\\(--tblr-([a-z]+), `, 'g'))]
+      expect(names).toHaveLength(3)
+      for (const [, name] of names) {
+        expect(['primary', 'green', 'azure', 'purple', 'orange']).not.toContain(name)
+      }
+    }
+  })
+
   test('reads every theme color, the font, radius and shadow from Tabler first', () => {
     for (const [token, variable] of [
-      ['--tc-color-1', 'primary'],
+      ['--tc-color-1', 'chart-1'],
       ['--tc-surface', 'bg-surface'],
       ['--tc-text-color', 'body-color'],
       ['--tc-text-muted', 'secondary'],
