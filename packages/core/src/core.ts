@@ -87,6 +87,15 @@ export type { PieOptions, PieSlice } from './charts/pie.ts'
 export { donut, pie } from './charts/pie.ts'
 export type { RadarOptions, RadialAxisOptions } from './charts/radar.ts'
 export { radar } from './charts/radar.ts'
+export type {
+  RangeAxisOptions,
+  RangeBarAnnotation,
+  RangeBarItem,
+  RangeBarOptions,
+  RangeRowAxisOptions,
+  RangeValue,
+} from './charts/range-bar.ts'
+export { rangeBar } from './charts/range-bar.ts'
 export type { SankeyData, SankeyLink, SankeyNode, SankeyOptions } from './charts/sankey.ts'
 export { sankey } from './charts/sankey.ts'
 export type { ScatterOptions, ScatterPoint, ScatterSeries } from './charts/scatter.ts'

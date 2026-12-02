@@ -22,6 +22,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
@@ -69,6 +70,7 @@ const KINDS = [
   'treemap',
   'percentage-bar',
   'funnel',
+  'range-bar',
 ] as const
 
 /** Named parts of a whole, for the types that take a list of `{ name, value }`. */
@@ -210,6 +212,12 @@ function config(): ChartConfig<object> {
       return { type: percentageBar, ...common, data: parts() } as never
     case 'funnel':
       return { type: funnel, ...common, data: parts() } as never
+    case 'range-bar':
+      return {
+        type: rangeBar,
+        ...common,
+        data: labels.map((_, i) => ({ name: `R${i % 4}`, from: i, to: i + 1 + rnd() * 5 })),
+      } as never
     default:
       return {
         type: candlestick,

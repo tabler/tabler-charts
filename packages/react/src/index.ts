@@ -37,7 +37,9 @@ import {
   percentageBar,
   pie,
   type RadarOptions,
+  type RangeBarOptions,
   radar,
+  rangeBar,
   type SankeyOptions,
   type ScatterOptions,
   type SparklineOptions,
@@ -113,4 +115,8 @@ export const PercentageBarChart: ChartComponent<PercentageBarOptions> =
 export const FunnelChart: ChartComponent<FunnelOptions> = /* @__PURE__ */ chartComponent(
   funnel,
   'FunnelChart',
+)
+export const RangeBarChart: ChartComponent<RangeBarOptions> = /* @__PURE__ */ chartComponent(
+  rangeBar,
+  'RangeBarChart',
 )

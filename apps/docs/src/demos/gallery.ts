@@ -18,6 +18,7 @@ import {
   percentageBar,
   pie,
   radar,
+  rangeBar,
   sankey,
   scatter,
   sparkline,
@@ -1065,6 +1066,25 @@ const ITEMS: Item[] = [
             ),
           ),
       },
+    },
+  })),
+  seeded('Range bar', () => ({
+    title: 'Range bar',
+    note: 'A release roadmap on a time axis: one row per phase with a bar from its start to its end, and a line for today.',
+    span: 2,
+    config: {
+      type: rangeBar,
+      ...common,
+      aspectRatio: 2.6,
+      data: [
+        { name: 'Research', from: '2026-01-05', to: '2026-02-10' },
+        { name: 'Design', from: '2026-02-01', to: '2026-03-15' },
+        { name: 'Development', from: '2026-03-01', to: '2026-05-20' },
+        { name: 'Testing', from: '2026-05-01', to: '2026-06-10' },
+        { name: 'Launch', from: '2026-06-10', to: '2026-06-24', color: 'var(--tc-color-6)' },
+      ],
+      x: { type: 'time', utc: true },
+      annotations: [{ x: '2026-04-08', label: 'Today' }],
     },
   })),
 ]

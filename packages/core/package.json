@@ -171,6 +171,10 @@
       "import": "./dist/radar.js",
       "require": "./dist/radar.cjs"
     },
+    "./range-bar": {
+      "import": "./dist/range-bar.js",
+      "require": "./dist/range-bar.cjs"
+    },
     "./sankey": {
       "import": "./dist/sankey.js",
       "require": "./dist/sankey.cjs"

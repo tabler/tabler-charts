@@ -12,6 +12,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
@@ -41,4 +42,5 @@ export const types: Readonly<Record<string, ChartType<never>>> = {
   treemap,
   'percentage-bar': percentageBar,
   funnel,
+  'range-bar': rangeBar,
 } as Record<string, ChartType<never>>

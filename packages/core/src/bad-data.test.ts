@@ -15,6 +15,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
@@ -216,6 +217,21 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
             },
       ),
   ],
+  [
+    'range bar',
+    rangeBar as ChartType<object>,
+    () =>
+      list(() =>
+        chance(0.1)
+          ? junk()
+          : {
+              name: text(),
+              from: chance(0.3) ? junk() : pick([num(), '2026-01-01', 'not a date']),
+              to: chance(0.3) ? junk() : pick([num(), '2026-02-01', new Date(Number.NaN)]),
+              color: color(),
+            },
+      ),
+  ],
   ['sparkline', sparkline as ChartType<object>, () => list(num)],
   [
     'map',
@@ -374,6 +390,7 @@ test('numeric options that are not finite count as left out', () => {
     [percentageBar, slices, ['gap', 'radius', 'maxSlices']],
     [funnel, slices, ['radius']],
     [scatter, { series: [{ name: 'A', points: [{ x: 1, y: 2, size: 3 }] }] }, ['radius']],
+    [rangeBar, [{ name: 'a', from: 1, to: 3 }], ['radius', 'maxBarWidth', 'groupPadding']],
     [sparkline, [1, 2, 3], ['pointRadius']],
     [
       candlestick,
