@@ -1,5 +1,5 @@
 import type { ChartType } from '../chart.ts'
-import { seriesLegend, seriesTable } from './cartesian.ts'
+import { seriesLegend, seriesTable, windowed } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
 import { type LineOptions, renderLines } from './line.ts'
 
@@ -20,6 +20,7 @@ export type AreaOptions = Omit<LineOptions, 'area'>
 export const area: ChartType<AreaOptions> = {
   name: 'area',
   clean: cleanData(cleanSeries),
+  prepare: windowed,
   render: (options, ctx) => renderLines(options, ctx, true),
   legend: (options) => seriesLegend(options.data),
   table: (options, ctx, limit) => seriesTable(options, ctx, limit),

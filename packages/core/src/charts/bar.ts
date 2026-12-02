@@ -17,6 +17,7 @@ import {
   seriesLegend,
   seriesScale,
   seriesTable,
+  windowed,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
 import { horizontalLayout } from './horizontal.ts'
@@ -61,6 +62,7 @@ export interface BarOptions extends CartesianOptions {
 export const bar: ChartType<BarOptions> = {
   name: 'bar',
   clean: cleanData(cleanSeries),
+  prepare: windowed,
   render(options, ctx) {
     const {
       radius = 4,

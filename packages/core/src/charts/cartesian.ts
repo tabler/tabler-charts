@@ -29,6 +29,7 @@ import { type ClassValue, h, type Props, type VNode } from '../vnode.ts'
 import type { Annotation } from './annotations.ts'
 import { finite } from './clean.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
+import type { Zoomable } from './view.ts'
 
 /** Category label on the x axis. */
 export type Label = string | number | Date
@@ -152,7 +153,7 @@ export interface CategoryAxisOptions {
   reverse?: boolean
 }
 
-export interface CartesianOptions {
+export interface CartesianOptions extends Zoomable {
   data: CartesianData
   y?: ValueAxisOptions
   /**
@@ -208,6 +209,13 @@ export interface CartesianLayout {
   /** Clip path definition and its url, for the marks group. */
   clip: { def: VNode; url: string }
 }
+
+/**
+ * The options a chart type draws: the ones given, or only the categories of
+ * their `view` (`prepare()` of the chart types that can be zoomed).
+ */
+export const windowed = <O extends Zoomable>(options: O): O =>
+  options.view || options.zoom ? feature('zoom').window(options) : options
 
 export const TICK_SPACING = 60
 /** Horizontal value axes need more room per label. */

@@ -40,5 +40,6 @@ export default defineConfig({
     'src/decimate.ts',
     'src/time.ts',
     'src/log.ts',
+    'src/zoom.ts',
   ],
 })
