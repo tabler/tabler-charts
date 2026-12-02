@@ -2,9 +2,7 @@ import { bar } from '@tabler/charts'
 import { C, definePage } from '../page.ts'
 
 /** Three weeks of a shop: the price moves, and the units sold answer it. */
-const PRICE = [
-  24, 24, 23, 22, 22, 21, 19, 18, 18, 19, 21, 22, 24, 25, 26, 26, 25, 23, 22, 20, 19,
-]
+const PRICE = [24, 24, 23, 22, 22, 21, 19, 18, 18, 19, 21, 22, 24, 25, 26, 26, 25, 23, 22, 20, 19]
 const SOLD = [
   310, 325, 350, 372, 365, 410, 468, 492, 480, 455, 402, 380, 330, 298, 275, 262, 290, 345, 376,
   430, 462,
