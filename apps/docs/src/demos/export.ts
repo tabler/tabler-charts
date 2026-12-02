@@ -7,7 +7,7 @@ export const exportDemo: Demo = {
   id: 'export',
   title: 'Export',
   description:
-    'Save a chart as SVG, PNG, JPEG or WebP, or its data as CSV: with the download menu in the chart’s corner (download: true), or from code. The export copies the computed styles into a standalone SVG (so CSS theming and custom properties come along), draws the legend in, leaves hover marks out, and renders images at 2× by default.',
+    'Save a chart as SVG, PNG, JPEG or WebP: with the download menu in the chart’s corner (download: true), or from code. The export copies the computed styles into a standalone SVG (so CSS theming and custom properties come along), draws the legend in, leaves hover marks out, and renders images at 2× by default.',
   mount(el, controls) {
     const chart = new Chart(el, {
       type: bar,
