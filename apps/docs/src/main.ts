@@ -140,3 +140,6 @@ for (const demo of demos) {
   demo.mount(chart, createControls(controls))
   if (!controls.childElementCount) controls.remove()
 }
+// A demo that renders later (React) takes its random data from here, so it does
+// not change with the demo that happens to be last. Any fixed text does.
+;(window as { __tcSeed?: (id: string) => void }).__tcSeed?.('zoom')
