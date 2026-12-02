@@ -7,6 +7,7 @@
     "paths": {
       "@tabler/charts": ["../../packages/core/src/index.ts"],
       "@tabler/charts/export": ["../../packages/core/src/export.ts"],
+      "@tabler/charts/zoom": ["../../packages/core/src/zoom.ts"],
       "@tabler/charts/maps/world": ["../../packages/core/src/maps/world.ts"]
     }
   },

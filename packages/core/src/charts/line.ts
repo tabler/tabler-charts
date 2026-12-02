@@ -20,6 +20,7 @@ import {
   seriesLegend,
   seriesScale,
   seriesTable,
+  windowed,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
 import type { EndLabelOptions } from './end-labels.ts'
@@ -274,6 +275,7 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
 export const line: ChartType<LineOptions> = {
   name: 'line',
   clean: cleanData(cleanSeries),
+  prepare: windowed,
   render: (options, ctx) => renderLines(options, ctx, false),
   legend: (options) => seriesLegend(options.data),
   table: (options, ctx, limit) => seriesTable(options, ctx, limit),

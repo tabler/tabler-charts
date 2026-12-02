@@ -120,6 +120,42 @@ test.describe('interaction', () => {
     await expect(chart).toHaveScreenshot('interaction-donut-hover.png')
   })
 
+  test('zoom: the wheel, a dragged range and the reset button', async ({ page }) => {
+    await open(page, '#zoom')
+    const demo = page.locator('#zoom')
+    const svg = demo.locator('svg.tc-chart')
+    const view = demo.locator('output')
+    await svg.scrollIntoViewIfNeeded()
+    await expect(view).toHaveText('90 – 119')
+    const box = (await svg.boundingBox()) as { x: number; y: number; width: number; height: number }
+    const at = (share: number) => [box.x + box.width * share, box.y + box.height * 0.5] as const
+    // The wheel zooms the chart, and the page stays where it is.
+    const scrolled = await page.evaluate(() => window.scrollY)
+    await page.mouse.move(...at(0.5))
+    await page.mouse.wheel(0, -300)
+    await expect(view).not.toHaveText('90 – 119')
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+    await demo.getByRole('button', { name: 'Reset zoom' }).click()
+    await expect(view).toHaveText('everything')
+    // A drag draws the range, then shows it.
+    await page.mouse.move(...at(0.3))
+    await page.mouse.down()
+    await page.mouse.move(...at(0.6), { steps: 5 })
+    await settle(page)
+    await expect(demo.locator('.tc-zoom-selection')).toBeVisible()
+    await expect(demo.locator('.tc-tooltip[data-visible]')).toHaveCount(0)
+    await page.mouse.up()
+    await expect(demo.locator('.tc-zoom-selection')).toHaveCount(0)
+    await expect(view).not.toHaveText('everything')
+    const [start, end] = ((await view.textContent()) ?? '').split(' – ').map(Number)
+    expect(start).toBeGreaterThan(20)
+    expect(end).toBeLessThan(90)
+    expect((end as number) - (start as number)).toBeGreaterThan(20)
+    await page.keyboard.press('0')
+    await svg.dblclick({ position: { x: box.width / 2, y: box.height / 2 } })
+    await expect(view).toHaveText('everything')
+  })
+
   test('keyboard focus and navigation', async ({ page }) => {
     await open(page, '#line')
     const chart = page.locator('#line .demo-chart')

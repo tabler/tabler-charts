@@ -13,8 +13,9 @@
  * and `data-observe` also initializes charts added later and destroys
  * removed ones.
  */
-// A script tag cannot import an entry: the download menu's saver comes along.
+// A script tag cannot import an entry: the download menu's saver and zoom come along.
 import '@tabler/charts/export'
+import '@tabler/charts/zoom'
 import { init, observe } from './index.ts'
 
 if (typeof document !== 'undefined') {

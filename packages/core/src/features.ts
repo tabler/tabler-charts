@@ -7,8 +7,10 @@ import type { patternFills } from './charts/patterns.ts'
 import type { markerClip, markerPath } from './charts/point-shapes.ts'
 import type { sliceLabels } from './charts/slice-labels.ts'
 import type { timeAxis } from './charts/time-axis.ts'
+import type { viewWindow } from './charts/view.ts'
 import type { downloadChart } from './export-chart.ts'
 import type { Interaction } from './interaction.ts'
+import type { ChartPlugin } from './plugin.ts'
 import type { hydrate } from './render/hydrate.ts'
 import type { morph } from './render/morph.ts'
 import type { sweep } from './render/sweep.ts'
@@ -19,7 +21,7 @@ import type { ChildInput } from './vnode.ts'
 
 /**
  * Optional features that chart types look up at render time. Each lives in
- * its own module (`@tabler/charts/time`, `/log`, `/decimate`, `/line`, `/annotations`, `/end-labels`, `/slice-labels`) and registers
+ * its own module (`@tabler/charts/time`, `/log`, `/decimate`, `/line`, `/annotations`, `/end-labels`, `/slice-labels`, `/zoom`) and registers
  * itself when imported; `@tabler/charts` registers all of them, while
  * `@tabler/charts/core` starts empty so unused code never ships.
  */
@@ -60,6 +62,11 @@ export interface Features {
   'point-shapes'?: typeof markerPath
   /** The same shapes for legend and tooltip swatches, as CSS shapes. */
   swatch?: typeof markerClip
+  /**
+   * Behind `view` and `zoom` in cartesian charts: the window of categories a
+   * chart type draws, and what the `zoom()` plugin installs on a chart.
+   */
+  zoom?: { window: typeof viewWindow; install: ChartPlugin['install'] }
   /** Saving a chart as a file, behind the `download` menu. */
   export?: typeof downloadChart
 }
