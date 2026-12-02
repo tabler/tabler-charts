@@ -33,6 +33,7 @@ import { timeDemo } from './demos/time.ts'
 import { treemapDemo } from './demos/treemap.ts'
 import { valueLabelsDemo } from './demos/value-labels.ts'
 import { vueDemo } from './demos/vue.ts'
+import { zoomDemo } from './demos/zoom.ts'
 import { setupThemeSwitch } from './theme.ts'
 
 const demos: Demo[] = [
@@ -60,6 +61,7 @@ const demos: Demo[] = [
   numberFormatDemo,
   rtlDemo,
   syncDemo,
+  zoomDemo,
   exportDemo,
   customType,
   elementDemo,

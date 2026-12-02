@@ -65,7 +65,10 @@
     "./src/morph.ts",
     "./dist/export.js",
     "./dist/export.cjs",
-    "./src/export.ts"
+    "./src/export.ts",
+    "./dist/zoom.js",
+    "./dist/zoom.cjs",
+    "./src/zoom.ts"
   ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -198,6 +201,10 @@
     "./value-labels": {
       "import": "./dist/value-labels.js",
       "require": "./dist/value-labels.cjs"
+    },
+    "./zoom": {
+      "import": "./dist/zoom.js",
+      "require": "./dist/zoom.cjs"
     },
     "./package.json": "./package.json",
     "./style.css": "./dist/style.css"

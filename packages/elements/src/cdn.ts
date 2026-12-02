@@ -10,8 +10,9 @@
  *
  * Add `data-no-styles` to the script tag to load the stylesheet yourself.
  */
-// A script tag cannot import an entry: the download menu's saver comes along.
+// A script tag cannot import an entry: the download menu's saver and zoom come along.
 import '@tabler/charts/export'
+import '@tabler/charts/zoom'
 import { defineChartElement } from './index.ts'
 
 if (typeof document !== 'undefined') {

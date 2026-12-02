@@ -9,7 +9,7 @@
 module.exports = {
   files: [
     // Typical imports, bundled and minified by scripts/bundles.mjs.
-    { path: '.size/core-line.js', maxSize: '13KB' },
+    { path: '.size/core-line.js', maxSize: '13.05KB' },
     { path: '.size/core-area.js', maxSize: '13KB' },
     { path: '.size/core-bar.js', maxSize: '12.5KB' },
     { path: '.size/core-pie.js', maxSize: '8.75KB' },
@@ -28,6 +28,7 @@ module.exports = {
     { path: '.size/core-candlestick.js', maxSize: '11.25KB' },
     { path: '.size/core-line-tooltip-legend.js', maxSize: '15.5KB' },
     { path: '.size/export-svg-image-download.js', maxSize: '2.5KB' },
+    { path: '.size/zoom.js', maxSize: '3.25KB' },
     { path: '.size/default-chart-line.js', maxSize: '25.25KB' },
     { path: '.size/ssr-charttostring-line.js', maxSize: '10.5KB' },
     { path: '.size/elements-core-line.js', maxSize: '14.5KB' },
@@ -37,9 +38,9 @@ module.exports = {
     { path: '.size/bootstrap-data-api.js', maxSize: '52.25KB' },
     { path: '.size/everything.js', maxSize: '54.5KB' },
     // Shipped as they are.
-    { path: 'packages/core/dist/style.css', maxSize: '4.5KB' },
-    { path: 'packages/elements/dist/tabler-charts.min.js', maxSize: '60.5KB' },
-    { path: 'packages/bootstrap/dist/tabler-charts-bootstrap.min.js', maxSize: '60.5KB' },
+    { path: 'packages/core/dist/style.css', maxSize: '4.55KB' },
+    { path: 'packages/elements/dist/tabler-charts.min.js', maxSize: '63KB' },
+    { path: 'packages/bootstrap/dist/tabler-charts-bootstrap.min.js', maxSize: '63KB' },
     { path: 'packages/bootstrap/dist/bootstrap.css', maxSize: '600B' },
     { path: 'packages/bootstrap/dist/tabler.css', maxSize: '600B' },
   ],

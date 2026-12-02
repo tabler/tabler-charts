@@ -73,6 +73,7 @@ Chart types have their own entries (`@tabler/charts/line`, `/bar`, `/pie` …). 
 | `@tabler/charts/slice-labels` | `labels` on pie and donut charts: each slice named beside the chart |
 | `@tabler/charts/hydrate` | Taking over server-rendered markup node by node (otherwise it is replaced) |
 | `@tabler/charts/export` | `exportSVG()`, `exportImage()`, `downloadChart()`, and the `download` menu option (also with the default `Chart`) |
+| `@tabler/charts/zoom` | `zoom: true` and `view` on line, area, bar and candlestick charts (also with the default `Chart`) |
 
 A feature you use but did not import throws an error that names the import.
 
@@ -240,6 +241,36 @@ Charts with the same `sync` group share the hover: the category under the pointe
 new Chart('#visitors', { type: line, data: visitors, sync: 'week' })
 new Chart('#signups', { type: bar, data: signups, sync: 'week' })
 ```
+
+### Zoom
+
+`zoom: true` lets the reader zoom along the categories of line, area, bar and candlestick charts. The code comes with an import of its own, so charts that are never zoomed do not carry it; the chart tells you when the import is missing.
+
+```js
+import { Chart, line } from '@tabler/charts'
+import '@tabler/charts/zoom'
+
+const chart = new Chart('#traffic', { type: line, data, zoom: true })
+```
+
+| Input | What it does |
+| --- | --- |
+| Wheel, or a pinch | Zooms around the category under the pointer |
+| Drag over the plot | Shows the range dragged over |
+| Shift + drag, Shift + wheel, or a sideways wheel | Moves the range |
+| Double click | Shows everything again |
+| The buttons in the corner (`.tc-zoom`) | Zoom in, zoom out, reset |
+| `+`, `-`, `0`, Shift + arrow (chart in focus) | Zoom in, zoom out, reset, move the range |
+
+The range shown is the `view` option: the indexes of the first and last category, both included. Set it to start zoomed in or to zoom from your own controls, and read it from `chart.config.view` (it is `undefined` when everything is shown). The chart draws the categories of the view like any other data, so the value axis, stacks, the tooltip and the table follow the range, and `hit.index` in events counts from the start of the view (`hit.label` names the category).
+
+```js
+new Chart('#traffic', { type: line, data, zoom: true, view: { start: 90, end: 119 } })
+chart.update({ view: { start: 0, end: 29 } })
+chart.on('render', () => console.log(chart.config.view))
+```
+
+`zoom` also takes an object: `{ wheel: false }` leaves the wheel to the page, `{ controls: false }` hides the buttons, `{ min: 7 }` is the fewest categories a reader can zoom in to (2 by default), and `{ labels: { in, out, reset } }` names the buttons in another language. On the core, add the `zoom()` plugin.
 
 ### Data from outside
 

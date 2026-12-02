@@ -79,6 +79,7 @@ const CASES = [
     'export (svg, image, download)',
     `export { exportSVG, exportImage, downloadChart } from '${DIST}export.js'`,
   ],
+  ['zoom', `export { installZoom, viewWindow } from '${DIST}zoom.js'`],
   ['default Chart + line', `export { Chart, line } from '${DIST}index.js'`],
   [
     'SSR: chartToString + line',

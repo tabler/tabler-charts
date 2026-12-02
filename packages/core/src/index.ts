@@ -2,9 +2,10 @@
  * `@tabler/charts`: everything from `@tabler/charts/core`, with a `Chart`
  * that installs the built-in plugins (tooltip, legend, keyboard, …) and
  * every optional feature registered (time and log axes, decimation,
- * annotations, pattern fills, value labels, end labels, slice labels, point shapes). The one exception
- * is the `download` menu's saver: `import '@tabler/charts/export'` adds it,
- * so charts that never offer a download do not carry the export code.
+ * annotations, pattern fills, value labels, end labels, slice labels, point shapes). The exceptions
+ * are the `download` menu's saver and zoom: `import '@tabler/charts/export'`
+ * and `import '@tabler/charts/zoom'` add them, so charts that never offer a
+ * download or a zoom do not carry their code.
  */
 
 import { annotationLayers, annotationValues } from './charts/annotations.ts'
