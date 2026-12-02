@@ -20,6 +20,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { treemap } from './charts/treemap.ts'
@@ -100,6 +101,7 @@ const cases: [string, Record<string, unknown>][] = [
     },
   ],
   ['funnel stage', { type: funnel, data: [{ name: 'A', value: 4, color: EVIL }] }],
+  ['range bar', { type: rangeBar, data: [{ name: 'A', from: 1, to: 4, color: EVIL }] }],
   [
     'scatter series',
     { type: scatter, data: { series: [{ name: 'A', color: EVIL, points: [{ x: 1, y: 2 }] }] } },

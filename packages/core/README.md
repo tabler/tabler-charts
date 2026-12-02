@@ -68,7 +68,7 @@ Chart types have their own entries (`@tabler/charts/line`, `/bar`, `/pie` …). 
 | `@tabler/charts/time` | `x: { type: 'time' }`: points at their real distance in time, calendar ticks, date labels |
 | `@tabler/charts/log` | `y: { scale: 'log' }` |
 | `@tabler/charts/decimate` | `decimate: 500` on line and area charts (LTTB downsampling) |
-| `@tabler/charts/annotations` | `annotations` on line, area, bar and candlestick charts |
+| `@tabler/charts/annotations` | `annotations` on line, area, bar, candlestick and range bar charts |
 | `@tabler/charts/end-labels` | `endLabels` on line and area charts: each line named at its end |
 | `@tabler/charts/slice-labels` | `labels` on pie and donut charts: each slice named beside the chart |
 | `@tabler/charts/hydrate` | Taking over server-rendered markup node by node (otherwise it is replaced) |
@@ -92,6 +92,7 @@ A feature you use but did not import throws an error that names the import.
 | `treemap` | `[{ name, value }]`, or groups `[{ name, children }]` | `gap`, `radius`, `labels` (names and values in the tiles), `format`, `colorBy: 'value'` (one hue, `--tc-heat-color`, lighter as the value drops) with `min`, `max`, `colors` + `mid` (a scale of colors); `--tc-treemap-opacity` fades the tiles |
 | `percentageBar` | `[{ name, value }]` | `order: 'data' \| 'size'`, `maxSlices` (the rest is grouped into `othersLabel`), `gap`, `radius`, `format`; a strip 16 px tall unless `height` is set |
 | `funnel` | `[{ name, value }]`, in the order of the process | `labels` (name, value and share of the first stage above every stage), `radius`, `format`; `--tc-funnel-color` is the color the stages shade towards |
+| `rangeBar` | `[{ name, from, to }]` (dates, or numbers) | `x: { type: 'time' }` for dates (`min`, `max`, `format`, `utc`), `radius`, `maxBarWidth`, `annotations` (`x`: a moment or a period, `y`: a row); ranges with the same `name` share a row |
 | `scatter` | `{ labels?, series: [{ name, points: [{ x, y, size? }] }] }` | `radius`, `size` (bubble radii); points with `size` are bubbles; with `labels` (or a text `x`) the x axis shows categories and each point stands at the label its `x` names |
 | `heatmap` | `{ labels, series }` (rows) | `min`, `max`, `ranges`, `colors` + `mid` (scales), `colorBy: 'series'` |
 | `calendar` | `[{ date, value }]`, or `{ series }` of them (added up per day) | `weeks`, `from`, `to` (more than a year is split into bands of twelve months), `weekStart`, `levels`, `min`, `max`, `colors` + `mid` (a scale of colors, `'diverging'` around zero), `scale`, `dateFormat`; the height follows the range unless `aspectRatio` or `height` is set |
@@ -220,7 +221,7 @@ A chart type of your own gets labels from its hits like the built-in ones. Its `
 
 ### Right to left
 
-`rtl` mirrors line, area, bar, candlestick, scatter, heatmap, sparkline, sankey and percentage bar charts for right-to-left pages: the value axis on the right, categories from the right, flows running to the left, the arrow keys following the screen. The legend, the tooltip and the download menu follow the chart: they read right to left (the menu in the left corner) even on a left-to-right page.
+`rtl` mirrors line, area, bar, range bar, candlestick, scatter, heatmap, sparkline, sankey and percentage bar charts for right-to-left pages: the value axis on the right, categories from the right, flows running to the left, the arrow keys following the screen. The legend, the tooltip and the download menu follow the chart: they read right to left (the menu in the left corner) even on a left-to-right page.
 
 `legend: { position: 'left' }` or `'right'` puts the legend beside the chart, its entries stacked, and the chart takes the remaining width (sides swap with `rtl`). `'auto'` puts it on the right when the chart keeps two thirds of the container that way and below it otherwise, so a card is not taller on a wide screen and not cramped on a phone. The legend's `data-position` says where it ended up, for styling.
 

@@ -77,6 +77,7 @@ describe('built package', () => {
     const { world } = await import('../dist/maps/world.js')
     const { candlestick } = await import('../dist/candlestick.js')
     const { sparkline } = await import('../dist/sparkline.js')
+    const { rangeBar } = await import('../dist/range-bar.js')
     for (const type of [line, area, bar])
       expect(chartToString({ type, data }, size)).toContain('tc-series-1')
     for (const type of [pie, donut]) {
@@ -104,6 +105,9 @@ describe('built package', () => {
         size,
       ),
     ).toContain('tc-candle-up')
+    expect(
+      chartToString({ type: rangeBar, data: [{ name: 'A', from: 1, to: 3 }] }, size),
+    ).toContain('tc-range-bar')
   })
 
   test('the stylesheet ships', async () => {
