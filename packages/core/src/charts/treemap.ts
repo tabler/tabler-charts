@@ -7,6 +7,7 @@ import { rectPath } from '../shapes/rect.ts'
 import { type ClassValue, h } from '../vnode.ts'
 import { cleanData, finite, isRecord, list, named } from './clean.ts'
 import { fit } from './fit.ts'
+import { type HeatScale, heatScale } from './heat.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
 /** A tile of a treemap, or a group of them. */
@@ -21,17 +22,37 @@ export interface TreemapNode {
   /**
    * Custom color; overrides the palette slot via `--tc-series-color`.
    * Values that could inject CSS (`;`, quotes, `url()` …) are ignored, so colors from user data are safe.
+   * Not used when the tiles are shaded by value.
    */
   color?: string
   /** Extra classes on the group (top level) or the tile. */
   class?: ClassValue
-  /** Start hidden (top level; toggle it back from the legend). */
+  /** Start hidden (top level; toggle it back from the legend, which there is none of when shaded by value). */
   hidden?: boolean
 }
 
 export interface TreemapOptions {
   /** Tiles, or groups of tiles; each top-level entry takes a palette color and a legend entry. */
   data: readonly TreemapNode[]
+  /**
+   * `'value'` shades every tile in one hue, `--tc-heat-color`, lighter as
+   * the value drops (as a heatmap does), with no legend; `'series'` (the
+   * default) gives each top-level entry its palette color.
+   */
+  colorBy?: 'series' | 'value'
+  /**
+   * A continuous scale through two or more colors (any CSS color, including
+   * `var(--tc-…)`), from `min` to `max`; the tiles are then colored by value
+   * whatever `colorBy` says. Values that could inject CSS are ignored, as
+   * for the colors of the nodes.
+   */
+  colors?: readonly string[]
+  /** Value shown with the lightest shade (or the first color). Defaults to `0`. */
+  min?: number
+  /** Value shown with the full color (or the last color). Defaults to the largest tile. */
+  max?: number
+  /** Value placed on the middle color of `colors`. Defaults to halfway. */
+  mid?: number
   /** Space between tiles in pixels. Defaults to `2`. */
   gap?: number
   /** Corner radius of the tiles. Defaults to `3`. */
@@ -50,6 +71,9 @@ const MAX_NODES = 5000
 
 /** Space between a tile's edge and its text. */
 const INSET = 6
+
+/** Share of the full color at the minimum, so the smallest tile still reads as a tile. */
+const FLOOR = 0.08
 
 /** A node with its size worked out. */
 export interface Sized {
@@ -85,11 +109,44 @@ function sized(nodes: readonly TreemapNode[]): Sized[] {
 /** The chart model of a treemap: its options, with every node's size worked out. */
 export type TreemapModel = TreemapOptions & { sized: Sized[] }
 
-/** The top-level entries with their sizes and color slots, without the hidden ones. */
+/** The stops of the `colors` scale, when there are enough of them. */
+const stopsOf = (options: TreemapOptions): readonly string[] | undefined =>
+  Array.isArray(options.colors) && options.colors.length >= 2 ? options.colors : undefined
+
+/** Whether the tiles are colored by their value, not by their group. */
+const byValue = (options: TreemapOptions): boolean =>
+  options.colorBy === 'value' || stopsOf(options) !== undefined
+
+/** The color scale of a treemap shaded by value, over every tile (hidden ones too, so it stays put). */
+function scale(options: TreemapModel): (v: number) => ReturnType<HeatScale['paint']> {
+  let largest = 0
+  const walk = (items: readonly Sized[]) => {
+    for (const item of items) {
+      if (item.children) walk(item.children)
+      else largest = Math.max(largest, item.value)
+    }
+  }
+  walk(options.sized)
+  const { position, paint } = heatScale(
+    finite(options.min) ?? 0,
+    finite(options.max) ?? largest,
+    finite(options.mid),
+    stopsOf(options),
+    FLOOR,
+  )
+  return (v) => paint(position(v))
+}
+
+/**
+ * The top-level entries with their sizes and color slots, without the hidden
+ * ones. Shaded by value there is no legend to hide them from, so `hidden` is
+ * read from the data.
+ */
 function visible(model: TreemapModel, hidden: ReadonlySet<string>) {
+  const fixed = byValue(model)
   return model.sized
     .map((entry, index) => ({ entry, index }))
-    .filter(({ entry }) => !hidden.has(keyOf(entry.node)))
+    .filter(({ entry }) => !hidden.has(keyOf(entry.node)) && !(fixed && entry.node.hidden))
 }
 
 /**
@@ -224,6 +281,7 @@ function renderTreemap(options: TreemapModel, ctx: RenderContext): RenderResult 
     entries.map(({ index }) => index),
   )
 
+  const paint = byValue(options) ? scale(options) : undefined
   const value = formatNumber(options.format, locale)
   const share = getNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const hitFor = (tile: Tile, index: number): Hit => {
@@ -236,7 +294,9 @@ function renderTreemap(options: TreemapModel, ctx: RenderContext): RenderResult 
       x,
       y: tile.y + tile.height / 2,
     }
-    const color = tile.node.color ?? options.data[tile.top]?.color
+    const color = paint
+      ? paint(tile.value).color
+      : (tile.node.color ?? options.data[tile.top]?.color)
     if (color) item.color = color
     return {
       index,
@@ -281,14 +341,18 @@ function renderTreemap(options: TreemapModel, ctx: RenderContext): RenderResult 
         .map((tile) =>
           h('rect', {
             key: tile.key,
-            class: ['tc-tile', tile.trail.length > 0 && tile.node.class],
+            class: ['tc-tile', paint && 'tc-tile-shaded', tile.trail.length > 0 && tile.node.class],
             x: round(tile.x),
             y: round(tile.y),
             width: round(tile.width),
             height: round(tile.height),
             rx: round(Math.min(radius, tile.width / 2, tile.height / 2)),
-            // A tile inside a group may have a color of its own.
-            style: tile.trail.length > 0 ? { '--tc-series-color': tile.node.color } : undefined,
+            // Shaded by its value, or in its group's color: a tile inside a group may have its own.
+            style: paint
+              ? paint(tile.value).style
+              : tile.trail.length > 0
+                ? { '--tc-series-color': tile.node.color }
+                : undefined,
           }),
         ),
     ),
@@ -379,7 +443,9 @@ function cleanNodes(data: unknown, depth = 0, budget = { left: MAX_NODES }): Tre
  * Treemap: parts of a whole as tiles, each as large as its value, laid out
  * as close to squares as they go with the largest in the top left corner.
  * Entries with `children` are groups: their tiles stay together and share
- * the group's color.
+ * the group's color. `colorBy: 'value'` shades the tiles in one hue instead
+ * (`--tc-heat-color`), lighter as the value drops, and `colors` sets a scale
+ * of colors for it.
  *
  * ```ts
  * new Chart('#el', {
@@ -396,6 +462,7 @@ export const treemap: ChartType<TreemapOptions, TreemapModel> = {
   clean: cleanData((data) => cleanNodes(data)),
   prepare: (options) => ({ ...options, sized: sized(options.data) }),
   render: renderTreemap,
-  legend: (options) => legendItems(options.data),
+  // Shaded by value there is one hue, and nothing for a legend to tell apart.
+  legend: (options) => (byValue(options) ? [] : legendItems(options.data)),
   table: treemapTable,
 }
