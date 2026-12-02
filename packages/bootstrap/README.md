@@ -102,7 +102,7 @@ One classic script with the library, the chart stylesheet with the Bootstrap map
 <script src="https://cdn.jsdelivr.net/npm/@tabler/charts-bootstrap/dist/tabler-charts-bootstrap.min.js"></script>
 ```
 
-It injects the styles and initializes every `[data-tc-chart]` on load; everything is also on the `TablerCharts` global. On the script tag:
+It injects the styles and initializes every `[data-tc-chart]` on load; everything is also on the `TablerCharts` global. The charts are created once the global exists, so a `tc-render` listener can call `TablerCharts.getChart(event.target)`. On the script tag:
 - `data-observe` also handles charts added later;
 - `data-no-styles` skips the styles, so you can load them yourself;
 - `nonce` (under a strict CSP) is passed on to the injected styles.
