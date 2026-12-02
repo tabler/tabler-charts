@@ -209,6 +209,105 @@ describe('scatter', () => {
     expect(new Set(steps('y')).size).toBe(1)
   })
 
+  describe('over categories', () => {
+    const months = {
+      labels: ['Jan', 'Feb', 'Mar'],
+      series: [
+        {
+          name: 'Home',
+          points: [
+            { x: 'Jan', y: 320 },
+            { x: 'Jan', y: 410 },
+            { x: 'Mar', y: 280 },
+          ],
+        },
+        { name: 'Checkout', points: [{ x: 'Feb', y: 510 }] },
+      ],
+    }
+    const bottom = (config: Partial<ChartConfig<ScatterOptions>>) =>
+      findByClass(findByClass(render(config), 'tc-axis-bottom')[0] as never, 'tc-tick-label').map(
+        (t) => t.children.join(''),
+      )
+    const xs = (config: Partial<ChartConfig<ScatterOptions>>) =>
+      [0, 1, 2, 3].map((i) => interactionOf(config).hitIndex(i)?.x ?? Number.NaN)
+
+    test('the x axis names the labels, and points stand in the middle of theirs', () => {
+      expect(bottom({ data: months })).toEqual(['Jan', 'Feb', 'Mar'])
+      const [jan, jan2, feb, mar] = xs({ data: months })
+      expect(jan2).toBe(jan)
+      // Equal bands, in the order of the labels.
+      expect((feb as number) - (jan as number)).toBeCloseTo((mar as number) - (feb as number))
+      expect(feb as number).toBeGreaterThan(jan as number)
+      // The ticks stand where the points do.
+      const ticks = findByClass(render({ data: months, x: { grid: true } }), 'tc-grid-x')
+      expect(ticks).toHaveLength(1)
+    })
+
+    test('the tooltip and the table name the category', () => {
+      const interaction = interactionOf({ data: months })
+      expect(interaction.count).toBe(4)
+      expect(interaction.hitIndex(0)?.items[0]?.text).toBe('Jan, 320')
+      expect(tableOf({ ...base, data: months })?.rows[3]).toEqual(['Checkout', 'Feb', '510'])
+    })
+
+    test('a point naming no label is left out; a number names a label by its digits', () => {
+      const data = {
+        labels: [2024, 2025],
+        series: [
+          {
+            name: 'A',
+            points: [
+              { x: 2024, y: 1 },
+              { x: '2025', y: 2 },
+              { x: 2026, y: 3 },
+            ],
+          },
+        ],
+      }
+      expect(bottom({ data })).toEqual(['2024', '2025'])
+      expect(interactionOf({ data }).count).toBe(2)
+    })
+
+    test('text x values make the categories themselves, in order of appearance', () => {
+      const data = {
+        series: [
+          {
+            name: 'A',
+            points: [
+              { x: 'b', y: 1 },
+              { x: 'a', y: 2 },
+            ],
+          },
+          {
+            name: 'B',
+            points: [
+              { x: 'a', y: 3 },
+              { x: 'c', y: 4 },
+            ],
+          },
+        ],
+      }
+      expect(bottom({ data })).toEqual(['b', 'a', 'c'])
+      // Hiding a series keeps the axis.
+      expect(bottom({ data, hidden: ['A'] } as never)).toEqual(['b', 'a', 'c'])
+    })
+
+    test('rtl runs the categories from the right', () => {
+      // Points are walked from the left: the last category comes first.
+      const texts = [0, 1, 2, 3].map(
+        (i) => interactionOf({ data: months, rtl: true }).hitIndex(i)?.items[0]?.text,
+      )
+      expect(texts).toEqual(['Mar, 280', 'Feb, 510', 'Jan, 320', 'Jan, 410'])
+    })
+
+    test('no labels and no points draw an empty chart', () => {
+      expect(() => chartToString({ ...base, data: { labels: [], series: [] } }, size)).not.toThrow()
+      expect(() =>
+        chartToString({ ...base, data: { labels: [], series: months.series } }, size),
+      ).not.toThrow()
+    })
+  })
+
   test('finds the nearest of many points quickly', () => {
     const many = {
       series: [

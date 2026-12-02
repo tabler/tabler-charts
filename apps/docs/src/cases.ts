@@ -320,6 +320,24 @@ const groups: [string, () => Case[]][] = [
         },
       },
       {
+        title: 'Page load time per month',
+        expect: 'A scatter over categories: month names on the x axis, points above their month.',
+        config: {
+          type: scatter,
+          ...base,
+          y: { format: { style: 'unit', unit: 'millisecond' } },
+          data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            series: ['Home', 'Checkout'].map((name, s) => ({
+              name,
+              points: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].flatMap((x) =>
+                range(8).map(() => ({ x, y: Math.round(300 + s * 250 + rnd() * 400) })),
+              ),
+            })),
+          },
+        },
+      },
+      {
         title: 'GDP bubbles, sizes 1 to 10000',
         expect: 'Area-proportional bubbles; the big ones cut at the plot edge.',
         config: {
