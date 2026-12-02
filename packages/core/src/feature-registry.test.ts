@@ -18,8 +18,8 @@ const source = (path: string) => readFileSync(join(SRC, path), 'utf8')
 const ENTRIES = [...source('../tsdown.config.ts').matchAll(/'src\/([\w-]+)\.ts'/g)]
   .map((m) => m[1] as string)
   .filter((name) => /\b(register|addPost)\(/.test(source(`./${name}.ts`)))
-  // The default entry is what is checked; the saver is left out of it on purpose.
-  .filter((name) => name !== 'index' && name !== 'export')
+  // The default entry is what is checked; the saver and zoom are left out of it on purpose.
+  .filter((name) => name !== 'index' && name !== 'export' && name !== 'zoom')
 
 /** The features, as names: functions from separate module graphs compare by name. */
 const shape = (value: unknown): unknown =>

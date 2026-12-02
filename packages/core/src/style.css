@@ -812,7 +812,8 @@
 }
 
 /* The zoom buttons, in the corner of the map (below the download menu). */
-.tc-map-zoom {
+.tc-map-zoom,
+.tc-zoom {
   position: absolute;
   top: 0;
   right: 0;
@@ -826,16 +827,60 @@
   top: 28px;
 }
 
-.tc-map-zoom svg {
+.tc-map-zoom svg,
+.tc-zoom svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
 }
 
-.tc-map-zoom :disabled {
+.tc-map-zoom :disabled,
+.tc-zoom :disabled {
   opacity: 0.4;
   pointer-events: none;
+}
+
+/* -- Zoom along the categories ------------------------------------------------- */
+
+/* A finger drags along the categories; the page keeps the scroll across them. */
+.tc-chart[data-zoom-axis] {
+  user-select: none;
+}
+
+.tc-chart[data-zoom-axis="x"] {
+  touch-action: pan-y;
+}
+
+.tc-chart[data-zoom-axis="y"] {
+  touch-action: pan-x;
+}
+
+/* The range picked by a drag. */
+.tc-zoom-selection {
+  fill: var(--tc-focus-color);
+  fill-opacity: 0.12;
+  stroke: var(--tc-focus-color);
+  stroke-opacity: 0.4;
+  pointer-events: none;
+}
+
+/* The zoom buttons, in the corner of the chart (beside the download menu). */
+.tc-zoom {
+  display: flex;
+}
+
+.tc-download ~ .tc-zoom {
+  right: 28px;
+}
+
+.tc-zoom[dir="rtl"] {
+  right: auto;
+  left: 0;
+}
+
+.tc-download ~ .tc-zoom[dir="rtl"] {
+  left: 28px;
 }
 
 /* Dashes that move from the start of a line to its end. */

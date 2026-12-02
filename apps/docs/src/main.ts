@@ -33,6 +33,7 @@ import { timeDemo } from './demos/time.ts'
 import { treemapDemo } from './demos/treemap.ts'
 import { valueLabelsDemo } from './demos/value-labels.ts'
 import { vueDemo } from './demos/vue.ts'
+import { zoomDemo } from './demos/zoom.ts'
 import { setupThemeSwitch } from './theme.ts'
 
 const demos: Demo[] = [
@@ -68,6 +69,9 @@ const demos: Demo[] = [
   bootstrapDemo,
   tablerDemo,
   galleryDemo,
+  // After the gallery: a demo added above it would move every card below by a
+  // fraction of a pixel, and with them their screenshots.
+  zoomDemo,
 ]
 
 setupThemeSwitch()
@@ -136,3 +140,6 @@ for (const demo of demos) {
   demo.mount(chart, createControls(controls))
   if (!controls.childElementCount) controls.remove()
 }
+// A demo that renders later (React) takes its random data from here, so it does
+// not change with the demo that happens to be last. Any fixed text does.
+;(window as { __tcSeed?: (id: string) => void }).__tcSeed?.('zoom')

@@ -5,7 +5,8 @@
     "paths": {
       "@tabler/charts": ["../core/src/index.ts"],
       "@tabler/charts/core": ["../core/src/core.ts"],
-      "@tabler/charts/export": ["../core/src/export.ts"]
+      "@tabler/charts/export": ["../core/src/export.ts"],
+      "@tabler/charts/zoom": ["../core/src/zoom.ts"]
     }
   },
   "include": ["src"]

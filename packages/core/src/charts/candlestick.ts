@@ -15,8 +15,10 @@ import {
   plottable,
   seriesTable,
   type ValueAxisOptions,
+  windowed,
 } from './cartesian.ts'
 import { cleanData, finite, label, records } from './clean.ts'
+import type { Zoomable } from './view.ts'
 
 /** One period: where the price opened, its range and where it closed. */
 export interface Candle {
@@ -37,7 +39,7 @@ const bodyPath = (x: number, y: number, w: number, h: number, r: number): string
   return `M${round(x + r)},${y}H${round(x + w - r)}${a}${round(x + w)},${round(y + r)}V${round(y + h - r)}${a}${round(x + w - r)},${round(y + h)}H${round(x + r)}${a}${x},${round(y + h - r)}V${round(y + r)}${a}${round(x + r)},${y}Z`
 }
 
-export interface CandlestickOptions {
+export interface CandlestickOptions extends Zoomable {
   data: readonly Candle[]
   /** Maximum candle body width in pixels. Defaults to `16`. */
   maxCandleWidth?: number
@@ -106,6 +108,7 @@ export const candlestick: ChartType<CandlestickOptions> = {
       close: finite(c.close),
     })),
   ),
+  prepare: windowed,
   render(options, ctx) {
     const { maxCandleWidth = 16, groupPadding = 0.3, radius = 1 } = options
     const cartesian = asCartesian(options)
