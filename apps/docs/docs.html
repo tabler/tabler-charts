@@ -201,9 +201,10 @@ const chart = new Chart('#sales', {
                 <tr><td><code>aspectRatio</code></td><td><code>2</code></td><td>Width to height; <code>height: 'container'</code> follows the container instead</td></tr>
                 <tr><td><code>title</code>, <code>description</code></td><td></td><td>Accessible name and description of the chart</td></tr>
                 <tr><td><code>locale</code></td><td>runtime default</td><td>For number and date formatting; set it for server rendering</td></tr>
-                <tr><td><code>legend</code></td><td>for 2+ series</td><td><code>false</code>, <code>true</code> or <code>{ position }</code>: <code>'top'</code>, <code>'bottom'</code>, <code>'left'</code>, <code>'right'</code> (beside the chart) or <code>'auto'</code> (beside when there is room, else below)</td></tr>
+                <tr><td><code>legend</code></td><td>for 2+ series</td><td><code>false</code>, <code>true</code> or <code>{ position, withinHeight }</code>: <code>'top'</code>, <code>'bottom'</code>, <code>'left'</code>, <code>'right'</code> (beside the chart) or <code>'auto'</code> (beside when there is room, else below); <code>withinHeight: true</code> keeps the legend inside a <code>height</code> in pixels instead of adding to it</td></tr>
                 <tr><td><code>tooltip</code></td><td><code>true</code></td><td><code>false</code>, or <code>{ theme, format, footer }</code>: <code>theme: 'light'</code> for a white tooltip instead of the dark one, <code>format</code> and <code>footer</code> for custom content</td></tr>
-                <tr><td><code>crosshair</code></td><td><code>true</code></td><td></td></tr>
+                <tr><td><code>crosshair</code></td><td><code>true</code></td><td><code>{ value: true }</code> also draws a line through the pointer, with the value under it on the value axis (line, area, bar and candlestick charts)</td></tr>
+                <tr><td><code>activePoints</code></td><td><code>true</code></td><td>The dot on every value of the hovered category; <code>false</code> leaves the crosshair and the tooltip</td></tr>
                 <tr><td><code>valueLabels</code></td><td><code>false</code></td><td>Values written on the marks; <code>{ points: 'all' }</code> for every point. A series' own <code>valueLabels</code> (<code>true</code> or <code>false</code>) overrides it for that series</td></tr>
                 <tr><td><code>endLabels</code></td><td><code>false</code></td><td>Line and area charts: each line named at its end, with its last value, beside the plot; <code>{ format, value: false }</code> formats the values or leaves them out</td></tr>
                 <tr><td><code>labels</code></td><td><code>false</code></td><td>Pie and donut charts: every slice named beside the chart with its share, joined to it by a line; <code>{ value: 'value' }</code> writes the values, <code>{ value: false }</code> the names alone</td></tr>
@@ -234,6 +235,7 @@ const chart = new Chart('#sales', {
     { y: [40, 60], label: 'Normal' },       // a band between values
     { x: 'Jun', label: 'Launch' },          // a line at a category (or a date)
     { x: 'Jun', y: 42, label: 'Peak' },     // a point: a dot with its label
+    { y: 95, label: 'Target', dash: 0, labelBackground: true }, // a solid line, its label on a background
   ],
 })</code></pre>
           <p>

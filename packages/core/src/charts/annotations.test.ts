@@ -3,6 +3,7 @@ import { buildChart, type ChartConfig } from '../chart.ts'
 import '../annotations.ts'
 import '../time.ts'
 import { estimateTextWidth } from '../layout.ts'
+import { renderToString } from '../render/string.ts'
 import { findByClass, gridLineOffset } from '../test-utils.ts'
 import type { VNode } from '../vnode.ts'
 import type { Annotation } from './annotations.ts'
@@ -243,5 +244,45 @@ describe('point annotations', () => {
     )
     expect(dots(node)).toHaveLength(2)
     expect(labels(node)).toEqual([])
+  })
+
+  test('dash sets the dashes of the line, safely', () => {
+    const html = renderToString(
+      render({
+        annotations: [
+          { y: 25, dash: 0 },
+          { y: 30, dash: '6 2' },
+          { y: 35, dash: '1;stroke:red' },
+        ],
+      }),
+    )
+    expect(html).toContain('--tc-annotation-dash:0px')
+    expect(html).toContain('--tc-annotation-dash:6 2')
+    expect(html).not.toContain('stroke:red')
+  })
+
+  test('labelBackground draws a box behind the label, around its text', () => {
+    expect(
+      findByClass(render({ annotations: [{ y: 25, label: 'SLA' }] }), 'tc-annotation-label-bg'),
+    ).toHaveLength(0)
+    const node = render({
+      annotations: [
+        { y: 25, label: 'SLA 99.9%', labelBackground: true },
+        { x: 'Q2', y: 30, label: 'Peak', labelBackground: true },
+        { y: [10, 20], label: 'Range', labelBackground: true },
+      ],
+    })
+    const boxes = findByClass(node, 'tc-annotation-label-bg')
+    const texts = findByClass(node, 'tc-annotation-label')
+    expect(boxes).toHaveLength(3)
+    boxes.forEach((box, i) => {
+      const text = texts[i] as VNode
+      expect(num(box.attrs.x)).toBeLessThan(num(text.attrs.x))
+      expect(num(box.attrs.y)).toBeLessThan(num(text.attrs.y))
+      expect(num(box.attrs.y) + num(box.attrs.height)).toBeGreaterThan(num(text.attrs.y))
+      expect(num(box.attrs.width)).toBeGreaterThan(
+        estimateTextWidth(text.children.join(''), 12 * 0.92),
+      )
+    })
   })
 })
