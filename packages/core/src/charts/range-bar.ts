@@ -251,9 +251,13 @@ function rangeAxis(
   if (min !== null) lo = min
   if (max !== null) hi = max
   if (options.nice !== false) {
-    const [nlo, nhi] = time([lo, hi], [0, 1], { utc }).nice(count).domain
-    if (min === null) lo = nlo
-    if (max === null) hi = nhi
+    // Twice: the wider domain may call for a longer tick interval, whose
+    // boundaries are then the ones the axis should end on.
+    for (let pass = 0; pass < 2; pass++) {
+      const [nlo, nhi] = time([lo, hi], [0, 1], { utc }).nice(count).domain
+      if (min === null) lo = nlo
+      if (max === null) hi = nhi
+    }
   }
   const domain: [number, number] = [lo, hi]
   const { format } = options

@@ -91,6 +91,25 @@ describe('range bar', () => {
     expect(labels({}, 'tc-axis-y')).toEqual(['Research', 'Design', 'Launch'])
   })
 
+  test('the time axis ends on ticks, whatever interval the width calls for', () => {
+    const data = [
+      { name: 'Research', from: '2026-01-05', to: '2026-02-10' },
+      { name: 'Launch', from: '2026-06-10', to: '2026-06-24' },
+    ]
+    for (const width of [300, 440, 600, 760, 960, 1200]) {
+      const interaction = chartInteraction({ ...base, data }, { width, height: 240 }, 'r')
+      const area = interaction.hitIndex(0)?.area
+      const node = buildChart({ ...base, data }, { width, height: 240 }, 'r')
+      const lines = findByClass(findByClass(node, 'tc-grid-x')[0] ?? '', 'tc-grid-line')
+      const at = lines.map((line) =>
+        Number(/translateX\(([-\d.]+)px\)/.exec(String(line.attrs.style))?.[1]),
+      )
+      if (!area) throw new Error('missing plot')
+      expect(Math.min(...at), `width ${width}`).toBeCloseTo(area.x, 1)
+      expect(Math.max(...at), `width ${width}`).toBeCloseTo(area.x + area.width, 1)
+    }
+  })
+
   test('numbers run along a linear axis without the time module', () => {
     const [junior, senior] = boxes(numbers)
     if (!junior || !senior) throw new Error('missing bars')
