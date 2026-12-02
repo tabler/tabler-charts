@@ -147,6 +147,39 @@ describe('value labels', () => {
     }
   })
 
+  test('overMarks keeps the labels of a line where it crosses the bars', () => {
+    // A sales chart: 30 days of bars, and a price line through the middle of them.
+    const days = Array.from({ length: 30 }, (_, i) => `${i + 1}`)
+    const data = {
+      labels: days,
+      series: [
+        { name: 'Sold', values: days.map((_, i) => 40 + ((i * 37) % 60)), valueLabels: false },
+        { name: 'Price', type: 'line', values: days.map((_, i) => 30 + ((i * 53) % 50)) },
+      ],
+    }
+    const wide = (option: object) =>
+      chartToString({ type: bar, data, locale: 'en-US', id: 'v', valueLabels: option } as never, {
+        width: 1200,
+        height: 320,
+      })
+    const without = valueLabels(wide({ points: 'all' }))
+    const over = valueLabels(wide({ points: 'all', overMarks: true }))
+    expect(without.length).toBeLessThan(30)
+    expect(over).toHaveLength(30)
+    // The ones that had a free place keep it.
+    for (const label of without) expect(over).toContainEqual(label)
+    // Still not over each other.
+    over.forEach((a, i) => {
+      for (const b of over.slice(i + 1)) {
+        expect(Math.abs(a.x - b.x) >= 10 || Math.abs(a.y - b.y) >= 11).toBe(true)
+      }
+    })
+    // Bars keep off their neighbours either way.
+    const bars = (option: object) =>
+      valueLabels(render({ type: bar, data: { labels, series: series(3) }, valueLabels: option }))
+    expect(bars({ overMarks: true })).toEqual(bars({}))
+  })
+
   test('a chart type of your own says how its values are labelled', () => {
     // A heatmap under another name: nothing depends on what a type is called.
     const grid = { ...heatmap, name: 'grid' }

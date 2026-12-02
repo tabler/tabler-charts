@@ -5,7 +5,7 @@ export const valueLabelsDemo: Demo = {
   id: 'value-labels',
   title: 'Value labels',
   description:
-    'Values written on the marks: bars at their end (inside when there is no room outside), stacked segments inside, slices their share, lines their last point or every point. A label that does not fit, or would cover another label or mark, is left out, so labels never overlap.',
+    'Values written on the marks: bars at their end (inside when there is no room outside), stacked segments inside, slices their share, lines their last point or every point. A label that does not fit, or would cover another label or mark, is left out, so labels never overlap (overMarks: true lets the labels of a line lie over the bars it crosses).',
   mount(el, controls) {
     el.classList.add('demo-quad')
     const host = () => {
