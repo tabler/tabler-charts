@@ -22,6 +22,7 @@ import { patternsDemo } from './demos/patterns.ts'
 import { percentageBarDemo } from './demos/percentage-bar.ts'
 import { pieDemo } from './demos/pie.ts'
 import { radarDemo } from './demos/radar.ts'
+import { rangeBarDemo } from './demos/range-bar.ts'
 import { reactDemo } from './demos/react.tsx'
 import { rtlDemo } from './demos/rtl.ts'
 import { sankeyDemo } from './demos/sankey.ts'
@@ -49,6 +50,7 @@ const demos: Demo[] = [
   percentageBarDemo,
   treemapDemo,
   funnelDemo,
+  rangeBarDemo,
   radarDemo,
   sankeyDemo,
   heatmapDemo,

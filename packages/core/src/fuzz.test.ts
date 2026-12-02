@@ -15,6 +15,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
@@ -119,6 +120,7 @@ function randomConfig(): ChartConfig<object> {
     'calendar',
     'map',
     'candlestick',
+    'range-bar',
     'radar',
     'parts',
     'parliament',
@@ -190,6 +192,22 @@ function randomConfig(): ChartConfig<object> {
       }),
       x: { type: timeLabels && rnd() < 0.7 ? 'time' : 'category', utc: true },
       y: { scale: maybe(0.2, 'log' as const) },
+    } as ChartConfig<object>
+  }
+  if (kind === 'range-bar') {
+    const timed = rnd() < 0.5
+    const at = (i: number) => (timed ? Date.UTC(2026, 0, 1) + i * 86400e3 : i)
+    return {
+      type: rangeBar,
+      ...base,
+      data: labels.map((_, i) => ({
+        name: `Row ${i % pick([1, 3, 8])}`,
+        from: at(i + Math.floor(rnd() * 5)),
+        to: at(i + Math.floor(rnd() * 20)),
+        color: maybe(0.2, '#f00'),
+      })),
+      x: { type: timed ? 'time' : 'linear', utc: true, nice: maybe(0.3, false) },
+      annotations: maybe(0.3, [{ x: at(3), label: 'Now' }, { y: 'Row 0' }]),
     } as ChartConfig<object>
   }
   if (kind === 'radar') {

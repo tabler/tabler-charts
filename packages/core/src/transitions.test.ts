@@ -15,6 +15,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
@@ -129,6 +130,15 @@ const CANDLE_STATES: Record<string, unknown> = {
   negative: values(20, (i) => i).map((i) => candle(i as number, -1)),
 }
 
+const span = (i: number, k = 1) => ({ name: `Row ${i}`, from: i * k, to: (i + 2 + (i % 3)) * k })
+const RANGE_STATES: Record<string, unknown> = {
+  empty: [],
+  one: [span(0)],
+  regular: values(8, (i) => i).map((i) => span(i as number)),
+  longer: values(8, (i) => i).map((i) => span(i as number, 3)),
+  'one row': values(8, (i) => i).map((i) => ({ ...span(i as number), name: 'Row' })),
+}
+
 const day = (i: number): { date: number; value: number | null } => ({
   date: Date.UTC(2026, 0, 5 + i),
   value: wave(0, i),
@@ -234,6 +244,7 @@ const FAMILIES: Family[] = [
   { types: [gauge] as ChartType<object>[], states: GAUGE_STATES },
   { types: [scatter] as ChartType<object>[], states: SCATTER_STATES },
   { types: [candlestick] as ChartType<object>[], states: CANDLE_STATES },
+  { types: [rangeBar] as ChartType<object>[], states: RANGE_STATES },
   { types: [calendar] as ChartType<object>[], states: CALENDAR_STATES },
   { types: [sparkline] as ChartType<object>[], states: SPARK_STATES },
   { types: [percentageBar, funnel] as ChartType<object>[], states: PIE_STATES },

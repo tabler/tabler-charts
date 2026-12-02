@@ -21,6 +21,7 @@ export default defineConfig({
     'src/percentage-bar.ts',
     'src/treemap.ts',
     'src/funnel.ts',
+    'src/range-bar.ts',
     'src/heatmap.ts',
     'src/calendar.ts',
     'src/map.ts',
