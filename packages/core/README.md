@@ -275,6 +275,27 @@ chart.on('render', () => console.log(chart.config.view))
 
 `zoom` also takes an object: `{ wheel: false }` leaves the wheel to the page, `{ controls: false }` hides the buttons, `{ min: 7 }` is the fewest categories a reader can zoom in to (2 by default), and `{ labels: { in, out, reset } }` names the buttons in another language. On the core, add the `zoom()` plugin.
 
+#### Brush
+
+`brush: true` (same import) turns a chart into an overview of all its data with a range marked on it. The reader drags the range to move it, drags one of its ends to resize it, drags elsewhere to draw a new one, and double clicks (or presses `0`) to mark everything; Shift with an arrow key moves the range by one category.
+
+Charts in the same `sync` group show the range of the brush as their `view`, and a chart of the group that is zoomed moves the range of the brush. Categories are matched by label, so the charts need not have the same data.
+
+```js
+new Chart('#traffic', { type: line, data, sync: 'traffic', zoom: true })
+const brush = new Chart('#traffic-range', {
+  type: area,
+  data,
+  height: 96,
+  tooltip: false,
+  sync: 'traffic',
+  brush: true,
+  selection: { start: 90, end: 119 },
+})
+```
+
+The range is the `selection` option, with the same shape as `view`: set it to start with a range, read it from `brush.config.selection` (`undefined` when everything is marked). `brush: { min: 7 }` is the fewest categories a reader can mark (2 by default). The brush and the charts of its group add to their `padding` so that their plots start and end together, also when the value axis of the brush is hidden: each side takes the widest margin of the group. `brush: { align: false }` leaves the padding alone. A brush is not zoomed itself: `zoom` and `view` do nothing on it. Style the mark with `.tc-brush-selection` and `.tc-brush-handle`.
+
 ### Data from outside
 
 Data, annotations and axis bounds often come from users, APIs or JSON and are not always what the types say. Charts take them as they are and never throw or draw `NaN` over them: a value that is not a finite number (`null`, `'42'`, `NaN`, `Infinity`, an object) is a gap, as are numbers too large to plot (beyond ±1e300); names become text; a color that is not a string falls back to the palette; series, slices, points or annotations that are not objects are left out. Numbers in strings are not parsed: convert them first if your API sends them.

@@ -1,6 +1,7 @@
 /**
  * Standalone entry: `import '@tabler/charts/zoom'` enables `view` (a range
- * of categories) and `zoom: true` in line, area, bar and candlestick charts.
+ * of categories), `zoom: true` and `brush: true` in line, area, bar and
+ * candlestick charts.
  * The default `Chart` then needs nothing else; on the core, add the plugin:
  *
  * ```ts
@@ -11,10 +12,26 @@
  */
 import { viewWindow } from './charts/view.ts'
 import { register } from './features.ts'
+import type { ChartPlugin } from './plugin.ts'
+import { installBrush } from './plugins/brush.ts'
 import { installZoom } from './plugins/zoom.ts'
 
-register({ zoom: { window: viewWindow, install: installZoom } })
+/** The zoom and the brush of a chart, as one plugin. */
+const install: ChartPlugin['install'] = (chart) => {
+  const parts = [installZoom(chart), installBrush(chart)]
+  return {
+    svgAttrs: (config) => parts[0]?.svgAttrs?.(config) ?? parts[1]?.svgAttrs?.(config),
+    afterRender(state) {
+      for (const part of parts) part.afterRender?.(state)
+    },
+    destroy() {
+      for (const part of parts) part.destroy?.()
+    },
+  }
+}
+
+register({ zoom: { window: viewWindow, install } })
 
 export type { ViewWindow, Zoomable, ZoomOptions } from './charts/view.ts'
 export { viewRange } from './charts/view.ts'
-export { installZoom, viewWindow }
+export { installBrush, installZoom, viewWindow }

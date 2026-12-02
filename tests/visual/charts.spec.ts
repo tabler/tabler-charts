@@ -90,6 +90,8 @@ test('demos', async ({ page }) => {
   ])
 })
 
+type Box = { x: number; y: number; width: number; height: number }
+
 test.describe('interaction', () => {
   test('line: crosshair, active points and tooltip', async ({ page }) => {
     await open(page, '#line')
@@ -154,6 +156,41 @@ test.describe('interaction', () => {
     await page.keyboard.press('0')
     await svg.dblclick({ position: { x: box.width / 2, y: box.height / 2 } })
     await expect(view).toHaveText('everything')
+  })
+
+  test('brush: a dragged range is the view of the chart above, and back', async ({ page }) => {
+    await open(page, '#brush')
+    const demo = page.locator('#brush')
+    const main = demo.locator('svg.tc-chart').first()
+    const brush = demo.locator('svg.tc-chart').last()
+    const range = demo.locator('output')
+    await brush.scrollIntoViewIfNeeded()
+    await expect(range).toHaveText('90 – 119')
+    const ticks = () => main.locator('.tc-axis-x text').allTextContents()
+    const zoomed = await ticks()
+    // Dragging the range moves it, and the chart above follows.
+    const mark = (await demo.locator('.tc-brush-selection').boundingBox()) as Box
+    const y = mark.y + mark.height / 2
+    await page.mouse.move(mark.x + mark.width / 2, y)
+    await page.mouse.down()
+    await page.mouse.move(mark.x - mark.width, y, { steps: 5 })
+    await page.mouse.up()
+    await settle(page)
+    await expect(range).not.toHaveText('90 – 119')
+    const [start, end] = ((await range.textContent()) ?? '').split(' – ').map(Number)
+    expect((end as number) - (start as number)).toBe(29)
+    expect(end).toBeLessThan(90)
+    await expect.poll(ticks).not.toEqual(zoomed)
+    // An end of the range resizes it.
+    const handle = (await demo.locator('.tc-brush-handle').last().boundingBox()) as Box
+    await page.mouse.move(handle.x + handle.width / 2, y)
+    await page.mouse.down()
+    await page.mouse.move(handle.x + mark.width, y, { steps: 5 })
+    await page.mouse.up()
+    await expect(range).toHaveText(new RegExp(`^${start} – (?!${end}$)\\d+$`))
+    // Zooming the chart above moves the range of the brush.
+    await demo.getByRole('button', { name: 'Reset zoom' }).click()
+    await expect(range).toHaveText('everything')
   })
 
   test('keyboard focus and navigation', async ({ page }) => {

@@ -856,13 +856,32 @@
   touch-action: pan-x;
 }
 
-/* The range picked by a drag. */
-.tc-zoom-selection {
+/* The range picked by a drag, and the range marked on a brush. */
+.tc-zoom-selection,
+.tc-brush-selection {
   fill: var(--tc-focus-color);
   fill-opacity: 0.12;
   stroke: var(--tc-focus-color);
   stroke-opacity: 0.4;
+}
+
+.tc-zoom-selection {
   pointer-events: none;
+}
+
+.tc-brush-selection {
+  cursor: grab;
+}
+
+/* The two ends of the range: thin bars to drag. */
+.tc-brush-handle {
+  fill: var(--tc-focus-color);
+  rx: 2px;
+  cursor: ew-resize;
+}
+
+[data-zoom-axis="y"] .tc-brush-handle {
+  cursor: ns-resize;
 }
 
 /* The zoom buttons, in the corner of the chart (beside the download menu). */
