@@ -11,8 +11,8 @@ import {
 } from '../components/axis.ts'
 import { grid } from '../components/grid.ts'
 import { type Features, feature, features } from '../features.ts'
-import { formatDetail, type NumberFormat } from '../format.ts'
-import type { Hit, HitItem, Interaction } from '../interaction.ts'
+import { formatDetail, formatTicks, type NumberFormat } from '../format.ts'
+import type { Hit, HitCursor, HitItem, Interaction } from '../interaction.ts'
 import {
   estimateTextWidth,
   type InsetsInput,
@@ -752,6 +752,29 @@ export function categoryInteraction(
   // Each series reads its values like its axis: bounds (log) and format.
   const axes = data.series.map((s) => axisOf(s).axis)
   const formats = axes.map((axis) => formatDetail(axis.format, ctx.locale))
+  // The value under the pointer, on the first value axis, a pixel precise.
+  const yAxis = options.y ?? {}
+  const [d0, d1] = layout.y.domain
+  const [r0, r1] = layout.y.range
+  const cursorText =
+    yAxis.scale === 'log' || r0 === r1
+      ? formatDetail(yAxis.format, ctx.locale)
+      : formatTicks(Math.abs((d1 - d0) / (r1 - r0)), yAxis.format, ctx.locale)
+  const cursorAt = (px: number, py: number): HitCursor | undefined => {
+    const position = horizontal ? px : py
+    const lo = Math.min(r0, r1)
+    const hi = Math.max(r0, r1)
+    const value = layout.y.invert(position)
+    if (position < lo || position > hi || !Number.isFinite(value)) return undefined
+    const cursor: HitCursor = {
+      value,
+      text: cursorText(value),
+      position,
+      side: horizontal ? 'bottom' : ctx.rtl ? 'right' : 'left',
+    }
+    if (yAxis.show === false) cursor.inside = true
+    return cursor
+  }
 
   const hitAt = (index: number): Hit => {
     const start = x.at(index)
@@ -813,6 +836,8 @@ export function categoryInteraction(
       const hit = hitAt(index)
       const mark = markAt?.(px, py, index)
       if (mark !== undefined) hit.seriesIndex = mark
+      const cursor = cursorAt(px, py)
+      if (cursor) hit.cursor = cursor
       return hit
     },
     hitIndex(index, seriesIndex) {

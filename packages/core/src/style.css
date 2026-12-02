@@ -465,7 +465,7 @@
 .tc-annotation-line {
   stroke: var(--tc-annotation-color);
   stroke-width: 1px;
-  stroke-dasharray: 4 3;
+  stroke-dasharray: var(--tc-annotation-dash, 4 3);
   shape-rendering: crispEdges;
   vector-effect: non-scaling-stroke;
 }
@@ -495,6 +495,11 @@
   stroke: var(--tc-surface);
   stroke-width: 3px;
   stroke-linejoin: round;
+}
+
+/* The background of a label that asks for one (labelBackground). */
+.tc-annotation-label-bg {
+  fill: var(--tc-surface);
 }
 
 .tc-annotations {
@@ -992,6 +997,16 @@
 
 .tc-hover-band {
   fill: var(--tc-hover-color);
+}
+
+/* The value under the pointer, in a tag on the value axis (crosshair.value). */
+.tc-crosshair-tag {
+  fill: var(--tc-tooltip-bg);
+}
+
+.tc-crosshair-label {
+  fill: var(--tc-tooltip-color);
+  font-variant-numeric: tabular-nums;
 }
 
 .tc-hover-mark {

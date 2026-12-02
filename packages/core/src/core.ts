@@ -12,6 +12,7 @@ export type {
   ChartEvents,
   ChartType,
   ContextOptions,
+  CrosshairOptions,
   RenderContext,
   RenderResult,
   ResolvedLegend,
@@ -99,7 +100,7 @@ export type { AxisOptions, AxisPosition, LinearTicksOptions, Tick } from './comp
 export { axis, axisSize, bandTicks, linearTicks, thinTicks } from './components/axis.ts'
 export type { GridOptions } from './components/grid.ts'
 export { grid } from './components/grid.ts'
-export { hoverOverlay, hoverUnderlay } from './components/hover.ts'
+export { hoverOverlay, hoverUnderlay, hoverValue } from './components/hover.ts'
 export type { Features } from './features.ts'
 export { feature, features, register } from './features.ts'
 export type { DateFormat, Locale, NumberFormat, NumberFormatOptions } from './format.ts'
@@ -112,7 +113,14 @@ export {
   getNumberFormat,
   stepPrecision,
 } from './format.ts'
-export type { Highlight, Hit, HitItem, HitTester, Interaction } from './interaction.ts'
+export type {
+  Highlight,
+  Hit,
+  HitCursor,
+  HitItem,
+  HitTester,
+  Interaction,
+} from './interaction.ts'
 export type { Insets, InsetsInput, Rect } from './layout.ts'
 export { estimateTextWidth, innerRect, insets, LINE_HEIGHT } from './layout.ts'
 export type { LegendItem, LegendOptions } from './legend.ts'
