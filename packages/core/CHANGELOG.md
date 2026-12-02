@@ -1,5 +1,34 @@
 # @tabler/charts
 
+## 0.4.0
+
+### Minor Changes
+
+- 7c335b9: Added `activePoints` option that turns off the dot on the hovered point.
+- 7c335b9: Added `dash` and `labelBackground` options to annotations.
+- cdec6ec: Added `brush` and `selection` options: a chart whose marked range is the `view` of the charts in its `sync` group.
+- 620f1c1: Added `zoom` and `view` options to `line`, `area`, `bar` and `candlestick` charts, enabled by `@tabler/charts/zoom`.
+- 7c335b9: Added `crosshair: { value: true }` that shows the value under the pointer on the value axis.
+- 05aecd6: Added `'csv'` format to the `download` menu and `downloadChart()`, and an `exportCSV()` function for the chart data.
+- 7e4f979: Three additions for charts that carry a forecast and read without a legend:
+  
+  - `series.dashFrom` (line and area charts) dashes a line only from a label on: solid before it, `dash` (`'5 4'` by default) after.
+  - `endLabels` (line and area charts) names each line at its end, with its last value, beside the plot; labels of lines that end close together are moved apart and joined to their points. On the core it needs `@tabler/charts/end-labels`.
+  - An annotation with both a single `x` and a single `y` is now a point: a dot at that category and value, with its label beside it. Before, such an annotation drew the line at `y` and ignored `x`.
+- 7c335b9: Added `legend.withinHeight` option that keeps the legend inside the chart's `height`.
+- b656e49: `labels: true` on pie and donut charts names every slice beside the chart, with its share, in a column on the side the slice is on; a thin line joins each label to its slice. Labels of small neighboring slices are moved apart so none overlap, and the pie gets smaller to leave them room. `labels: { value: 'value' }` writes the values instead of the shares, `{ value: false }` the names alone. A chart too small for the labels is drawn without them. On the core it needs `@tabler/charts/slice-labels`.
+- 7394238: Added `rangeBar` chart type: a bar from `from` to `to` per row, on a time or number axis, for timelines and floating bars.
+- d531942: `x.rotate: true` turns the category labels below a line, area or vertical bar chart 90°, reading bottom to top, so that a chart with many or long categories keeps a label on every one instead of dropping some. The plot leaves room for the longest label. It does nothing on a time axis or in horizontal bars.
+- 0600361: Added `labels` to the `scatter` chart data, and text `x` values, to draw points over a category axis.
+- dc6d1e1: Updated series colors 1–5 to read the `--tblr-chart-1` … `--tblr-chart-5` palette on a Tabler page; series 6 is `--tblr-cyan`.
+- f6da46d: Added `colorBy: 'value'` to the `treemap` chart to shade tiles by value, with `min`, `max`, `colors` and `mid` for the scale.
+- fc3a77e: Added `valueLabels.overMarks` option that keeps the labels of a line where it crosses the bars.
+
+### Patch Changes
+
+- 21c0571: Fixed `endLabels` joining lines to use the series `color` instead of the palette color.
+- 1a214e2: A point annotation whose label has no room in the plot (a narrow chart, say) now leaves the label out and keeps its dot, instead of drawing the label over the plot's edge and over other labels.
+
 ## 0.3.0
 
 ### Minor Changes
