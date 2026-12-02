@@ -32,8 +32,6 @@ export default definePage({
         title: 'Visitors',
         y: { format: { notation: 'compact' } },
         aspectRatio: 2.6,
-        // Room for the last date of the brush, so both plots end together.
-        padding: { right: 12 },
       },
       style,
     )

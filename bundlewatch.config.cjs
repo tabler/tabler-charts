@@ -28,7 +28,7 @@ module.exports = {
     { path: '.size/core-candlestick.js', maxSize: '11.25KB' },
     { path: '.size/core-line-tooltip-legend.js', maxSize: '15.5KB' },
     { path: '.size/export-svg-image-download.js', maxSize: '3.25KB' },
-    { path: '.size/zoom.js', maxSize: '5KB' },
+    { path: '.size/zoom.js', maxSize: '5.1KB' },
     { path: '.size/default-chart-line.js', maxSize: '25.25KB' },
     { path: '.size/ssr-charttostring-line.js', maxSize: '10.5KB' },
     { path: '.size/elements-core-line.js', maxSize: '14.5KB' },

@@ -26,8 +26,27 @@ const rangeOf = (chart: Chart<object>): Range =>
 const whole = (chart: Chart<object>, [start, end]: Range) =>
   start === 0 && end >= countOf(chart) - 1
 
-/** How each brush lines its plot up with the charts of its group. */
-const aligners = /* @__PURE__ */ new WeakMap<Chart<object>, () => void>()
+/** How each chart of a group with a brush lines its plot up with the others. */
+const aligners = /* @__PURE__ */ new WeakMap<Chart<object>, (drawn?: boolean) => void>()
+/** What that adds to the padding of a chart, before and after its plot. */
+const extra = /* @__PURE__ */ new WeakMap<Chart<object>, number[]>()
+/** Whether the categories of a chart run along y; `undefined` before it has a plot. */
+const flow = (chart: Chart<object>) => plotTools(chart).plot()?.vertical
+/** Whether a chart takes part: every zoomable chart, but a brush with `align: false`. */
+const aligns = (chart: Chart<object>) => {
+  const { brush } = configOf(chart)
+  return TYPES.has(chart.config.type.name) && !(typeof brush === 'object' && brush.align === false)
+}
+/** The space before and after the plot of a chart along its categories, without what was added. */
+function natural(chart: Chart<object>, vertical: boolean): number[] | undefined {
+  const area = plotTools(chart).plot()?.area
+  if (!area) return undefined
+  const { width, height } = chart.size
+  const spaces = vertical
+    ? [area.y, height - area.y - area.height]
+    : [area.x, width - area.x - area.width]
+  return spaces.map((space, i) => space - (extra.get(chart)?.[i] ?? 0))
+}
 
 /**
  * The range each chart last passed on or was given, so that only a range
@@ -157,49 +176,41 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     }
   }
 
-  // -- The plot of a brush starts and ends where the plot of its chart does --------
+  // -- The plots of a brush and its charts start and end together -----------------
 
-  /** The padding the chart was given, the one set here in its place, and what that adds. */
-  let own: InsetsInput | undefined
-  let given: InsetsInput | undefined
-  let added = [0, 0]
-  /** The space before and after the plot of a chart, along its categories. */
-  const margins = (of: Chart<object>, vertical: boolean) => {
-    const area = plotTools(of).plot()?.area
-    if (!area) return undefined
-    return vertical
-      ? [area.y, of.size.height - area.y - area.height]
-      : [area.x, of.size.width - area.x - area.width]
-  }
-  const align = () => {
-    const { brush, padding } = configOf(chart)
-    if (padding !== given) {
-      own = padding
-      given = undefined
-      added = [0, 0]
-    }
-    const p = on() && !(typeof brush === 'object' && brush.align === false) && plot()
-    const mine = p && margins(chart, p.vertical)
+  /** The padding the chart was given, and the one set here in its place. */
+  let own = configOf(chart).padding
+  let given = own
+  /** What the padding set here adds, until the chart is drawn with it. */
+  let pending: number[] | undefined
+  const align = (drawn?: boolean) => {
+    const changed = configOf(chart).padding !== given
+    // What is measured is the chart as drawn: a chart waits for its own render.
+    if (!drawn && (pending || changed)) return
+    if (changed) {
+      own = configOf(chart).padding
+      given = own
+      extra.delete(chart)
+    } else if (pending) extra.set(chart, pending)
+    pending = undefined
+    const added = extra.get(chart) ?? [0, 0]
+    const vertical = aligns(chart) ? plot()?.vertical : undefined
     let next = [0, 0]
-    if (p && mine && group) {
-      for (const other of group) {
-        const theirs =
-          !isBrush(other) && plotTools(other).plot()?.vertical === p.vertical
-            ? margins(other, p.vertical)
-            : undefined
-        if (!theirs) continue
-        next = theirs.map((space, i) =>
-          Math.max(0, space - (mine[i] as number) + (added[i] as number)),
+    if (vertical !== undefined && group) {
+      // The widest space of the group on each side, as long as it has a brush.
+      const all = [...group].filter((other) => aligns(other) && flow(other) === vertical)
+      const mine = natural(chart, vertical)
+      if (mine && all.some(isBrush)) {
+        const spaces = all.map((other) => natural(other, vertical))
+        next = mine.map((space, i) =>
+          Math.max(0, ...spaces.map((other) => (other ? (other[i] as number) - space : 0))),
         )
-        break
       }
     }
     if (next.every((space, i) => Math.abs(space - (added[i] as number)) < 0.5)) return
-    added = next
+    pending = next
     const base = insets(own)
-    const [a, b] = (p ? p.vertical : false)
-      ? (['top', 'bottom'] as const)
-      : (['left', 'right'] as const)
+    const [a, b] = vertical ? (['top', 'bottom'] as const) : (['left', 'right'] as const)
     given = next.some(Boolean)
       ? { ...base, [a]: base[a] + (next[0] as number), [b]: base[b] + (next[1] as number) }
       : own
@@ -361,8 +372,8 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     afterRender() {
       drawMark()
       pass()
-      // A brush follows the plot of its chart, whichever of the two was drawn.
-      for (const other of on() ? [chart] : (group ?? [])) aligners.get(other)?.()
+      // The plots of the group follow each other, whichever chart was drawn.
+      for (const other of group ?? [chart]) aligners.get(other)?.(other === chart)
     },
     destroy() {
       host.removeEventListener('pointermove', onPointerMove, true)
@@ -373,7 +384,10 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       doc.removeEventListener('pointerup', onPointerEnd)
       doc.removeEventListener('pointercancel', onPointerEnd)
       clearMark()
+      const rest = group
       leave()
+      // Without this chart the others may have nothing left to line up with.
+      for (const other of rest ?? []) aligners.get(other)?.()
     },
   }
 }

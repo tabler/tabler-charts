@@ -50,9 +50,9 @@ export interface Zoomable {
    * which charts in the same `sync` group take as their `view` (matched by
    * label). Zooming one of them moves the range too. The range lives in
    * `selection`. `min` is the fewest categories it can cover (2 by
-   * default). The brush adds to its `padding` so that its plot starts and
-   * ends where the plot of the first chart of the group does;
-   * `align: false` leaves it as it is. Needs `import '@tabler/charts/zoom'`.
+   * default). The brush and the charts of its group add to their
+   * `padding` so that their plots start and end together; `align: false`
+   * leaves them as they are. Needs `import '@tabler/charts/zoom'`.
    */
   brush?: boolean | { min?: number; align?: boolean }
   /** The range marked on a brush; everything when left out. */

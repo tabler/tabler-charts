@@ -291,7 +291,7 @@ const brush = new Chart('#traffic-range', {
 })
 ```
 
-The range is the `selection` option, with the same shape as `view`: set it to start with a range, read it from `brush.config.selection` (`undefined` when everything is marked). `brush: { min: 7 }` is the fewest categories a reader can mark (2 by default). The brush adds to its `padding` so that its plot starts and ends where the plot of the first chart of its group does, also when its value axis is hidden; `brush: { align: false }` leaves the padding alone. A brush is not zoomed itself: `zoom` and `view` do nothing on it. Style the mark with `.tc-brush-selection` and `.tc-brush-handle`.
+The range is the `selection` option, with the same shape as `view`: set it to start with a range, read it from `brush.config.selection` (`undefined` when everything is marked). `brush: { min: 7 }` is the fewest categories a reader can mark (2 by default). The brush and the charts of its group add to their `padding` so that their plots start and end together, also when the value axis of the brush is hidden: each side takes the widest margin of the group. `brush: { align: false }` leaves the padding alone. A brush is not zoomed itself: `zoom` and `view` do nothing on it. Style the mark with `.tc-brush-selection` and `.tc-brush-handle`.
 
 ### Data from outside
 

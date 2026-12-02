@@ -334,10 +334,20 @@ describe('brush and the charts of its sync group', () => {
     settle()
     expect(area(brush).x).toBeCloseTo(area(main).x)
     expect(area(brush).width).toBeCloseTo(area(main).width)
+    // A brush that needs more room than the chart moves the chart instead.
+    brush.update({ padding: { top: 4, left: 2, right: 50 } })
+    settle()
+    expect(area(brush).x).toBeCloseTo(area(main).x)
+    expect(area(brush).width).toBeCloseTo(area(main).width)
+    expect(400 - area(main).x - area(main).width).toBeGreaterThanOrEqual(50)
+    brush.update({ padding: { top: 4, left: 2 } })
+    settle()
+    expect(main.config.padding).toEqual({ left: 60, right: 20 })
     // And is as it was given once it is no brush.
     brush.update({ brush: false })
     settle()
     expect(brush.config.padding).toEqual({ top: 4, left: 2 })
+    expect(main.config.padding).toEqual({ left: 60, right: 20 })
   })
 
   test('a destroyed chart leaves the group', () => {
