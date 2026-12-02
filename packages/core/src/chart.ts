@@ -176,7 +176,8 @@ export interface BaseOptions {
    * Write the values on the marks: bars at their end, stacked segments,
    * cells and slices inside (slices show their share), lines and points
    * above their last point (`points: 'all'` for every one). Labels that do
-   * not fit are left out. A series' own `valueLabels` overrides this for
+   * not fit are left out (`overMarks: true` keeps the labels of a line
+   * where it crosses the bars). A series' own `valueLabels` overrides this for
    * that series, and each label carries its series classes
    * (`tc-series tc-series-{n}`). Needs `@tabler/charts/value-labels` on the
    * core (`@tabler/charts` includes it).
@@ -206,7 +207,7 @@ export interface BaseOptions {
   keyboard?: boolean
   /**
    * A download menu in the chart's corner: `true` offers PNG and SVG, a list
-   * picks the formats (`['png', 'svg', 'jpeg', 'webp']`), an object also
+   * picks the formats (`['png', 'svg', 'jpeg', 'webp', 'csv']`), an object also
    * sets the file name and the export options. Needs `@tabler/charts/export`
    * imported, and on the core the `download()` plugin (the `Chart` of
    * `@tabler/charts` has it).

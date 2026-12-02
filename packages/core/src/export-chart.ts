@@ -1,6 +1,7 @@
 /**
- * Export a rendered chart as a standalone SVG or an image
- * (`exportSVG()`, `exportImage()`, `downloadChart()` of `@tabler/charts/export`).
+ * Export a rendered chart as a standalone SVG or an image, or its data as CSV
+ * (`exportSVG()`, `exportImage()`, `exportCSV()`, `downloadChart()` of
+ * `@tabler/charts/export`).
  *
  * Charts are styled by CSS, so the export copies the computed styles of
  * every mark into the SVG: the file looks the same anywhere, without the
@@ -10,7 +11,7 @@
  * without carrying them into every bundle: the `/export` entry registers the
  * `download` menu's saver on top.
  */
-import type { Chart } from './chart.ts'
+import { type Chart, chartModel } from './chart.ts'
 import { round } from './layout.ts'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -34,11 +35,16 @@ export interface ImageOptions extends ExportOptions {
   quality?: number
 }
 
-export interface DownloadOptions extends ImageOptions {
+export interface CSVOptions {
+  /** Separator of the values. Defaults to `','`. */
+  delimiter?: string
+}
+
+export interface DownloadOptions extends ImageOptions, CSVOptions {
   /** File name without the extension. Defaults to the chart's title, or `chart`. */
   filename?: string
   /** File format. Defaults to `'png'`. */
-  format?: 'svg' | 'png' | 'jpeg' | 'webp'
+  format?: 'svg' | 'png' | 'jpeg' | 'webp' | 'csv'
 }
 
 /** A chart, its container, or its root `<svg>`. */
@@ -274,8 +280,91 @@ export async function exportImage(target: ExportTarget, options: ImageOptions = 
   })
 }
 
+/** The rows of a chart with `{ labels, series }` data, values as they are. */
+function seriesRows(chart: Chart<object>): string[][] | undefined {
+  const { config, interaction } = chart
+  const { data, x } = config as {
+    data?: { labels?: readonly unknown[]; series?: unknown }
+    x?: { type?: string }
+  }
+  const series = data?.series
+  if (!interaction || !Array.isArray(series) || !series.every((s) => Array.isArray(s?.values))) {
+    return undefined
+  }
+  // From the hits, as the tooltip has them: the hidden series are left out.
+  const hits = Array.from({ length: interaction.count }, (_, i) => interaction.hitIndex(i))
+  const names = new Map<number, string>()
+  for (const hit of hits)
+    for (const item of hit?.items ?? []) names.set(item.seriesIndex, item.name)
+  const order = [...names.keys()].sort((a, b) => a - b)
+  const rows = [['', ...order.map((index) => names.get(index) as string)]]
+  for (const hit of hits) {
+    if (!hit) continue
+    const label = data?.labels?.[hit.index]
+    const date =
+      label instanceof Date
+        ? label
+        : x?.type === 'time' && typeof hit.label === 'number' && new Date(hit.label)
+    rows.push([
+      date && Number.isFinite(date.getTime()) ? date.toISOString() : String(hit.label),
+      ...order.map((index) => {
+        const value = hit.items.find((item) => item.seriesIndex === index)?.value
+        return value == null ? '' : String(value)
+      }),
+    ])
+  }
+  return rows
+}
+
+/** The rows of any other chart: the text of its data table, every row of it. */
+function tableRows(chart: Chart<object>): string[][] {
+  const { config } = chart
+  const model = chartModel(config)
+  const hidden = new Set(
+    (config.type.legend?.(model) ?? [])
+      .map((item) => item.key)
+      .filter((key) => chart.isHidden(key)),
+  )
+  const table = config.type.table?.(
+    model,
+    { locale: config.locale, hidden, rtl: chart.rtl },
+    Number.POSITIVE_INFINITY,
+  )
+  if (!table) throw new Error('@tabler/charts: this chart type has no data for a CSV.')
+  return [table.columns, ...table.rows]
+}
+
 /**
- * Save the chart as a file: PNG by default, or SVG, JPEG or WebP.
+ * The chart's data as CSV (RFC 4180): one row per category with a column per
+ * visible series, as in the chart's data table but with every row. Line,
+ * area, bar, heatmap and radar charts give plain values (numbers without
+ * their format, dates in ISO 8601, gaps empty); the other types give the
+ * text of their table. Text that a spreadsheet would run as a formula (`=`,
+ * `+`, `-` or `@` first) is prefixed with `'`. Takes the rendered chart
+ * itself, not its element.
+ *
+ * ```ts
+ * const csv = exportCSV(chart)
+ * ```
+ */
+export function exportCSV(chart: Chart<object>, options: CSVOptions = {}): string {
+  if (!chart?.config?.type) {
+    throw new Error('@tabler/charts: exportCSV() takes the chart, not its element.')
+  }
+  const delimiter = options.delimiter ?? ','
+  const cell = (text: string): string => {
+    // No formulas from the data: only numbers may start with a sign.
+    const safe = /^[=+\-@\t\r]/.test(text) && !Number.isFinite(Number(text)) ? `'${text}` : text
+    return safe.includes(delimiter) || /["\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+  }
+  return (seriesRows(chart) ?? tableRows(chart))
+    .map((row) => row.map(cell).join(delimiter))
+    .join('\r\n')
+}
+
+/**
+ * Save the chart as a file: PNG by default, SVG, JPEG or WebP, or its data
+ * as CSV (which needs the chart itself, not its element).
  *
  * ```ts
  * button.onclick = () => downloadChart(chart, { format: 'svg', filename: 'sales' })
@@ -288,9 +377,14 @@ export async function downloadChart(
   const { format = 'png' } = options
   const svg = rootOf(target)
   const blob =
-    format === 'svg'
-      ? new Blob([exportSVG(target, options)], { type: 'image/svg+xml' })
-      : await exportImage(target, { ...options, type: `image/${format}` })
+    format === 'csv'
+      ? // With a byte order mark, so spreadsheets read it as UTF-8.
+        new Blob([`﻿${exportCSV(target as Chart<object>, options)}`], {
+          type: 'text/csv;charset=utf-8',
+        })
+      : format === 'svg'
+        ? new Blob([exportSVG(target, options)], { type: 'image/svg+xml' })
+        : await exportImage(target, { ...options, type: `image/${format}` })
   const name = (options.filename ?? svg.getAttribute('aria-label') ?? 'chart')
     .replace(/[\\/:*?"<>|]+/g, '')
     .trim()
