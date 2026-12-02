@@ -31,7 +31,8 @@ import { groupAttrs, keyOf, legendItems } from './named.ts'
 
 /** A point of a scatter or bubble chart. */
 export interface ScatterPoint {
-  x: number
+  /** A number on a value axis; on a category axis, the label the point stands at. */
+  x: number | string
   y: number
   /** Bubble size; the circle area is proportional to it. */
   size?: number
@@ -61,9 +62,23 @@ export interface ScatterSeries {
   valueLabels?: boolean
 }
 
+export interface ScatterData {
+  /**
+   * Categories along x, in their order: the x axis then shows these names and
+   * each point stands at the label its `x` names (points naming none are left
+   * out). Without `labels`, points with a text `x` make the categories
+   * themselves, in order of appearance.
+   */
+  labels?: readonly (string | number)[]
+  series: readonly ScatterSeries[]
+}
+
 export interface ScatterOptions {
-  data: { series: readonly ScatterSeries[] }
-  /** Horizontal value axis; `reverse` runs it from the right (the default with `rtl`). */
+  data: ScatterData
+  /**
+   * Horizontal value axis; `reverse` runs it from the right (the default with
+   * `rtl`). Over categories only `show`, `title`, `grid` and `reverse` apply.
+   */
   x?: ValueAxisOptions & { reverse?: boolean }
   /** Vertical value axis. */
   y?: ValueAxisOptions
@@ -88,9 +103,27 @@ interface Placed {
   r: number
 }
 
+/**
+ * The categories of the x axis, or `null` when it is a value axis: `data.labels`,
+ * else every `x` in order of appearance once any of them is text.
+ */
+function categories(data: ScatterData): string[] | null {
+  if (data.labels) return data.labels.map(String)
+  if (!data.series.some((s) => s.points.some((p) => typeof p.x === 'string'))) return null
+  return [...new Set(data.series.flatMap((s) => s.points.map((p) => String(p.x))))]
+}
+
 /** A point's bubble size, or `undefined` when it has none (or an invalid one). */
 const sizeOf = (p: ScatterPoint): number | undefined =>
   p.size != null && Number.isFinite(p.size) && p.size > 0 ? p.size : undefined
+
+/** An `x` as text for the tooltip and the table: the category's name, or the formatted number. */
+function xText(options: ScatterOptions, locale: RenderContext['locale']) {
+  const format = formatDetail(options.x?.format, locale)
+  const named = !!categories(options.data)
+  return (value: number | string) =>
+    named || typeof value === 'string' ? String(value) : format(value)
+}
 
 function renderScatter(options: ScatterOptions, ctx: RenderContext) {
   const { width, height, fontSize, locale } = ctx
@@ -112,15 +145,15 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
 
   const countY = tickCount(yOptions, Math.max(2, Math.round(height / 60)))
   const countX = tickCount(xOptions, Math.max(2, Math.round(width / 80)))
+  const labels = categories(options.data)
+  // Where each category stands (the first of two with one name).
+  const index = new Map((labels ?? []).map((label, i) => [label, i] as const).reverse())
   // Only points that can be plotted on both axes take part.
-  const usable = (p: ScatterPoint) => plottable(p.x, xOptions) && plottable(p.y, yOptions)
+  const usable = (p: ScatterPoint) =>
+    (labels ? index.has(String(p.x)) : typeof p.x === 'number' && plottable(p.x, xOptions)) &&
+    plottable(p.y, yOptions)
   const shown = points.filter(usable)
-  const xDomain = domainOf(
-    shown.map((p) => p.x),
-    xOptions,
-    false,
-    countX,
-  )
+  const xDomain = domainOf(labels ? [] : shown.map((p) => p.x as number), xOptions, false, countX)
   const yDomain = domainOf(
     shown.map((p) => p.y),
     yOptions,
@@ -134,36 +167,59 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
   const ticksOf = (scale: LinearScale, axis: ValueAxisOptions, count: number) =>
     valueTicks(scale, axis, count, axis.format, locale)
   const probeY = ticksOf(valueScale(yDomain, [1, 0], yOptions), yOptions, countY)
-  const probeX = ticksOf(valueScale(xDomain, [0, 1], xOptions), xOptions, countX)
-  const half = (tick: Tick | undefined) =>
-    showX && tick ? Math.ceil(estimateTextWidth(tick.label, fontSize) / 2) : 0
+  const probeX: Tick[] = labels
+    ? labels.map((label) => ({ value: label, position: 0, label }))
+    : ticksOf(valueScale(xDomain, [0, 1], xOptions), xOptions, countX)
+  // What an edge label needs beside the plot: half of it on a value axis, where
+  // it is centered on the edge; over categories it has half a band of room first.
+  const half = (tick: Tick | undefined, halfBand = 0) =>
+    showX && tick
+      ? Math.max(0, Math.ceil(estimateTextWidth(tick.label, fontSize) / 2 - halfBand))
+      : 0
   const reverse = xOptions.reverse ?? ctx.rtl === true
   // The x tick on the start side of the plot, and the one on the end side.
   const near = reverse === (ctx.rtl === true) ? 0 : probeX.length - 1
-  const { area, side, range } = plotFrame(ctx, options.padding, (pad) => ({
-    top:
-      pad.top + Math.max(showY ? Math.ceil((fontSize * LINE_HEIGHT) / 2) : 0, overhang, EDGE / 2),
-    bottom:
-      pad.bottom +
-      Math.max(
-        (showX ? axisSize('bottom', probeX, fontSize) : 0) +
-          axisTitleSize(xOptions.title, fontSize),
-        overhang,
-        EDGE / 2,
-      ),
-    start:
-      pad.start +
-      Math.max(
-        (showY ? axisSize('left', probeY, fontSize) : 0) + axisTitleSize(yOptions.title, fontSize),
-        half(probeX[near]),
-        overhang,
-      ),
-    end: pad.end + Math.max(half(probeX[probeX.length - 1 - near]), overhang, EDGE),
-  }))
-  const x = valueScale(xDomain, range(reverse), xOptions)
+  const valueWidth =
+    (showY ? axisSize('left', probeY, fontSize) : 0) + axisTitleSize(yOptions.title, fontSize)
+  const { area, side, range } = plotFrame(ctx, options.padding, (pad) => {
+    const sides = (halfBand: number) => ({
+      start: pad.start + Math.max(valueWidth, half(probeX[near], halfBand), overhang),
+      end: pad.end + Math.max(half(probeX[probeX.length - 1 - near], halfBand), overhang, EDGE),
+    })
+    let both = sides(0)
+    // The band depends on the margins, so they are worked out twice.
+    if (labels?.length) both = sides((width - both.start - both.end) / (labels.length * 2))
+    return {
+      top:
+        pad.top + Math.max(showY ? Math.ceil((fontSize * LINE_HEIGHT) / 2) : 0, overhang, EDGE / 2),
+      bottom:
+        pad.bottom +
+        Math.max(
+          (showX ? axisSize('bottom', probeX, fontSize) : 0) +
+            axisTitleSize(xOptions.title, fontSize),
+          overhang,
+          EDGE / 2,
+        ),
+      ...both,
+    }
+  })
   const y = valueScale(yDomain, [area.y + area.height, area.y], yOptions)
+  // Pixel of an `x`, and the ticks of its axis: a point stands in the middle of its category.
+  let x: (value: number | string) => number
+  let allX: Tick[]
+  if (labels) {
+    // Equal bands along the range (it runs backwards when reversed).
+    const [from, to] = range(reverse)
+    const at = (i: number) => from + ((to - from) * (i + 0.5)) / labels.length
+    x = (value) => at(index.get(String(value)) as number)
+    allX = labels.map((label, i) => ({ value: label, position: at(i), label }))
+  } else {
+    const scale = valueScale(xDomain, range(reverse), xOptions)
+    x = (value) => scale(value as number)
+    allX = ticksOf(scale, xOptions, countX)
+  }
   // Thinned like the ticks of the other charts: on a log axis they crowd at the end of each decade.
-  const xTicks = thinTicks(ticksOf(x, xOptions, countX), 'bottom', fontSize)
+  const xTicks = thinTicks(allX, 'bottom', fontSize)
   const yTicks = thinTicks(ticksOf(y, yOptions, countY), 'left', fontSize, 4)
 
   // Every visible point in pixels, sorted by x for fast nearest-point lookups.
@@ -184,7 +240,7 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
   })
   placed.sort((a, b) => a.cx - b.cx)
 
-  const fx = formatDetail(xOptions.format, locale)
+  const fx = xText(options, locale)
   const fy = formatDetail(yOptions.format, locale)
   const fs = formatNumber(undefined, locale)
   const hitFor = (p: Placed, index: number): Hit => {
@@ -310,7 +366,7 @@ function scatterTable(
   ctx: RenderContext,
   limit: number = Number.POSITIVE_INFINITY,
 ): DataTable {
-  const fx = formatDetail(options.x?.format, ctx.locale)
+  const fx = xText(options, ctx.locale)
   const fy = formatDetail(options.y?.format, ctx.locale)
   const fs = formatNumber(undefined, ctx.locale)
   const series = options.data.series.filter((s) => !ctx.hidden.has(keyOf(s)))
@@ -337,7 +393,8 @@ function scatterTable(
 
 /**
  * Scatter chart: points on two value axes; give points a `size` for a
- * bubble chart (area-proportional radii).
+ * bubble chart (area-proportional radii). With `data.labels` (or a text `x`)
+ * the points stand over named categories instead.
  *
  * ```ts
  * new Chart('#el', {
@@ -350,11 +407,12 @@ export const scatter: ChartType<ScatterOptions> = {
   name: 'scatter',
   clean: cleanData((data) => ({
     ...(isRecord(data) ? data : {}),
+    labels: isRecord(data) && Array.isArray(data.labels) ? data.labels.map(text) : undefined,
     series: records(isRecord(data) && data.series, (s) => ({
       ...named(s),
       points: records(s.points, (p) => ({
         ...p,
-        x: finite(p.x),
+        x: typeof p.x === 'string' ? p.x : finite(p.x),
         y: finite(p.y),
         size: finite(p.size) ?? undefined,
         label: p.label == null ? undefined : text(p.label),
