@@ -24,7 +24,17 @@ describe('Bootstrap CDN build', () => {
     const TablerCharts = run() as Record<string, unknown>
     const style = document.getElementById('tc-styles')
     expect(style?.textContent).toContain('.tc-chart')
-    expect(style?.textContent).toContain('--tc-color-1:var(--bs-primary')
+    // Bootstrap's variable first, Tabler's as the fallback: one script for both.
+    const css = style?.textContent ?? ''
+    expect(css).toContain('--tc-color-1:var(--bs-primary,var(--tblr-primary,#2a78d6))')
+    expect(css).toContain('--tc-surface:var(--bs-body-bg,var(--tblr-bg-surface,#fff))')
+    expect(css).toContain(
+      '--tc-font-family:var(--bs-body-font-family,var(--tblr-body-font-family,inherit))',
+    )
+    expect(css).toContain('[data-bs-theme-primary]')
+    // No token of the mapping is left with only a Bootstrap variable.
+    const mapping = css.slice(css.lastIndexOf(':where(:root,[data-bs-theme]'))
+    expect(mapping).not.toMatch(/var\(--bs-[a-z-]+,(?!\s*var\(--tblr-)/)
     expect(document.head.firstElementChild).toBe(style)
     for (const name of ['Chart', 'init', 'observe', 'getChart', 'line']) {
       expect(TablerCharts[name], name).toBeDefined()

@@ -96,7 +96,7 @@ Chart events bubble out of the element as DOM events (`tc-hover`, `tc-click`, `t
 
 ## CDN
 
-One classic script with the library, the chart stylesheet with the Bootstrap mapping, and the data API:
+One classic script with the library, the chart stylesheet with the theme mapping, and the data API. The mapping reads Bootstrap's `--bs-*` variables and falls back to Tabler's `--tblr-*`, so the same script follows the theme, in both color modes, on a Bootstrap page and on a Tabler page:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@tabler/charts-bootstrap/dist/tabler-charts-bootstrap.min.js"></script>
