@@ -223,6 +223,78 @@ describe('treemap', () => {
     ])
   })
 
+  describe('colorBy: value', () => {
+    const styles = (node: ReturnType<typeof render>) =>
+      findByClass(node, 'tc-tile').map((t) => t.attrs.style)
+
+    test('shades the tiles in one hue, from a floor to the full color', () => {
+      const node = render({ colorBy: 'value' })
+      expect(findByClass(node, 'tc-tile').map((t) => t.attrs.class)).toEqual(
+        Array(4).fill('tc-tile tc-tile-shaded'),
+      )
+      // 60 is the full color; 25, 10 and 5 are their share of it above the floor.
+      expect(styles(node)).toEqual([
+        '--tc-heat:100%',
+        '--tc-heat:46.33%',
+        '--tc-heat:23.33%',
+        '--tc-heat:15.67%',
+      ])
+      // The same areas as in palette colors.
+      expect(tilesOf(node)).toEqual(tilesOf(render()))
+    })
+
+    test('min and max set the ends of the scale', () => {
+      expect(styles(render({ colorBy: 'value', min: 5, max: 25 }))).toEqual([
+        '--tc-heat:100%',
+        '--tc-heat:100%',
+        '--tc-heat:31%',
+        '--tc-heat:8%',
+      ])
+    })
+
+    test('tiles of a group are shaded one by one, without the colors of the nodes', () => {
+      const node = render({ data: nested, colorBy: 'value' })
+      expect(styles(node)).toEqual([
+        '--tc-heat:100%',
+        '--tc-heat:44.8%',
+        '--tc-heat:44.8%',
+        '--tc-heat:26.4%',
+      ])
+    })
+
+    test('the scale stays put when an entry is hidden', () => {
+      const data = flat.map((d, i) => (i === 0 ? { ...d, hidden: true } : d))
+      expect(styles(render({ data, colorBy: 'value' }))[0]).toBe('--tc-heat:46.33%')
+    })
+
+    test('there is no legend, and the tooltip swatch is the shade of the tile', () => {
+      expect(resolveLegend({ type: treemap, data: nested, colorBy: 'value' }).items).toEqual([])
+      const hit = interactionOf({ colorBy: 'value' }).hitIndex(1)
+      expect(hit?.items[0]).toMatchObject({ name: 'Safari', value: 25 })
+      expect(hit?.items[0]?.color).toBe(
+        'color-mix(in oklab,var(--tc-heat-color,var(--tc-color-1)) 46.33%,var(--tc-heat-empty,var(--tc-grid-color)))',
+      )
+    })
+
+    test('colors make a scale through their stops, with mid on the middle one', () => {
+      const node = render({ colors: ['#ffffff', '#0000ff'] })
+      expect(styles(node)).toEqual([
+        '--tc-cell-fill:#0000ff',
+        '--tc-cell-fill:color-mix(in oklab,#0000ff 41.67%,#ffffff)',
+        '--tc-cell-fill:color-mix(in oklab,#0000ff 16.67%,#ffffff)',
+        '--tc-cell-fill:color-mix(in oklab,#0000ff 8.33%,#ffffff)',
+      ])
+      expect(resolveLegend({ type: treemap, data: flat, colors: ['#fff', '#00f'] }).items).toEqual(
+        [],
+      )
+      const mid = styles(render({ colors: ['blue', 'gray', 'red'], mid: 10 }))
+      expect(mid[2]).toBe('--tc-cell-fill:gray')
+      expect(mid[3]).toBe('--tc-cell-fill:color-mix(in oklab,gray 50%,blue)')
+      // One color is no scale: the tiles keep their palette colors.
+      expect(styles(render({ colors: ['red'] }))).toEqual(Array(4).fill(undefined))
+    })
+  })
+
   test('cleans data that is not what the types say', () => {
     const data = [
       { name: 7, value: '12', children: 'no' },
