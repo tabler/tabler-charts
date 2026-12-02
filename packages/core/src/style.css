@@ -348,6 +348,27 @@
   transition-property: x, y, width, height;
 }
 
+/* Shaded by value (colorBy: 'value'): one hue as in a heatmap, from the empty
+   shade (--tc-heat-empty) to the full color (--tc-heat-color) by --tc-heat, the
+   share set per tile; a scale of colors sets each tile's in --tc-cell-fill. */
+.tc-tile-shaded {
+  fill: var(--tc-cell-fill, var(--tc-heat-color, var(--tc-color-1)));
+  transition-property: x, y, width, height, fill;
+}
+
+@supports (color: color-mix(in oklab, red 50%, blue)) {
+  .tc-tile-shaded {
+    fill: var(
+      --tc-cell-fill,
+      color-mix(
+        in oklab,
+        var(--tc-heat-color, var(--tc-color-1)) var(--tc-heat, 100%),
+        var(--tc-heat-empty, var(--tc-grid-color))
+      )
+    );
+  }
+}
+
 .tc-treemap-value {
   font-weight: 400;
 }
