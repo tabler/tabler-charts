@@ -5,7 +5,7 @@
 // --bs-* variable and a Bootstrap page no --tblr-* one.
 @use "../scss/charts" with (
   $tc-theme-scopes: ":root, [data-bs-theme], [data-bs-theme-primary], [data-bs-theme-base], [data-bs-theme-font], [data-bs-theme-radius]",
-  $tc-series-1: var(--bs-primary, var(--tblr-primary, #2a78d6)),
+  $tc-series-1: var(--bs-primary, var(--tblr-chart-1, var(--tblr-primary, #2a78d6))),
   $tc-surface: var(--bs-body-bg, var(--tblr-bg-surface, #fff)),
   $tc-text-color: var(--bs-body-color, var(--tblr-body-color, #0b0b0b)),
   $tc-text-muted: var(--bs-secondary-color, var(--tblr-secondary, #6f6e69)),
@@ -22,22 +22,23 @@
   $tc-tooltip-shadow: var(--bs-box-shadow, var(--tblr-box-shadow, 0 4px 16px rgb(11 11 11 / 12%))),
   $tc-tooltip-radius: var(--bs-border-radius, var(--tblr-border-radius, 6px)),
   $tc-font-family: var(--bs-body-font-family, var(--tblr-body-font-family, inherit)),
-  // Series 2–8: Tabler's named colors on a Tabler page, the chart palette otherwise.
+  // Series 2–8 as in the chart stylesheet: Tabler's chart palette and named
+  // colors on a Tabler page, the chart's own palette otherwise.
   $tc-palette-light: (
-    2: var(--tblr-orange, #eb6834),
-    3: var(--tblr-teal, #1baf7a),
-    4: var(--tblr-yellow, #eda100),
-    5: var(--tblr-pink, #e87ba4),
-    6: var(--tblr-green, #008300),
+    2: var(--tblr-chart-2, var(--tblr-orange, #eb6834)),
+    3: var(--tblr-chart-3, var(--tblr-teal, #1baf7a)),
+    4: var(--tblr-chart-4, var(--tblr-yellow, #eda100)),
+    5: var(--tblr-chart-5, var(--tblr-pink, #e87ba4)),
+    6: var(--tblr-cyan, #008300),
     7: var(--tblr-indigo, #4a3aa7),
     8: var(--tblr-red, #e34948),
   ),
   $tc-palette-dark: (
-    2: var(--tblr-orange, #d95926),
-    3: var(--tblr-teal, #199e70),
-    4: var(--tblr-yellow, #c98500),
-    5: var(--tblr-pink, #d55181),
-    6: var(--tblr-green, #008300),
+    2: var(--tblr-chart-2, var(--tblr-orange, #d95926)),
+    3: var(--tblr-chart-3, var(--tblr-teal, #199e70)),
+    4: var(--tblr-chart-4, var(--tblr-yellow, #c98500)),
+    5: var(--tblr-chart-5, var(--tblr-pink, #d55181)),
+    6: var(--tblr-cyan, #008300),
     7: var(--tblr-indigo, #9085e9),
     8: var(--tblr-red, #e66767),
   )
