@@ -10,8 +10,9 @@ import {
   round,
 } from '../layout.ts'
 import { mapInteraction } from '../plugins/map.ts'
-import { h, type StyleValue, type VNode } from '../vnode.ts'
+import { h, type VNode } from '../vnode.ts'
 import { finite, isRecord, list, records, text } from './clean.ts'
+import { EMPTY, heatScale } from './heat.ts'
 import { fitView, type MapLayout, type MapView } from './map-view.ts'
 
 export type { MapLayout, MapView }
@@ -132,7 +133,6 @@ export const selectedOf = (options: MapOptions): readonly string[] =>
 
 /** Share of the full color at the minimum, so the lowest value still stands out from a region without one. */
 const FLOOR = 0.1
-const EMPTY = 'var(--tc-heat-empty,var(--tc-grid-color))'
 const MARKER = 'var(--tc-map-marker-color,var(--tc-color-1))'
 /** Slices of the scale's bar: enough to read as one smooth gradient. */
 const SCALE_STEPS = 24
@@ -322,41 +322,7 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
   const hi = finite(options.max) ?? (valued ? dataMax : 1)
   const stops = options.colors && options.colors.length >= 2 ? options.colors : undefined
   const mid = finite(options.mid)
-  /** Position of a value in the domain, 0…1 (through `mid` for a scale with a middle). */
-  const position = (v: number) => {
-    const t =
-      stops && mid !== null && lo < mid && mid < hi
-        ? v <= mid
-          ? ((v - lo) / (mid - lo)) * 0.5
-          : 0.5 + ((v - mid) / (hi - mid)) * 0.5
-        : hi > lo
-          ? (v - lo) / (hi - lo)
-          : v > lo
-            ? 1
-            : 0
-    return Math.min(1, Math.max(0, t))
-  }
-  /** How a region at position `t` of the scale is painted: its style and the tooltip swatch. */
-  const paint = (t: number): { style: StyleValue; color: string } => {
-    if (stops) {
-      const at = t * (stops.length - 1)
-      const k = Math.min(stops.length - 2, Math.floor(at))
-      const u = round((at - k) * 100)
-      const from = stops[k] as string
-      const color =
-        u <= 0
-          ? from
-          : u >= 100
-            ? (stops[k + 1] as string)
-            : `color-mix(in oklab,${stops[k + 1]} ${u}%,${from})`
-      return { style: { '--tc-cell-fill': color }, color }
-    }
-    const pct = round((FLOOR + (1 - FLOOR) * t) * 100)
-    return {
-      style: `--tc-heat:${pct}%`,
-      color: `color-mix(in oklab,var(--tc-heat-color,var(--tc-color-1)) ${pct}%,${EMPTY})`,
-    }
-  }
+  const { position, paint } = heatScale(lo, hi, mid, stops, FLOOR)
 
   // The map keeps its proportions, centered in the room above the scale.
   const pad = insets(options.padding, 0)

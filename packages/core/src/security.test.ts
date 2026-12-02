@@ -87,6 +87,18 @@ const cases: [string, Record<string, unknown>][] = [
       ],
     },
   ],
+  [
+    'treemap scale',
+    {
+      type: treemap,
+      data: [
+        { name: 'A', value: 4 },
+        { name: 'B', value: 2 },
+        { name: 'C', value: 1 },
+      ],
+      colors: [EVIL, 'red', EVIL],
+    },
+  ],
   ['funnel stage', { type: funnel, data: [{ name: 'A', value: 4, color: EVIL }] }],
   [
     'scatter series',
