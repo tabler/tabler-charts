@@ -30,7 +30,9 @@ if (typeof document !== 'undefined') {
   const observing = script?.hasAttribute('data-observe') ?? false
   const start = () => (observing ? observe(document.body) : void init(document))
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start)
-  else start()
+  // Not now: the `TablerCharts` global is assigned when this script has run,
+  // and a listener of the first `tc-render` must find it.
+  else queueMicrotask(start)
 }
 
 export * from '@tabler/charts'
