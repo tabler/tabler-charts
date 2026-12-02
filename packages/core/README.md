@@ -146,6 +146,8 @@ annotations: [
 ]
 ```
 
+An annotation also takes `color`, `position` (`'start'` or `'end'`, where the label sits), `dash` (the dashes of its line: a length in pixels or a `stroke-dasharray` such as `'6 3'`, `0` for a solid line) and `labelBackground: true`, which draws the label on a box in the surface color so it reads where it crosses lines and points (style it with `.tc-annotation-label-bg`).
+
 ### Maps
 
 `map` draws the regions of a map file as SVG shapes and shades them by value. The shapes are projected when the map file is built, so no geo library ships to the browser, and the map file is an import of its own:
@@ -258,9 +260,10 @@ An option that is `NaN` or infinite (a `radius`, a `startAngle`, a `width`, a si
 | `rtl` | `false` | Mirror cartesian charts, heatmaps, sparklines and sankey diagrams for right-to-left pages: value axis on the right, categories from the right (`x: { reverse: false }` keeps those). Horizontal bars grow to the left. `'auto'` follows the container's `direction` |
 | `fontSize` | `--tc-font-size` | Used to lay out labels; set it for SSR |
 | `id` | generated | Prefix of ids inside the SVG; set it for SSR |
-| `legend` | for 2+ entries | `false`, `true` or `{ position }`: `'top'`, `'bottom'`, `'left'`, `'right'` or `'auto'` (see below) |
+| `legend` | for 2+ entries | `false`, `true` or `{ position, withinHeight }`: `'top'`, `'bottom'`, `'left'`, `'right'` or `'auto'` (see below); `withinHeight: true` keeps the legend inside a `height` in pixels instead of adding to it |
 | `tooltip` | `true` | `false`, or `{ theme, format, footer }`: `theme: 'light'` for a white tooltip instead of the dark one, `format` and `footer` for custom content |
-| `crosshair` | `true` | |
+| `crosshair` | `true` | `{ value: true }` also draws a line through the pointer, with the value under it on the value axis (line, area, bar and candlestick charts) |
+| `activePoints` | `true` | The dot on every value of the hovered category; `false` leaves the crosshair and the tooltip |
 | `table` | `true` | Hidden data table for screen readers; `'visible'` shows it |
 | `keyboard` | `true` | Arrow keys walk the data; sparklines opt out |
 | `animate` | `true` | Charts with more than 1000 elements skip transitions unless `true` |

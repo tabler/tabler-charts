@@ -28,6 +28,17 @@ export interface Annotation {
    * Values that could inject CSS (`;`, quotes, `url()` …) are ignored, so colors from user data are safe.
    */
   color?: string
+  /**
+   * The dashes of the line: dash and gap length in pixels, or a full
+   * `stroke-dasharray` such as `'6 3'`; `0` draws it solid. Sets
+   * `--tc-annotation-dash`. Defaults to `'4 3'`.
+   */
+  dash?: number | string
+  /**
+   * Draw the label on a background (the surface color), so it reads where
+   * it crosses lines and points. Defaults to `false`.
+   */
+  labelBackground?: boolean
   /** Extra classes on the annotation group. */
   class?: ClassValue
   /** Stable identity for keyed updates. Defaults to the position in the list. */
@@ -194,14 +205,39 @@ export function annotationLayers(
             : 'tc-annotation-x',
         a.class,
       ],
-      style: { '--tc-annotation-color': a.color },
+      style: {
+        '--tc-annotation-color': a.color,
+        '--tc-annotation-dash': Number.isFinite(a.dash) ? `${a.dash}px` : a.dash,
+      },
     })
+    /** The label at a spot ([left edge, baseline]), on its background when asked for. */
+    const labelAt = (spot: [number, number], w: number): VNode[] => {
+      const size = fontSize * 0.92
+      const text = h(
+        'text',
+        { class: 'tc-annotation-label', x: round(spot[0]), y: round(spot[1]) },
+        a.label,
+      )
+      return a.labelBackground
+        ? [
+            h('rect', {
+              class: 'tc-annotation-label-bg',
+              x: round(spot[0] - 3),
+              y: round(spot[1] - size),
+              width: round(w + 6),
+              height: round(size * 1.35),
+              rx: 2,
+            }),
+            text,
+          ]
+        : [text]
+    }
     const end = a.position !== 'start'
 
     const dot = dots[index]
     if (dot) {
       const [px, py] = dot
-      let text: VNode | undefined
+      let text: VNode[] | undefined
       if (a.label) {
         const w = estimateTextWidth(a.label, fontSize * 0.92)
         const off = DOT + pad
@@ -225,11 +261,7 @@ export function annotationLayers(
           spots.find((s) => within(s) && clearOfLabels(box(s)))
         if (spot) {
           placed.push(box(spot))
-          text = h(
-            'text',
-            { class: 'tc-annotation-label', x: round(spot[0]), y: round(spot[1]) },
-            a.label,
-          )
+          text = labelAt(spot, w)
         }
       }
       lines.push(
@@ -248,7 +280,7 @@ export function annotationLayers(
 
     // Label: candidate spots in order of preference, inside the plot area; the
     // first that covers neither an earlier label nor another line wins (or the first one).
-    let label: VNode | false | undefined
+    let label: VNode[] | undefined
     if (a.label) {
       const w = estimateTextWidth(a.label, fontSize * 0.92)
       const line = a1 - a0 <= 0.5
@@ -283,11 +315,7 @@ export function annotationLayers(
         spots.find((s) => clearOfLabels(box(s))) ??
         (spots[0] as [number, number])
       placed.push(box(spot))
-      label = h(
-        'text',
-        { class: 'tc-annotation-label', x: round(spot[0]), y: round(spot[1]) },
-        a.label,
-      )
+      label = labelAt(spot, w)
     }
 
     if (a1 - a0 > 0.5) {

@@ -23,6 +23,13 @@ export interface LegendOptions {
    * otherwise. Defaults to `'top'`.
    */
   position?: 'top' | 'bottom' | 'left' | 'right' | 'auto'
+  /**
+   * Keep the legend inside the chart's `height`: a legend above or below the
+   * chart takes its height from the plot, so a chart with `height: 240` is
+   * 240 pixels tall with its legend (cards in a row stay the same size).
+   * Only with a `height` in pixels. Defaults to `false`: the legend adds to it.
+   */
+  withinHeight?: boolean
 }
 
 /**
