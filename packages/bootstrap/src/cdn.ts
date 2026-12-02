@@ -1,7 +1,8 @@
 /**
  * The CDN build (`dist/tabler-charts-bootstrap.min.js`): the library, the
- * chart stylesheet with the Bootstrap mapping, and the data API in one
- * classic script. On load it injects the styles and initializes every
+ * chart stylesheet with the theme mapping, and the data API in one
+ * classic script. The mapping reads Bootstrap's `--bs-*` variables and falls
+ * back to Tabler's `--tblr-*`, so the same script fits both. On load it injects the styles and initializes every
  * `[data-tc-chart]`; everything is also on the `TablerCharts` global.
  *
  * ```html
