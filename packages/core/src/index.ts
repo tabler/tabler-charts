@@ -47,8 +47,14 @@ addPost(labelsStep)
 export { Chart } from './chart-default.ts'
 export { types } from './chart-types.ts'
 export * from './core.ts'
-export type { DownloadOptions, ExportOptions, ExportTarget, ImageOptions } from './export-chart.ts'
-export { downloadChart, exportImage, exportSVG } from './export-chart.ts'
+export type {
+  CSVOptions,
+  DownloadOptions,
+  ExportOptions,
+  ExportTarget,
+  ImageOptions,
+} from './export-chart.ts'
+export { downloadChart, exportCSV, exportImage, exportSVG } from './export-chart.ts'
 export type { LogScaleOptions } from './scales/log.ts'
 export type { TimeScale, TimeScaleOptions, TimeValue } from './scales/time.ts'
 export { log, lttb, lttbIndices, time, timePointScale }

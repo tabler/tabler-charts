@@ -22,15 +22,15 @@ export const exportDemo: Demo = {
       locale: 'en-US',
       aspectRatio: 2.5,
       title: 'Revenue and costs',
-      download: ['png', 'svg', 'jpeg', 'webp'],
+      download: ['png', 'svg', 'jpeg', 'webp', 'csv'],
     })
 
-    let format: 'png' | 'svg' | 'jpeg' | 'webp' = 'png'
+    let format: 'png' | 'svg' | 'jpeg' | 'webp' | 'csv' = 'png'
     let background: string | false = 'auto'
     let legend = true
     const options = () => ({ format, background, legend })
 
-    controls.select('Format', ['png', 'svg', 'jpeg', 'webp'] as const, 'png', (value) => {
+    controls.select('Format', ['png', 'svg', 'jpeg', 'webp', 'csv'] as const, 'png', (value) => {
       format = value
     })
     controls.select(
@@ -59,7 +59,7 @@ export const exportDemo: Demo = {
       const blob = await exportImage(chart, {
         background,
         legend,
-        type: format === 'svg' ? 'image/png' : `image/${format}`,
+        type: format === 'svg' || format === 'csv' ? 'image/png' : `image/${format}`,
       })
       URL.revokeObjectURL(image.src)
       image.src = URL.createObjectURL(blob)
