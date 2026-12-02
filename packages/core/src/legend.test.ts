@@ -146,6 +146,29 @@ describe('Chart legend', () => {
     height.mockRestore()
   })
 
+  test('withinHeight keeps the legend inside a height in pixels', () => {
+    const style = document.createElement('style')
+    style.textContent = '.tc-legend { margin-bottom: 8px }'
+    document.head.append(style)
+    const legend = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20)
+    chart = new Chart(el, { ...base, height: 240 })
+    expect(chart.size.height).toBe(240)
+    chart.update({ legend: { withinHeight: true } })
+    // 240 less the legend and the gap under it.
+    expect(chart.size.height).toBe(212)
+    flush()
+    expect(el.querySelector('svg')?.getAttribute('height')).toBe('212')
+    // Beside the chart it takes no height; without a legend there is none to take.
+    chart.update({ legend: { withinHeight: true, position: 'left' } })
+    flush()
+    expect(chart.size.height).toBe(240)
+    chart.update({ legend: false })
+    flush()
+    expect(chart.size.height).toBe(240)
+    legend.mockRestore()
+    style.remove()
+  })
+
   test('takes its margin from the container too, with height: "container"', () => {
     const style = document.createElement('style')
     style.textContent = '.tc-legend { margin-bottom: 8px }'
