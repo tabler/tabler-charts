@@ -61,7 +61,6 @@ const demos: Demo[] = [
   numberFormatDemo,
   rtlDemo,
   syncDemo,
-  zoomDemo,
   exportDemo,
   customType,
   elementDemo,
@@ -70,6 +69,9 @@ const demos: Demo[] = [
   bootstrapDemo,
   tablerDemo,
   galleryDemo,
+  // After the gallery: a demo added above it would move every card below by a
+  // fraction of a pixel, and with them their screenshots.
+  zoomDemo,
 ]
 
 setupThemeSwitch()
