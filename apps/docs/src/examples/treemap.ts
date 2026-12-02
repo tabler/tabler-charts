@@ -24,6 +24,8 @@ new Chart('#chart', {
   ],
   format: { style: 'currency', currency: 'USD', notation: 'compact' },
   // labels: false, // no names in the tiles
+  // colorBy: 'value', // one hue (--tc-heat-color), lighter as the value drops
+  // colors: ['#e7f0fa', '#066fd1'], // or a scale of colors by value
   // gap: 2, radius: 3, // space between the tiles and their corners
   locale: 'en-US',
 })
