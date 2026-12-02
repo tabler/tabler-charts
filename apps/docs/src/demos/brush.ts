@@ -24,7 +24,7 @@ export const brushDemo: Demo = {
       el.append(div)
       return div
     }
-    new Chart(host(), {
+    const main = new Chart(host(), {
       type: area,
       data,
       x: { type: 'time', utc: true },
@@ -50,6 +50,23 @@ export const brushDemo: Demo = {
       brush: true,
       selection: last,
     })
+
+    // The brush has no value axis, so its plot would start further left than
+    // the plot above: padding makes up the difference on both sides.
+    const pad = { left: 0, right: 0 }
+    const align = () => {
+      const above = main.interaction?.hitIndex(0)?.area
+      const below = brush.interaction?.hitIndex(0)?.area
+      if (!above || !below) return
+      const left = Math.max(0, pad.left + above.x - below.x)
+      const right = Math.max(0, pad.right + below.x + below.width - above.x - above.width)
+      if (Math.abs(left - pad.left) < 0.5 && Math.abs(right - pad.right) < 0.5) return
+      Object.assign(pad, { left, right })
+      brush.update({ padding: { ...pad } })
+    }
+    main.on('render', align)
+    brush.on('render', align)
+    align()
 
     const range = controls.output('selection')
     const show = () => {
