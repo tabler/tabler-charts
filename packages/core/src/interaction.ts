@@ -40,6 +40,24 @@ export interface Hit {
   seriesIndex?: number
   /** The shape that marks the hit; a crosshair when left out. */
   highlight?: Highlight
+  /**
+   * The value under the pointer on the value axis (cartesian charts, for a
+   * hit from the pointer): what `crosshair: { value: true }` shows.
+   */
+  cursor?: HitCursor
+}
+
+/** The value under the pointer, read off the value axis. */
+export interface HitCursor {
+  value: number
+  /** The value formatted like the axis, with the precision of a pixel. */
+  text: string
+  /** Where the pointer is along the value axis, in chart pixels. */
+  position: number
+  /** The side of the plot the value axis is on. */
+  side: 'left' | 'right' | 'bottom'
+  /** The axis is hidden (`y.show: false`): the value is written inside the plot. */
+  inside?: boolean
 }
 
 /**

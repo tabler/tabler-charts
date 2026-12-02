@@ -4,12 +4,12 @@ import type { ChartConfig } from './chart.ts'
 import { Chart } from './chart-default.ts'
 import { bar } from './charts/bar.ts'
 import { line } from './charts/line.ts'
-import { hoverOverlay, hoverUnderlay } from './components/hover.ts'
+import { hoverOverlay, hoverUnderlay, hoverValue } from './components/hover.ts'
 import type { Hit } from './interaction.ts'
 import { renderToString } from './render/string.ts'
 import { flush } from './scheduler.ts'
 import { placeTooltip, tooltipContent } from './tooltip.ts'
-import { h } from './vnode.ts'
+import { h, type VNode } from './vnode.ts'
 
 const area = { x: 40, y: 10, width: 300, height: 180 }
 const hit: Hit = {
@@ -90,6 +90,33 @@ describe('hover layers', () => {
     expect(renderToString(hoverUnderlay(hit, false))).not.toContain('tc-crosshair')
   })
 
+  test('leave the dots out when asked to', () => {
+    expect(renderToString(hoverOverlay(hit, 4, undefined, false))).not.toContain('tc-point')
+  })
+
+  test('draw the value under the pointer on its axis', () => {
+    expect(hoverValue(hit, 12)).toBeUndefined()
+    const value = (hit: Hit, fontSize: number) => hoverValue(hit, fontSize) as VNode
+    const cursor = { value: 42, text: '42.0', position: 100 }
+    const left = renderToString(value({ ...hit, cursor: { ...cursor, side: 'left' } }, 12))
+    expect(left).toContain('<line class="tc-crosshair" x1="40" x2="340" y1="100" y2="100"/>')
+    expect(left).toContain('>42.0</text>')
+    // The tag ends where the tick labels do, 8px before the plot.
+    const [, x, w] = left.match(/tc-crosshair-tag" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/) ?? []
+    expect(Number(x) + Number(w)).toBeCloseTo(36)
+    const right = renderToString(value({ ...hit, cursor: { ...cursor, side: 'right' } }, 12))
+    expect(right).toContain('tc-crosshair-tag" x="344"')
+    // A hidden axis: inside the plot.
+    const inside = renderToString(
+      value({ ...hit, cursor: { ...cursor, side: 'left', inside: true } }, 12),
+    )
+    expect(inside).toContain('tc-crosshair-tag" x="42"')
+    // Horizontal bars: a vertical line, the tag below the plot.
+    const bottom = renderToString(value({ ...hit, cursor: { ...cursor, side: 'bottom' } }, 12))
+    expect(bottom).toContain('<line class="tc-crosshair" x1="100" x2="100" y1="10" y2="190"/>')
+    expect(bottom).toContain('y="194"')
+  })
+
   test('draw a band and no dots for band charts', () => {
     const banded: Hit = {
       ...hit,
@@ -143,6 +170,42 @@ describe('Chart hover rendering', () => {
     expect(el.classList.contains('tc-container')).toBe(true)
     chart.destroy()
     expect(el.classList.contains('tc-container')).toBe(false)
+  })
+
+  test('activePoints: false keeps the crosshair and the tooltip, without the dot', () => {
+    mount({ activePoints: false })
+    move(200)
+    flush()
+    expect(el.querySelector('.tc-crosshair')).not.toBeNull()
+    expect(el.querySelector('.tc-point-active')).toBeNull()
+    expect(el.querySelector('.tc-tooltip[data-visible]')).not.toBeNull()
+  })
+
+  test('crosshair.value follows the pointer along the value axis', () => {
+    mount()
+    move(200, 100)
+    flush()
+    expect(el.querySelector('.tc-crosshair-value')).toBeNull()
+    chart.update({ crosshair: { value: true } })
+    move(200, 100)
+    flush()
+    const label = () => el.querySelector('.tc-crosshair-label')?.textContent
+    const line = () => el.querySelector('.tc-crosshair-value line')?.getAttribute('y1')
+    const first = Number(label())
+    expect(line()).toBe('100')
+    expect(chart.active?.cursor?.value).toBeCloseTo(first, 0)
+    // The same category, lower: no new hover, the value moves.
+    const hover = vi.fn()
+    chart.on('hover', hover)
+    move(200, 150)
+    flush()
+    expect(hover).not.toHaveBeenCalled()
+    expect(line()).toBe('150')
+    expect(Number(label())).toBeLessThan(first)
+    // From the keyboard there is no pointer, so no value.
+    chart.highlightIndex(0)
+    flush()
+    expect(el.querySelector('.tc-crosshair-value')).toBeNull()
   })
 
   test('shows crosshair, active dot and tooltip on hover, hides them on leave', () => {

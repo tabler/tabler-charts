@@ -115,6 +115,15 @@ export interface ChartType<
 
 export type { DataTable, LegendItem }
 
+export interface CrosshairOptions {
+  /** A line through the pointer, and the value under it on the value axis. Defaults to `false`. */
+  value?: boolean
+}
+
+/** Whether the chart shows the value under the pointer on its value axis. */
+export const cursorValue = (config: BaseOptions): boolean =>
+  typeof config.crosshair === 'object' && config.crosshair?.value === true
+
 /** Options shared by every chart type. */
 export interface BaseOptions {
   /** Fixed width in pixels. Defaults to the container width. */
@@ -153,8 +162,18 @@ export interface BaseOptions {
   id?: string
   /** Show a tooltip on hover, optionally with custom content. Defaults to `true`. */
   tooltip?: boolean | TooltipOptions
-  /** Show a vertical crosshair on hover (point charts). Defaults to `true`. */
-  crosshair?: boolean
+  /**
+   * Show a vertical crosshair on hover (point charts). `{ value: true }` also
+   * draws a line through the pointer across the plot, with the value there
+   * written on the value axis (line, area, bar and candlestick charts; on the
+   * first axis of a chart with two). Defaults to `true`.
+   */
+  crosshair?: boolean | CrosshairOptions
+  /**
+   * Draw a dot on every value of the hovered category (point charts).
+   * `false` leaves the crosshair and the tooltip. Defaults to `true`.
+   */
+  activePoints?: boolean
   /** Show a legend with toggles. Defaults to showing it for two or more entries. */
   legend?: boolean | LegendOptions
   /**
@@ -646,12 +665,20 @@ export class Chart<O extends object = object> {
     let beside = 0
     for (const plugin of this.#plugins) beside += plugin.reservedWidth?.() ?? 0
     if (beside && measured.width) measured = { ...measured, width: measured.width - beside }
-    if (this.#cfg.height === 'container' && measured.height) {
-      let reserved = 0
+    const { height, legend } = this.#cfg
+    // A height in pixels covers the legend when asked to (`legend.withinHeight`).
+    const within =
+      Number.isFinite(height) && typeof legend === 'object' && legend?.withinHeight === true
+    let reserved = 0
+    if (within || (height === 'container' && measured.height)) {
       for (const plugin of this.#plugins) reserved += plugin.reservedHeight?.() ?? 0
-      if (reserved) measured = { ...measured, height: measured.height - reserved }
     }
-    return resolveSize(this.#cfg, measured)
+    if (reserved && !within) {
+      measured = { ...measured, height: (measured.height as number) - reserved }
+    }
+    const size = resolveSize(this.#cfg, measured)
+    if (within) size.height = Math.max(0, size.height - Math.round(reserved))
+    return size
   }
 
   /**
@@ -938,7 +965,18 @@ export class Chart<O extends object = object> {
    */
   #setHover(hit: Hit | null, event?: PointerEvent, force = false, rerender = true): void {
     const key = hitKey(hit)
-    if (!force && key === this.#hovered) return
+    if (!force && key === this.#hovered) {
+      // The same category, elsewhere along the values: only the value under the pointer moved.
+      if (
+        hit?.cursor &&
+        cursorValue(this.#cfg) &&
+        hit.cursor.position !== this.#hit?.cursor?.position
+      ) {
+        this.#hit = hit
+        if (rerender) this.#schedule()
+      }
+      return
+    }
     // After a re-render, only a highlight that is still active is worth repeating.
     if (force && key === '' && this.#hovered === '') return
     this.#hovered = key
