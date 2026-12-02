@@ -8,7 +8,7 @@ export default fromShowcase(
     title: 'Labour productivity in the OECD',
     subtitle: 'GDP per hour worked, USD at purchasing power parity',
     width: 840,
-    config: { aspectRatio: 1.8 },
+    config: { aspectRatio: 2.1 },
     colors: { '#a8283a': 'var(--c-red)', '#ccd1d7': 'var(--tc-baseline-color)' },
   },
 )
