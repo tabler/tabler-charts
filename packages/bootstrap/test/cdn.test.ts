@@ -38,7 +38,9 @@ describe('Bootstrap CDN build', () => {
     expect(style?.textContent).toContain('.tc-chart')
     // Bootstrap's variable first, Tabler's as the fallback: one script for both.
     const css = style?.textContent ?? ''
-    expect(css).toContain('--tc-color-1:var(--bs-primary,var(--tblr-primary,#2a78d6))')
+    expect(css).toContain(
+      '--tc-color-1:var(--bs-primary,var(--tblr-chart-1,var(--tblr-primary,#2a78d6)))',
+    )
     expect(css).toContain('--tc-surface:var(--bs-body-bg,var(--tblr-bg-surface,#fff))')
     expect(css).toContain(
       '--tc-font-family:var(--bs-body-font-family,var(--tblr-body-font-family,inherit))',

@@ -4,7 +4,7 @@ import { render } from '../render/dom.ts'
 import { h } from '../vnode.ts'
 
 /** A file format of the download menu. */
-export type DownloadFormat = 'png' | 'svg' | 'jpeg' | 'webp'
+export type DownloadFormat = 'png' | 'svg' | 'jpeg' | 'webp' | 'csv'
 
 /** The `download` option as an object. */
 export interface DownloadMenuOptions {
@@ -23,12 +23,20 @@ export interface DownloadMenuOptions {
   legend?: boolean
   /** Pixels per chart pixel in images. Defaults to `2`. */
   scale?: number
+  /** Separator of the values in a CSV file. Defaults to `','`. */
+  delimiter?: string
 }
 
 /** The `download` option: on, a list of formats, or the options. */
 export type DownloadOption = boolean | readonly DownloadFormat[] | DownloadMenuOptions
 
-const NAMES: Record<DownloadFormat, string> = { png: 'PNG', svg: 'SVG', jpeg: 'JPEG', webp: 'WebP' }
+const NAMES: Record<DownloadFormat, string> = {
+  png: 'PNG',
+  svg: 'SVG',
+  jpeg: 'JPEG',
+  webp: 'WebP',
+  csv: 'CSV',
+}
 const DEFAULT_FORMATS: readonly DownloadFormat[] = ['png', 'svg']
 
 function resolve(option: DownloadOption): DownloadMenuOptions {
@@ -41,8 +49,8 @@ function resolve(option: DownloadOption): DownloadMenuOptions {
 
 /**
  * A download menu in the chart's corner (`.tc-download`): a button that opens
- * a list of file formats, PNG and SVG by default. Shown with the `download`
- * option. The files come from `@tabler/charts/export`, which must be imported
+ * a list of file formats, PNG and SVG by default (`'csv'` adds the data as a
+ * CSV file). Shown with the `download` option. The files come from `@tabler/charts/export`, which must be imported
  * (the chart says so otherwise): that way charts without a download never
  * carry the export code.
  */

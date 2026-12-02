@@ -72,7 +72,7 @@ Chart types have their own entries (`@tabler/charts/line`, `/bar`, `/pie` …). 
 | `@tabler/charts/end-labels` | `endLabels` on line and area charts: each line named at its end |
 | `@tabler/charts/slice-labels` | `labels` on pie and donut charts: each slice named beside the chart |
 | `@tabler/charts/hydrate` | Taking over server-rendered markup node by node (otherwise it is replaced) |
-| `@tabler/charts/export` | `exportSVG()`, `exportImage()`, `downloadChart()`, and the `download` menu option (also with the default `Chart`) |
+| `@tabler/charts/export` | `exportSVG()`, `exportImage()`, `exportCSV()`, `downloadChart()`, and the `download` menu option (also with the default `Chart`) |
 | `@tabler/charts/zoom` | `zoom: true` and `view` on line, area, bar and candlestick charts (also with the default `Chart`) |
 
 A feature you use but did not import throws an error that names the import.
@@ -195,7 +195,7 @@ new Chart('#el', { type: donut, data, labels: true, legend: false })
 
 ### Value labels
 
-`valueLabels: true` writes the values on the marks: bars at their end (inside when there is no room outside), stacked segments and heatmap cells inside, slices their share, lines and scatters above their last point (`valueLabels: { points: 'all' }` for every point). Values take the axis format (`valueLabels: { format }` overrides it). A label that does not fit its mark or the chart, or would cover another label or mark, is left out: labels never overlap. On the core, `import '@tabler/charts/value-labels'` enables them.
+`valueLabels: true` writes the values on the marks: bars at their end (inside when there is no room outside), stacked segments and heatmap cells inside, slices their share, lines and scatters above their last point (`valueLabels: { points: 'all' }` for every point). Values take the axis format (`valueLabels: { format }` overrides it). A label that does not fit its mark or the chart, or would cover another label or mark, is left out: labels never overlap. `valueLabels: { points: 'all', overMarks: true }` lets the label of a point lie over a bar when it has no free place, so a line keeps every label where it crosses the bars (labels still never cover each other). On the core, `import '@tabler/charts/value-labels'` enables them.
 
 ```js
 new Chart('#el', { type: bar, data, valueLabels: true })
@@ -296,7 +296,7 @@ An option that is `NaN` or infinite (a `radius`, a `startAngle`, a `width`, a si
 | `keyboard` | `true` | Arrow keys walk the data; sparklines opt out |
 | `animate` | `true` | Charts with more than 1000 elements skip transitions unless `true` |
 | `patterns` | `'auto'` | Pattern fills: `true` always, `'auto'` in forced colors only, `false` never |
-| `valueLabels` | `false` | Values on the marks: `true`, or `{ points: 'all', format }` (see below) |
+| `valueLabels` | `false` | Values on the marks: `true`, or `{ points: 'all', overMarks, format }` (see below) |
 | `sync` | | A group name: charts of the same group share the hover (see below) |
 | `shapes` | with `patterns: true` | A point shape per series in line, radar and scatter charts |
 | `class` | | Extra classes on the `<svg>` |
@@ -338,7 +338,7 @@ Everything visual is CSS. The stylesheet defines tokens on `:root` (light and da
 
 Tokens include `--tc-color-1` … `--tc-color-8`, `--tc-surface`, `--tc-text-color`, `--tc-text-muted`, `--tc-grid-color`, `--tc-baseline-color`, `--tc-font-family`, `--tc-font-size`, `--tc-stroke-width`, `--tc-area-opacity`, `--tc-duration`, `--tc-easing` and the `--tc-tooltip-*` set (`-bg`, `-color`, `-muted`, `-border`, `-shadow`, `-radius`, and `--tc-tooltip-light-*` for the white variant).
 
-On a [Tabler](https://tabler.io) page the colors come from the theme: each color token reads the matching `--tblr-*` variable first (`--tc-color-1` is `--tblr-primary`, series 2–8 are Tabler's orange, teal, yellow, pink, green, indigo and red, the surface is `--tblr-bg-surface`, text and borders, radius, shadow and font follow too) and falls back to the chart's own palette when the variable is not defined. Tabler switches its variables for dark mode itself; without Tabler the fallbacks have their own dark values.
+On a [Tabler](https://tabler.io) page the colors come from the theme: each color token reads the matching `--tblr-*` variable first (series 1–5 are Tabler's chart palette, `--tblr-chart-1` … `--tblr-chart-5`: primary, green, azure, purple and orange, so an app that overrides the palette recolors every chart; series 6–8 are Tabler's cyan, indigo and red; a Tabler without the chart palette gives primary, orange, teal, yellow and pink for series 1–5; the surface is `--tblr-bg-surface`, text and borders, radius, shadow and font follow too) and falls back to the chart's own palette when the variable is not defined. Tabler switches its variables for dark mode itself; without Tabler the fallbacks have their own dark values.
 
 Colors given in data (`series.color`, slice, ring, heatmap and annotation colors, `series.dash`) may come from users: any CSS color works, `var(--…)` and `color-mix()` included, but a value that could inject CSS (a `;`, quotes, `url()` and the like) is ignored and the palette color stays.
 
@@ -364,11 +364,12 @@ Charts work under a strict CSP (`style-src 'self'`, no `'unsafe-inline'`): the b
 ## Export
 
 ```js
-import { downloadChart, exportImage, exportSVG } from '@tabler/charts'
+import { downloadChart, exportCSV, exportImage, exportSVG } from '@tabler/charts'
 
 const svg = exportSVG(chart)                          // standalone SVG string
 const png = await exportImage(chart, { scale: 3 })    // Blob; also image/jpeg, image/webp
-await downloadChart(chart, { format: 'svg' })         // saves "<title>.svg"
+const csv = exportCSV(chart)                          // the data as CSV text
+await downloadChart(chart, { format: 'svg' })         // saves "<title>.svg" (or 'csv', 'png' …)
 ```
 
 The export copies the computed styles into the SVG, so CSS theming comes along. It also draws the legend in, leaves hover marks out and paints the surface color behind the chart (`background: false` for none).
@@ -377,9 +378,11 @@ Or let the chart offer it: `download: true` puts a small menu button in the char
 
 ```js
 new Chart('#sales', { type: line, data, download: true })
-new Chart('#sales', { type: line, data, download: ['png', 'svg', 'jpeg', 'webp'] })
+new Chart('#sales', { type: line, data, download: ['png', 'svg', 'jpeg', 'webp', 'csv'] })
 new Chart('#sales', { type: line, data, download: { formats: ['svg'], filename: 'sales', background: false, scale: 3 } })
 ```
+
+`'csv'` saves the data instead of a picture: one row per category and one column per visible series, as in the chart's data table but with every row. Line, area, bar, heatmap and radar charts write plain values (numbers without their format, dates in ISO 8601, gaps empty); the other types write the text of their table. `delimiter: ';'` changes the separator, and text that a spreadsheet would run as a formula is prefixed with `'`. `exportCSV()` takes the chart itself, not its element.
 
 The menu is a `download()` plugin (in the default `Chart`; install it yourself on the core). The saving comes from `import '@tabler/charts/export'`, so charts without a download menu never carry the export code; the chart tells you when the import is missing.
 

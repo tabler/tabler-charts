@@ -64,6 +64,14 @@ describe('download()', () => {
     expect(el.querySelector('svg.tc-chart .tc-download')).toBeNull()
   })
 
+  test('csv is one of the formats, saved from the chart itself', () => {
+    chart = new Chart(el, { ...base, plugins: [download()], download: ['png', 'svg', 'csv'] })
+    expect(items().map((item) => item.textContent)).toEqual(['PNG', 'SVG', 'CSV'])
+    toggle().click()
+    items()[2]?.click()
+    expect(saved).toHaveBeenCalledWith(chart, { formats: ['png', 'svg', 'csv'], format: 'csv' })
+  })
+
   test('a list picks the formats, an object the rest', () => {
     chart = new Chart(el, {
       ...base,

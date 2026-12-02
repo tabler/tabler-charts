@@ -21,3 +21,18 @@ new Chart('#line', {
   valueLabels: { points: 'all' }, // the last point by default
   locale: 'en-US',
 })
+
+// A line over bars: only the line is labelled, at every point. `overMarks`
+// keeps the labels that have no free place and would lie over a bar.
+new Chart('#sales', {
+  type: bar,
+  data: {
+    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+    series: [
+      { name: 'Sold', values: [120, 180, 90, 210, 160], valueLabels: false },
+      { name: 'Price', values: [140, 95, 130, 100, 150], type: 'line' },
+    ],
+  },
+  valueLabels: { points: 'all', overMarks: true },
+  locale: 'en-US',
+})

@@ -13,6 +13,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: '@tabler/charts/style.css', replacement: core('style.css') },
+      { find: /^@tabler\/charts\/export$/, replacement: core('export.ts') },
       { find: /^@tabler\/charts\/maps\/world$/, replacement: core('maps/world.ts') },
       { find: /^@tabler\/charts$/, replacement: core('index.ts') },
     ],

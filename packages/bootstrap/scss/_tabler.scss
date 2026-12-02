@@ -7,8 +7,9 @@
 // as fallbacks), so on a Tabler page this preset only adds the theme-option
 // scopes: the mapping is declared again on every element that carries a
 // data-bs-theme-* attribute, so a subtree with its own primary color or
-// radius gets it. Series 2–8 are left to the chart stylesheet, which uses
-// Tabler's named colors. Load it after `@tabler/charts/style.css`; the plain
+// radius gets it. Series 1 is the first color of Tabler's chart palette
+// (--tblr-chart-1, the primary color unless the app overrides it); series 2–8
+// are left to the chart stylesheet, which reads the rest of that palette. Load it after `@tabler/charts/style.css`; the plain
 // CSS build is `@tabler/charts-bootstrap/tabler.css`.
 //
 //   @use "@tabler/charts-bootstrap/scss/tabler";
@@ -18,7 +19,7 @@
   $tc-prefix: "tblr-" !default,
   $tc-theme-attribute: "data-bs-theme" !default,
   $tc-theme-scopes: ":root, [data-bs-theme], [data-bs-theme-primary], [data-bs-theme-base], [data-bs-theme-font], [data-bs-theme-radius]" !default,
-  $tc-series-1: var(--tblr-primary, #066fd1) !default,
+  $tc-series-1: var(--tblr-chart-1, var(--tblr-primary, #066fd1)) !default,
   $tc-surface: var(--tblr-bg-surface, #fff) !default,
   $tc-tooltip-bg: var(--tblr-tooltip-bg, #0b0b0b) !default,
   $tc-tooltip-color: var(--tblr-tooltip-color, #fff) !default,

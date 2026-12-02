@@ -247,7 +247,8 @@ body {
    nothing, and never in the way of the real mouse. */
 .screenshot-pointer {
   position: absolute;
-  z-index: 10;
+  /* Above the chart's own overlays (the download menu is at 11). */
+  z-index: 20;
   width: 20px;
   height: 24px;
   pointer-events: none;

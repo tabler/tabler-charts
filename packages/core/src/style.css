@@ -6,9 +6,9 @@
  *
  *   .my-chart { --tc-color-1: #066fd1; --tc-stroke-width: 3px; }
  *
- * Colors, font, radius and shadow read Tabler's --tblr-* variables first (series 1 is
- * --tblr-primary, the surface is --tblr-bg-surface, ...) and fall back to the values
- * below, so charts take the theme of a Tabler page and keep their own look elsewhere.
+ * Colors, font, radius and shadow read Tabler's --tblr-* variables first (series 1–5 are
+ * the chart palette --tblr-chart-1 … --tblr-chart-5, the surface is --tblr-bg-surface, ...)
+ * and fall back to the values below, so charts take the theme of a Tabler page and keep their own look elsewhere.
  * Tabler switches its variables with light-dark(), so the dark fallbacks only matter
  * without Tabler.
  *
@@ -20,15 +20,18 @@
 
 :where(:root),
 :where([data-theme="light"]) {
-  /* Categorical series colors, used in this fixed order: Tabler's named colors, with
-     fallbacks validated for color-vision deficiency between neighbours. Series 9+ use
-     --tc-color-other. */
-  --tc-color-1: var(--tblr-primary, #2a78d6);
-  --tc-color-2: var(--tblr-orange, #eb6834);
-  --tc-color-3: var(--tblr-teal, #1baf7a);
-  --tc-color-4: var(--tblr-yellow, #eda100);
-  --tc-color-5: var(--tblr-pink, #e87ba4);
-  --tc-color-6: var(--tblr-green, #008300);
+  /* Categorical series colors, used in this fixed order. On a Tabler page series 1–5
+     are its chart palette (--tblr-chart-1 … --tblr-chart-5: primary, green, azure,
+     purple, orange), which an app overrides to recolor every chart; a Tabler without
+     that palette gives its named colors. Series 6–8 are named colors the palette does
+     not use (so not green). The fallbacks are validated for color-vision deficiency
+     between neighbours. Series 9+ use --tc-color-other. */
+  --tc-color-1: var(--tblr-chart-1, var(--tblr-primary, #2a78d6));
+  --tc-color-2: var(--tblr-chart-2, var(--tblr-orange, #eb6834));
+  --tc-color-3: var(--tblr-chart-3, var(--tblr-teal, #1baf7a));
+  --tc-color-4: var(--tblr-chart-4, var(--tblr-yellow, #eda100));
+  --tc-color-5: var(--tblr-chart-5, var(--tblr-pink, #e87ba4));
+  --tc-color-6: var(--tblr-cyan, #008300);
   --tc-color-7: var(--tblr-indigo, #4a3aa7);
   --tc-color-8: var(--tblr-red, #e34948);
   --tc-color-other: var(--tblr-secondary, #8a8983);
@@ -77,12 +80,12 @@
 
 @media (prefers-color-scheme: dark) {
   :where(:root:not([data-theme="light"])) {
-    --tc-color-1: var(--tblr-primary, #3987e5);
-    --tc-color-2: var(--tblr-orange, #d95926);
-    --tc-color-3: var(--tblr-teal, #199e70);
-    --tc-color-4: var(--tblr-yellow, #c98500);
-    --tc-color-5: var(--tblr-pink, #d55181);
-    --tc-color-6: var(--tblr-green, #008300);
+    --tc-color-1: var(--tblr-chart-1, var(--tblr-primary, #3987e5));
+    --tc-color-2: var(--tblr-chart-2, var(--tblr-orange, #d95926));
+    --tc-color-3: var(--tblr-chart-3, var(--tblr-teal, #199e70));
+    --tc-color-4: var(--tblr-chart-4, var(--tblr-yellow, #c98500));
+    --tc-color-5: var(--tblr-chart-5, var(--tblr-pink, #d55181));
+    --tc-color-6: var(--tblr-cyan, #008300);
     --tc-color-7: var(--tblr-indigo, #9085e9);
     --tc-color-8: var(--tblr-red, #e66767);
     --tc-color-other: var(--tblr-secondary, #7c7b76);
@@ -100,12 +103,12 @@
 }
 
 :where([data-theme="dark"]) {
-  --tc-color-1: var(--tblr-primary, #3987e5);
-  --tc-color-2: var(--tblr-orange, #d95926);
-  --tc-color-3: var(--tblr-teal, #199e70);
-  --tc-color-4: var(--tblr-yellow, #c98500);
-  --tc-color-5: var(--tblr-pink, #d55181);
-  --tc-color-6: var(--tblr-green, #008300);
+  --tc-color-1: var(--tblr-chart-1, var(--tblr-primary, #3987e5));
+  --tc-color-2: var(--tblr-chart-2, var(--tblr-orange, #d95926));
+  --tc-color-3: var(--tblr-chart-3, var(--tblr-teal, #199e70));
+  --tc-color-4: var(--tblr-chart-4, var(--tblr-yellow, #c98500));
+  --tc-color-5: var(--tblr-chart-5, var(--tblr-pink, #d55181));
+  --tc-color-6: var(--tblr-cyan, #008300);
   --tc-color-7: var(--tblr-indigo, #9085e9);
   --tc-color-8: var(--tblr-red, #e66767);
   --tc-color-other: var(--tblr-secondary, #7c7b76);
