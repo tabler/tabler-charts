@@ -1,21 +1,13 @@
 import { finite } from '../charts/clean.ts'
 import { categoryCount, viewRange, type Zoomable, type ZoomOptions } from '../charts/view.ts'
-import { toChartPoint } from '../interaction.ts'
-import type { Rect } from '../layout.ts'
 import type { ChartPlugin } from '../plugin.ts'
+import { DRAG_THRESHOLD, type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
 
-type Point = [number, number]
-
-/** The chart types whose categories can be zoomed. */
-const TYPES = new Set(['line', 'area', 'bar', 'candlestick'])
 /** One step of a button or a key. */
 const ZOOM_STEP = 2
 /** How much one unit of wheel movement magnifies; a pinch on a trackpad comes with `ctrlKey` and smaller numbers. */
 const WHEEL_SPEED = 0.002
 const WHEEL_SPEED_PINCH = 0.01
-/** How far a pointer has to move, in pixels, before a press becomes a drag and stops being a click. */
-const DRAG_THRESHOLD = 4
-const SVG_NS = 'http://www.w3.org/2000/svg'
 const BUTTONS = [
   ['in', 'Zoom in', 'M12 5v14M5 12h14'],
   ['out', 'Zoom out', 'M5 12h14'],
@@ -47,7 +39,8 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
   if (typeof host.addEventListener !== 'function') return {}
   const doc = host.ownerDocument
   const config = () => chart.config as unknown as Zoomable & { data: never }
-  const on = () => TYPES.has(chart.config.type.name) && !!config().zoom
+  // (A chart that is a brush shows everything: it is not zoomed itself.)
+  const on = () => TYPES.has(chart.config.type.name) && !!config().zoom && !config().brush
   const options = (): ZoomOptions => {
     const { zoom } = config()
     return typeof zoom === 'object' ? zoom : {}
@@ -56,50 +49,12 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
   const range = () => viewRange(config().view, count())
   /** The fewest categories shown, less one: the smallest distance from start to end. */
   const least = () => Math.max(0, Math.min(count(), Math.round(finite(options().min) ?? 2)) - 1)
-  const svg = () => host.querySelector(':scope > svg.tc-chart')
+  const { svg, plot, locate, onPlot } = plotTools(chart)
   /**
    * The range the chart was last drawn with. Its hits count from there,
    * and a few events can come before the next range is drawn.
    */
   let drawn: [number, number] = [0, 0]
-  /** The plot area and the direction of its categories, in chart pixels. */
-  const plot = ():
-    | { area: Rect; vertical: boolean; reversed: boolean; step: number }
-    | undefined => {
-    const interaction = chart.interaction
-    const hit = interaction?.hitIndex(0)
-    if (!hit || !interaction) return undefined
-    const vertical = hit.axis === 'y'
-    const along = (h: typeof hit) => (vertical ? (h.y as number) : h.x)
-    const last = interaction.count - 1
-    const end = interaction.hitIndex(last)
-    // The pixels from one category to the next (the whole plot for a single one).
-    const step =
-      (end && last > 0 && Math.abs(along(end) - along(hit)) / last) ||
-      (vertical ? hit.area.height : hit.area.width) ||
-      1
-    return { area: hit.area, vertical, reversed: !!interaction.reversed, step }
-  }
-  /** A point of the screen in chart pixels, and whether it is on the plot. */
-  const locate = (x: number, y: number): { at: Point; inside: boolean } | undefined => {
-    const el = svg()
-    const area = plot()?.area
-    if (!el || !area) return undefined
-    const { width, height } = chart.size
-    const p = toChartPoint(el, x, y, width, height)
-    const inside =
-      p.x >= area.x && p.x <= area.x + area.width && p.y >= area.y && p.y <= area.y + area.height
-    const within = (value: number, low: number, size: number) =>
-      Math.min(low + size, Math.max(low, value))
-    return {
-      at: [within(p.x, area.x, area.width), within(p.y, area.y, area.height)],
-      inside,
-    }
-  }
-  /** Whether an event happened on the plot of the chart, not on a control over it. */
-  const onPlot = (event: MouseEvent) =>
-    (event.target as Element | null)?.closest?.('svg.tc-chart') === svg() &&
-    !!locate(event.clientX, event.clientY)?.inside
   /** The index, in the whole data, of the category at a point of the plot. */
   const indexAt = ([x, y]: Point): number | undefined => {
     const hit = chart.interaction?.hitTest(x, y)

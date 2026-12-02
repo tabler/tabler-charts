@@ -44,6 +44,19 @@ export interface Zoomable {
    * after a zoom. Needs `import '@tabler/charts/zoom'`.
    */
   view?: ViewWindow | undefined
+  /**
+   * Make the chart a brush: it shows all its data with a range marked on
+   * it, which the reader moves, resizes by its ends or draws again, and
+   * which charts in the same `sync` group take as their `view` (matched by
+   * label). Zooming one of them moves the range too. The range lives in
+   * `selection`. `min` is the fewest categories it can cover (2 by
+   * default). The brush and the charts of its group add to their
+   * `padding` so that their plots start and end together; `align: false`
+   * leaves them as they are. Needs `import '@tabler/charts/zoom'`.
+   */
+  brush?: boolean | { min?: number; align?: boolean }
+  /** The range marked on a brush; everything when left out. */
+  selection?: ViewWindow | undefined
 }
 
 type Windowed = Zoomable & {
