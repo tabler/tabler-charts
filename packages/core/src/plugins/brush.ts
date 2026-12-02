@@ -2,11 +2,16 @@ import type { Chart } from '../chart.ts'
 import { type CartesianData, labelKey, resolveLabels } from '../charts/cartesian.ts'
 import { finite } from '../charts/clean.ts'
 import { categoryCount, type ViewWindow, viewRange, type Zoomable } from '../charts/view.ts'
+import { type InsetsInput, insets } from '../layout.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { DRAG_THRESHOLD, type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
 
 type Range = [number, number]
-type Config = Zoomable & { data: CartesianData | readonly { x: never }[]; sync?: string }
+type Config = Zoomable & {
+  data: CartesianData | readonly { x: never }[]
+  sync?: string
+  padding?: InsetsInput
+}
 
 /** The charts of each `sync` group that can pass a range on. */
 const groups = /* @__PURE__ */ new Map<string, Set<Chart<object>>>()
@@ -20,6 +25,9 @@ const rangeOf = (chart: Chart<object>): Range =>
   viewRange(configOf(chart)[rangeKey(chart)], countOf(chart))
 const whole = (chart: Chart<object>, [start, end]: Range) =>
   start === 0 && end >= countOf(chart) - 1
+
+/** How each brush lines its plot up with the charts of its group. */
+const aligners = /* @__PURE__ */ new WeakMap<Chart<object>, () => void>()
 
 /**
  * The range each chart last passed on or was given, so that only a range
@@ -148,6 +156,56 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       if (!isBrush(other)) passed.set(other, rangeText(other))
     }
   }
+
+  // -- The plot of a brush starts and ends where the plot of its chart does --------
+
+  /** The padding the chart was given, the one set here in its place, and what that adds. */
+  let own: InsetsInput | undefined
+  let given: InsetsInput | undefined
+  let added = [0, 0]
+  /** The space before and after the plot of a chart, along its categories. */
+  const margins = (of: Chart<object>, vertical: boolean) => {
+    const area = plotTools(of).plot()?.area
+    if (!area) return undefined
+    return vertical
+      ? [area.y, of.size.height - area.y - area.height]
+      : [area.x, of.size.width - area.x - area.width]
+  }
+  const align = () => {
+    const { brush, padding } = configOf(chart)
+    if (padding !== given) {
+      own = padding
+      given = undefined
+      added = [0, 0]
+    }
+    const p = on() && !(typeof brush === 'object' && brush.align === false) && plot()
+    const mine = p && margins(chart, p.vertical)
+    let next = [0, 0]
+    if (p && mine && group) {
+      for (const other of group) {
+        const theirs =
+          !isBrush(other) && plotTools(other).plot()?.vertical === p.vertical
+            ? margins(other, p.vertical)
+            : undefined
+        if (!theirs) continue
+        next = theirs.map((space, i) =>
+          Math.max(0, space - (mine[i] as number) + (added[i] as number)),
+        )
+        break
+      }
+    }
+    if (next.every((space, i) => Math.abs(space - (added[i] as number)) < 0.5)) return
+    added = next
+    const base = insets(own)
+    const [a, b] = (p ? p.vertical : false)
+      ? (['top', 'bottom'] as const)
+      : (['left', 'right'] as const)
+    given = next.some(Boolean)
+      ? { ...base, [a]: base[a] + (next[0] as number), [b]: base[b] + (next[1] as number) }
+      : own
+    chart.update({ padding: given } as never)
+  }
+  aligners.set(chart, align)
 
   // -- The mark and its two ends, drawn over the plot ---------------------------
 
@@ -303,6 +361,8 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     afterRender() {
       drawMark()
       pass()
+      // A brush follows the plot of its chart, whichever of the two was drawn.
+      for (const other of on() ? [chart] : (group ?? [])) aligners.get(other)?.()
     },
     destroy() {
       host.removeEventListener('pointermove', onPointerMove, true)

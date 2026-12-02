@@ -311,6 +311,35 @@ describe('brush and the charts of its sync group', () => {
     expect(renders).toBeLessThanOrEqual(3)
   })
 
+  test('the plot of a brush starts and ends where the plot of its chart does', () => {
+    const area = (chart: Chart<LineOptions>) =>
+      chart.interaction?.hitIndex(0)?.area as { x: number; width: number }
+    const main = create({ sync: 'g', padding: { left: 30 } })
+    const brush = create({
+      sync: 'g',
+      brush: true,
+      y: { show: false },
+      padding: { top: 4, left: 2 },
+    })
+    const free = create({ sync: 'g', brush: { align: false }, y: { show: false } })
+    expect(area(free).x).toBeLessThan(area(main).x)
+    settle()
+    expect(area(brush).x).toBeCloseTo(area(main).x)
+    expect(area(brush).width).toBeCloseTo(area(main).width)
+    expect(area(free).x).toBeLessThan(area(main).x)
+    // Its own padding stays under what is added.
+    expect((brush.config.padding as { top: number }).top).toBe(4)
+    // It follows the chart when that one changes.
+    main.update({ padding: { left: 60, right: 20 } })
+    settle()
+    expect(area(brush).x).toBeCloseTo(area(main).x)
+    expect(area(brush).width).toBeCloseTo(area(main).width)
+    // And is as it was given once it is no brush.
+    brush.update({ brush: false })
+    settle()
+    expect(brush.config.padding).toEqual({ top: 4, left: 2 })
+  })
+
   test('a destroyed chart leaves the group', () => {
     const main = create({ sync: 'g' })
     const brush = create({ sync: 'g', brush: true })
