@@ -14,7 +14,9 @@ import {
   type AreaOptions,
   area,
   type BarOptions,
+  type BulletOptions,
   bar,
+  bullet,
   type CalendarOptions,
   type CandlestickOptions,
   calendar,
@@ -112,6 +114,10 @@ export const TreemapChart: ChartComponent<TreemapOptions> = /* @__PURE__ */ char
 )
 export const PercentageBarChart: ChartComponent<PercentageBarOptions> =
   /* @__PURE__ */ chartComponent(percentageBar, 'PercentageBarChart')
+export const BulletChart: ChartComponent<BulletOptions> = /* @__PURE__ */ chartComponent(
+  bullet,
+  'BulletChart',
+)
 export const FunnelChart: ChartComponent<FunnelOptions> = /* @__PURE__ */ chartComponent(
   funnel,
   'FunnelChart',
