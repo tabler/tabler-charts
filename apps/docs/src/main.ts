@@ -10,6 +10,7 @@ import { candlestickDemo } from './demos/candlestick.ts'
 import { customType } from './demos/custom-type.ts'
 import { decimateDemo } from './demos/decimate.ts'
 import { elementDemo } from './demos/element.ts'
+import { eventsDemo } from './demos/events.ts'
 import { exportDemo } from './demos/export.ts'
 import { funnelDemo } from './demos/funnel.ts'
 import { galleryDemo } from './demos/gallery.ts'
@@ -61,6 +62,7 @@ const demos: Demo[] = [
   scatterDemo,
   patternsDemo,
   valueLabelsDemo,
+  eventsDemo,
   numberFormatDemo,
   rtlDemo,
   syncDemo,
