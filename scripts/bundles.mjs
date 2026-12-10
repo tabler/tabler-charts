@@ -55,6 +55,10 @@ const CASES = [
     `export { Chart } from '${DIST}core.js'; export { percentageBar } from '${DIST}percentage-bar.js'`,
   ],
   [
+    'core + bullet',
+    `export { Chart } from '${DIST}core.js'; export { bullet } from '${DIST}bullet.js'`,
+  ],
+  [
     'core + calendar',
     `export { Chart } from '${DIST}core.js'; export { calendar } from '${DIST}calendar.js'`,
   ],
