@@ -481,12 +481,10 @@
 /* Annotations: reference lines and bands, in a muted color unless given one. */
 .tc-annotation {
   --tc-annotation-color: var(--tc-text-muted);
-  /* Lines, stems and rings; the annotation's color unless set apart. */
-  --tc-annotation-line-color: var(--tc-annotation-color);
 }
 
 .tc-annotation-line {
-  stroke: var(--tc-annotation-line-color);
+  stroke: var(--tc-annotation-line-color, var(--tc-annotation-color));
   stroke-width: 1px;
   stroke-dasharray: var(--tc-annotation-dash, 4 3);
   shape-rendering: crispEdges;
@@ -507,7 +505,7 @@
 /* A point with a stem or a badge marks an event on the series: a solid line
    down to the axis and a ring on the point. */
 .tc-annotation-stem {
-  stroke: var(--tc-annotation-line-color);
+  stroke: var(--tc-annotation-line-color, var(--tc-annotation-color));
   stroke-width: 1px;
   shape-rendering: crispEdges;
   vector-effect: non-scaling-stroke;
@@ -515,7 +513,7 @@
 
 .tc-annotation-marker .tc-annotation-dot {
   fill: var(--tc-surface);
-  stroke: var(--tc-annotation-line-color);
+  stroke: var(--tc-annotation-line-color, var(--tc-annotation-color));
   stroke-width: 2px;
 }
 
