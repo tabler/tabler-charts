@@ -24,6 +24,16 @@ export interface Annotation {
   /** Where the label sits along the line or band. Defaults to `'end'` (right, or top). */
   position?: 'start' | 'end'
   /**
+   * For a point: a line from the point to the category axis, marking when
+   * something happened. The point is drawn as a ring.
+   */
+  stem?: boolean
+  /**
+   * For a point: its label in a pill with a status dot in the annotation's
+   * color, placed above the point. The point is drawn as a ring.
+   */
+  badge?: boolean
+  /**
    * Any CSS color; sets `--tc-annotation-color`.
    * Values that could inject CSS (`;`, quotes, `url()` …) are ignored, so colors from user data are safe.
    */
@@ -171,7 +181,10 @@ export function annotationLayers(
     a.x !== undefined && a.y !== undefined && !isPair(a.x) && !isPair(a.y)
   const dots = annotations.map(pointOf)
   const shapes = annotations.map((a) => (isPoint(a) ? undefined : geometry(a)))
+  /** Where a point's stem ends: on the category axis (the bottom, or the left of horizontal bars). */
+  const foot = horizontal ? x0 : y1
 
+  const textSize = fontSize * 0.92
   type Box = [number, number, number, number]
   /** Boxes labels keep clear of: the labels placed so far, and every line. */
   const placed: Box[] = []
@@ -183,7 +196,14 @@ export function annotationLayers(
   })
   const DOT = 4
   dots.forEach((p, i) => {
-    if (p) obstacles.push([i, [p[0] - DOT, p[1] - DOT, p[0] + DOT, p[1] + DOT]])
+    if (!p) return
+    obstacles.push([i, [p[0] - DOT, p[1] - DOT, p[0] + DOT, p[1] + DOT]])
+    if (annotations[i]?.stem) {
+      obstacles.push([
+        i,
+        horizontal ? [foot, p[1] - 1.5, p[0], p[1] + 1.5] : [p[0] - 1.5, p[1], p[0] + 1.5, foot],
+      ])
+    }
   })
   const apart = (box: Box, [l, t, r, b]: Box) =>
     box[2] <= l || box[0] >= r || box[3] <= t || box[1] >= b
@@ -203,6 +223,7 @@ export function annotationLayers(
           : a.y !== undefined
             ? 'tc-annotation-y'
             : 'tc-annotation-x',
+        isPoint(a) && (a.stem || a.badge) && 'tc-annotation-marker',
         a.class,
       ],
       style: {
@@ -239,21 +260,37 @@ export function annotationLayers(
       const [px, py] = dot
       let text: VNode[] | undefined
       if (a.label) {
-        const w = estimateTextWidth(a.label, fontSize * 0.92)
+        // A badge is a pill around the text, with a status dot before it.
+        const badge = a.badge
+        const inset = fontSize * 0.6
+        const r = fontSize * 0.3
+        const indent = inset + 2 * r + fontSize * 0.35
+        const w = estimateTextWidth(a.label, textSize) + (badge ? indent + inset : 0)
+        // The label's height above its baseline and below it.
+        const top = fontSize * (badge ? 1.18 : 1)
+        const bottom = fontSize * (badge ? 0.52 : 0.25)
         const off = DOT + pad
-        const mid = py + fontSize * 0.35
-        // Beside the dot, then above or below it, then at its corners.
-        const spots: [number, number][] = [
+        // Baselines beside, above and below the dot (plain text keeps its tighter fit).
+        const mid = py + (badge ? (top - bottom) / 2 : fontSize * 0.35)
+        const above = py - off - (badge ? bottom : 0)
+        const below = py + off + (badge ? top : fontSize * 0.8)
+        const beside: [number, number][] = [
           [px + off, mid],
           [px - off - w, mid],
-          [px - w / 2, py - off],
-          [px - w / 2, py + off + fontSize * 0.8],
-          [px + off, py + off + fontSize * 0.8],
-          [px + off, py - off],
-          [px - off - w, py + off + fontSize * 0.8],
-          [px - off - w, py - off],
         ]
-        const box = ([x, y]: [number, number]): Box => [x, y - fontSize, x + w, y + fontSize * 0.25]
+        // Beside the dot, then above or below it, then at its corners; a badge above it first.
+        const centered: [number, number][] = [
+          [px - w / 2, above],
+          [px - w / 2, below],
+        ]
+        const spots: [number, number][] = [
+          ...(badge ? [...centered, ...beside] : [...beside, ...centered]),
+          [px + off, below],
+          [px + off, above],
+          [px - off - w, below],
+          [px - off - w, above],
+        ]
+        const box = ([x, y]: [number, number]): Box => [x, y - top, x + w, y + bottom]
         const within = (s: [number, number]) => s[0] >= x0 && s[0] + w <= x1
         // A label with no room in the plot is left out: the dot stays.
         const spot =
@@ -261,13 +298,45 @@ export function annotationLayers(
           spots.find((s) => within(s) && clearOfLabels(box(s)))
         if (spot) {
           placed.push(box(spot))
-          text = labelAt(spot, w)
+          const [x, y] = spot
+          const height = top + bottom
+          text = badge
+            ? [
+                h(
+                  'g',
+                  { class: 'tc-annotation-badge' },
+                  h('rect', {
+                    class: 'tc-annotation-badge-box',
+                    x: round(x),
+                    y: round(y - top),
+                    width: round(w),
+                    height: round(height),
+                    rx: round(height / 2),
+                  }),
+                  h('circle', {
+                    class: 'tc-annotation-badge-dot',
+                    cx: round(x + inset + r),
+                    cy: round(y - (top - bottom) / 2),
+                    r: round(r),
+                  }),
+                  labelAt([x + indent, y], w - indent - inset),
+                ),
+              ]
+            : labelAt(spot, w)
         }
       }
       lines.push(
         h(
           'g',
           attrs(),
+          a.stem &&
+            h('line', {
+              class: 'tc-annotation-stem',
+              x1: round(horizontal ? foot : px),
+              x2: round(px),
+              y1: round(py),
+              y2: round(horizontal ? py : foot),
+            }),
           h('circle', { class: 'tc-annotation-dot', cx: round(px), cy: round(py), r: DOT }),
           text,
         ),
@@ -282,7 +351,7 @@ export function annotationLayers(
     // first that covers neither an earlier label nor another line wins (or the first one).
     let label: VNode[] | undefined
     if (a.label) {
-      const w = estimateTextWidth(a.label, fontSize * 0.92)
+      const w = estimateTextWidth(a.label, textSize)
       const line = a1 - a0 <= 0.5
       // [left edge, baseline] of each spot.
       const spots: [number, number][] = []

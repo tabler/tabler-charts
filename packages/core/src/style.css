@@ -484,7 +484,7 @@
 }
 
 .tc-annotation-line {
-  stroke: var(--tc-annotation-color);
+  stroke: var(--tc-annotation-line-color, var(--tc-annotation-color));
   stroke-width: 1px;
   stroke-dasharray: var(--tc-annotation-dash, 4 3);
   shape-rendering: crispEdges;
@@ -500,6 +500,38 @@
 .tc-annotation-band {
   fill: var(--tc-annotation-color);
   fill-opacity: 0.1;
+}
+
+/* A point with a stem or a badge marks an event on the series: a solid line
+   down to the axis and a ring on the point. */
+.tc-annotation-stem {
+  stroke: var(--tc-annotation-line-color, var(--tc-annotation-color));
+  stroke-width: 1px;
+  shape-rendering: crispEdges;
+  vector-effect: non-scaling-stroke;
+}
+
+.tc-annotation-marker .tc-annotation-dot {
+  fill: var(--tc-surface);
+  stroke: var(--tc-annotation-line-color, var(--tc-annotation-color));
+  stroke-width: 2px;
+}
+
+/* A badge: the label in a pill on the surface, with a status dot in the
+   annotation's color. */
+.tc-annotation-badge-box {
+  fill: var(--tc-surface);
+  stroke: var(--tc-grid-color);
+  stroke-width: 1px;
+}
+
+.tc-annotation-badge-dot {
+  fill: var(--tc-annotation-color);
+}
+
+.tc-annotation-badge .tc-annotation-label {
+  fill: var(--tc-text-color);
+  stroke: none;
 }
 
 /* A surface-colored outline keeps labels readable over lines and grid
@@ -542,6 +574,22 @@
   stroke-linejoin: round;
   transition: transform var(--tc-duration) var(--tc-easing);
   animation: tc-fade-in var(--tc-duration) var(--tc-easing);
+}
+
+/* Badges (valueLabels: { badge: true }): the value in a pill of its series' color. */
+.tc-value-badge {
+  transition: transform var(--tc-duration) var(--tc-easing);
+  animation: tc-fade-in var(--tc-duration) var(--tc-easing);
+}
+
+.tc-value-badge-box {
+  fill: var(--tc-series-color);
+}
+
+.tc-value-badge-text {
+  fill: var(--tc-value-badge-color, #ffffff);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* -- End labels ------------------------------------------------------------- */
@@ -1375,6 +1423,15 @@
   .tc-treemap-label {
     fill: CanvasText;
     stroke: Canvas;
+  }
+  .tc-annotation-badge-box,
+  .tc-value-badge-box {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .tc-annotation-badge .tc-annotation-label,
+  .tc-value-badge-text {
+    fill: CanvasText;
   }
   .tc-end-label-text,
   .tc-slice-label-text {

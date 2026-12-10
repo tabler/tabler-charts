@@ -285,4 +285,72 @@ describe('point annotations', () => {
       )
     })
   })
+
+  test('a stem runs from the point down to the category axis', () => {
+    const node = render({ annotations: [{ x: 'Q2', y: 30, stem: true }] })
+    const [dot] = dots(node)
+    const [stem] = findByClass(node, 'tc-annotation-stem')
+    expect(stem?.attrs.x1).toBe(dot?.attrs.cx)
+    expect(stem?.attrs.x2).toBe(dot?.attrs.cx)
+    expect(stem?.attrs.y1).toBe(dot?.attrs.cy)
+    // It ends at the bottom of the plot, on the lowest grid line.
+    const bottom = Math.max(...findByClass(node, 'tc-grid-line').map(gridLineOffset))
+    expect(num(stem?.attrs.y2)).toBeCloseTo(bottom, 0)
+    expect(findByClass(node, 'tc-annotation-marker')).toHaveLength(1)
+  })
+
+  test('a stem on horizontal bars runs to the left edge', () => {
+    const node = render({
+      type: bar,
+      orientation: 'horizontal',
+      annotations: [{ x: 'Q2', y: 30, stem: true }],
+    } as never)
+    const [dot] = dots(node)
+    const [stem] = findByClass(node, 'tc-annotation-stem')
+    expect(stem?.attrs.y1).toBe(dot?.attrs.cy)
+    expect(stem?.attrs.x2).toBe(dot?.attrs.cx)
+    expect(num(stem?.attrs.x1)).toBeLessThan(num(dot?.attrs.cx))
+  })
+
+  test('a badge is a pill above the point, around its label and status dot', () => {
+    const node = render({ annotations: [{ x: 'Q2', y: 20, label: 'Schema', badge: true }] })
+    const [dot] = dots(node)
+    const [box] = findByClass(node, 'tc-annotation-badge-box')
+    const [status] = findByClass(node, 'tc-annotation-badge-dot')
+    const [text] = findByClass(node, 'tc-annotation-label')
+    // Centered over the point, and entirely above it.
+    const center = num(box?.attrs.x) + num(box?.attrs.width) / 2
+    expect(center).toBeCloseTo(num(dot?.attrs.cx), 0)
+    expect(num(box?.attrs.y) + num(box?.attrs.height)).toBeLessThan(num(dot?.attrs.cy))
+    expect(num(box?.attrs.rx)).toBeCloseTo(num(box?.attrs.height) / 2, 0)
+    // The status dot, then the text, inside the pill.
+    expect(num(status?.attrs.cx)).toBeGreaterThan(num(box?.attrs.x))
+    expect(num(text?.attrs.x)).toBeGreaterThan(num(status?.attrs.cx))
+    expect(num(text?.attrs.x) + estimateTextWidth('Schema', 11)).toBeLessThanOrEqual(
+      num(box?.attrs.x) + num(box?.attrs.width),
+    )
+    expect(text?.children.join('')).toBe('Schema')
+  })
+
+  test('badges of neighbouring points do not cover each other or other stems', () => {
+    const node = render({
+      annotations: [
+        { x: 'Q1', y: 10, label: 'A long first badge', badge: true, stem: true },
+        { x: 'Q2', y: 30, label: 'A long second badge', badge: true, stem: true },
+        { x: 'Q3', y: 20, label: 'A long third badge', badge: true, stem: true },
+      ],
+    })
+    const boxes = findByClass(node, 'tc-annotation-badge-box').map((b) => ({
+      l: num(b.attrs.x),
+      t: num(b.attrs.y),
+      r: num(b.attrs.x) + num(b.attrs.width),
+      b: num(b.attrs.y) + num(b.attrs.height),
+    }))
+    expect(boxes).toHaveLength(3)
+    for (const [i, p] of boxes.entries()) {
+      for (const q of boxes.slice(i + 1)) {
+        expect(p.r <= q.l || q.r <= p.l || p.b <= q.t || q.b <= p.t).toBe(true)
+      }
+    }
+  })
 })

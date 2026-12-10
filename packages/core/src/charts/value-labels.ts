@@ -27,6 +27,8 @@ export interface ValueLabelOptions {
    * never cover each other. Defaults to `false`.
    */
   overMarks?: boolean
+  /** Each value in a pill filled with its series' color, like the current value at the end of a line. */
+  badge?: boolean
 }
 
 /** Space between a mark and its label, and around labels. */
@@ -38,6 +40,7 @@ interface Placed {
   text: string
   x: number
   y: number
+  width: number
   inside: boolean
   box: Rect
 }
@@ -84,7 +87,10 @@ export function valueLabels(
         ? formatNumber(spec.format(config), locale)
         : undefined
   // Numbers have no descenders: one em is their height, with room to spare.
-  const height = fontSize
+  // A badge adds room around them.
+  const badge = !!options.badge
+  const height = fontSize * (badge ? 1.6 : 1)
+  const inset = badge ? fontSize * 0.5 : 0
 
   // Candidates in order of priority: every hit's items, and for points only the
   // last one of each series unless all are asked for.
@@ -118,7 +124,7 @@ export function valueLabels(
     const value = item.value as number
     const share = value / (total || 1)
     const text = format ? format(pie ? share : value) : item.text
-    const width = estimateTextWidth(text, fontSize)
+    const width = estimateTextWidth(text, fontSize) + 2 * inset
     const at = (x: number, y: number, inside: boolean): Placed => {
       // A point's label at the plot's edge (the last point) moves in.
       if (!item.box && !pie) {
@@ -130,6 +136,7 @@ export function valueLabels(
         text,
         x,
         y,
+        width,
         inside,
         box: { x: x - width / 2 - 2, y: y - height / 2, width: width + 4, height },
       }
@@ -194,24 +201,31 @@ export function valueLabels(
   return h(
     'g',
     { key: 'value-labels', class: 'tc-value-labels', 'aria-hidden': 'true' },
-    placed.map((p) =>
-      h(
-        'text',
-        {
-          key: p.key,
-          class: [
-            'tc-value-label',
-            'tc-series',
-            `tc-series-${p.series + 1}`,
-            p.inside && 'tc-value-label-inside',
-          ],
-          style: `transform:translate(${round(p.x)}px,${round(p.y)}px)`,
-          'text-anchor': 'middle',
-          dy: '0.35em',
-        },
-        p.text,
-      ),
-    ),
+    placed.map((p) => {
+      const series = ['tc-series', `tc-series-${p.series + 1}`]
+      const style = `transform:translate(${round(p.x)}px,${round(p.y)}px)`
+      const text = (attrs: object) =>
+        h('text', { ...attrs, 'text-anchor': 'middle', dy: '0.35em' }, p.text)
+      return badge
+        ? h(
+            'g',
+            { key: p.key, class: ['tc-value-badge', ...series], style },
+            h('rect', {
+              class: 'tc-value-badge-box',
+              x: round(-p.width / 2),
+              y: round(-height / 2),
+              width: round(p.width),
+              height: round(height),
+              rx: round(height / 2),
+            }),
+            text({ class: 'tc-value-badge-text' }),
+          )
+        : text({
+            key: p.key,
+            class: ['tc-value-label', ...series, p.inside && 'tc-value-label-inside'],
+            style,
+          })
+    }),
   )
 }
 
