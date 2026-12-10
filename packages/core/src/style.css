@@ -578,6 +578,22 @@
   animation: tc-fade-in var(--tc-duration) var(--tc-easing);
 }
 
+/* Badges (valueLabels: { badge: true }): the value in a pill of its series' color. */
+.tc-value-badge {
+  transition: transform var(--tc-duration) var(--tc-easing);
+  animation: tc-fade-in var(--tc-duration) var(--tc-easing);
+}
+
+.tc-value-badge-box {
+  fill: var(--tc-series-color);
+}
+
+.tc-value-badge-text {
+  fill: var(--tc-value-badge-color, #ffffff);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* -- End labels ------------------------------------------------------------- */
 
 /* Names and last values past the end of the lines (endLabels); a thin line in
@@ -1410,11 +1426,13 @@
     fill: CanvasText;
     stroke: Canvas;
   }
-  .tc-annotation-badge-box {
+  .tc-annotation-badge-box,
+  .tc-value-badge-box {
     fill: Canvas;
     stroke: CanvasText;
   }
-  .tc-annotation-badge .tc-annotation-label {
+  .tc-annotation-badge .tc-annotation-label,
+  .tc-value-badge-text {
     fill: CanvasText;
   }
   .tc-end-label-text,
