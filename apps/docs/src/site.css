@@ -283,6 +283,11 @@ code {
   min-width: 0;
 }
 
+/* Event markers: stems and rings follow the series, status dots stay green. */
+.demo-event {
+  --tc-annotation-line-color: var(--tc-color-1);
+}
+
 .export-preview {
   margin: 16px 0 0;
   padding: 12px;
