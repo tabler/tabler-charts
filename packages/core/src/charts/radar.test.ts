@@ -217,6 +217,39 @@ describe('radar', () => {
     expect(interactionOf().hitIndex(9)).toBeNull()
   })
 
+  test('a series can turn the fill and the points on or off for itself', () => {
+    const own = {
+      labels: data.labels,
+      series: [
+        { ...data.series[0], fill: false, points: true },
+        { ...data.series[1], points: 'yes' },
+      ],
+    } as RadarOptions['data']
+    const node = render({ data: own })
+    const groups = findByClass(node, 'tc-series')
+    expect(findByClass(groups[0] as VNode, 'tc-area')).toHaveLength(0)
+    expect(findByClass(groups[0] as VNode, 'tc-point')).toHaveLength(5)
+    // Anything but a boolean leaves the chart's options in charge.
+    expect(findByClass(groups[1] as VNode, 'tc-area')).toHaveLength(1)
+    expect(findByClass(groups[1] as VNode, 'tc-point')).toHaveLength(0)
+  })
+
+  test('legend entries are lines in the style of their series', () => {
+    const dashed = {
+      labels: data.labels,
+      series: [
+        { ...data.series[0], points: false },
+        { ...data.series[1], dash: 4 },
+        { name: 'C', values: [1], dash: '6 3' },
+      ],
+    } as RadarOptions['data']
+    expect(radar.legend?.({ ...base, data: dashed, points: true }).map((i) => i.line)).toEqual([
+      { dash: undefined, point: false },
+      { dash: '4px', point: true },
+      { dash: '6 3', point: true },
+    ])
+  })
+
   test('legend and data table', () => {
     expect(radar.legend?.(base).map((i) => i.name)).toEqual(['A', 'B'])
     const ctx = { hidden: new Set<string>(), locale: 'en-US' } as never
