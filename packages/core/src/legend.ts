@@ -12,6 +12,11 @@ export interface LegendItem {
   color?: string
   /** Hidden by default (e.g. `series.hidden`). */
   hidden?: boolean
+  /**
+   * Show a short line instead of the dot: dashed with `dash` (a
+   * `stroke-dasharray`), with the dot on it when `point` is set.
+   */
+  line?: { dash?: string | undefined; point?: boolean }
 }
 
 export interface LegendOptions {
@@ -59,11 +64,22 @@ export function legendContent(
             off && 'tc-legend-item-hidden',
           ],
           // A map, so values from data cannot inject CSS (see normalizeStyle).
-          style: { '--tc-series-color': item.color, ...shape?.(item.index) },
+          style: {
+            '--tc-series-color': item.color,
+            '--tc-series-dash': item.line?.dash,
+            ...shape?.(item.index),
+          },
           'aria-pressed': off ? 'false' : 'true',
           'data-key': item.key,
         },
-        h('span', { class: 'tc-legend-swatch', 'aria-hidden': 'true' }),
+        item.line
+          ? h(
+              'span',
+              { class: 'tc-legend-line', 'aria-hidden': 'true' },
+              h('svg', { viewBox: '0 0 16 2' }, h('line', { x1: 0, y1: 1, x2: 16, y2: 1 })),
+              item.line.point && h('span', { class: 'tc-legend-swatch' }),
+            )
+          : h('span', { class: 'tc-legend-swatch', 'aria-hidden': 'true' }),
         h('span', { class: 'tc-legend-name' }, item.name),
       )
     }),

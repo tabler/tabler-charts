@@ -39,6 +39,23 @@ describe('legendContent()', () => {
     expect(html).toContain('<span class="tc-legend-name">B &amp; C</span>')
   })
 
+  test('line entries draw a short line, dashed, with the dot when asked', () => {
+    const html = renderToString(
+      legendContent(
+        [
+          { key: 'a', name: 'A', index: 0, line: { point: true } },
+          { key: 'b', name: 'B', index: 1, line: { dash: '4px' } },
+        ],
+        new Set(),
+      ),
+    )
+    expect(html).toContain(
+      '<span class="tc-legend-line" aria-hidden="true"><svg viewBox="0 0 16 2"><line x1="0" y1="1" x2="16" y2="1"/></svg><span class="tc-legend-swatch"></span></span>',
+    )
+    expect(html).toContain('style="--tc-series-dash:4px"')
+    expect(html.match(/tc-legend-swatch/g)).toHaveLength(1)
+  })
+
   test('defaultHidden() collects entries hidden by default', () => {
     expect(
       defaultHidden([
