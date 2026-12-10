@@ -90,6 +90,10 @@
       "import": "./dist/bar.js",
       "require": "./dist/bar.cjs"
     },
+    "./bullet": {
+      "import": "./dist/bullet.js",
+      "require": "./dist/bullet.cjs"
+    },
     "./calendar": {
       "import": "./dist/calendar.js",
       "require": "./dist/calendar.cjs"

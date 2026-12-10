@@ -339,6 +339,25 @@
   fill: var(--tc-grid-color);
 }
 
+/* Bullet: the bar on its track, the target a line across both. */
+.tc-bullet-track {
+  fill: var(--tc-bullet-track-color, var(--tc-grid-color));
+}
+
+.tc-bullet-bar {
+  fill: var(--tc-series-color);
+  transition: var(--tc-duration) var(--tc-easing);
+  transition-property: x, width;
+}
+
+.tc-bullet-target {
+  stroke: var(--tc-bullet-target-color, var(--tc-text-color));
+  stroke-width: 2px;
+  shape-rendering: crispEdges;
+  transition: var(--tc-duration) var(--tc-easing);
+  transition-property: x1, x2;
+}
+
 /* Treemap tiles in their group's color (--tc-treemap-opacity fades them), gliding
    to their place as the data changes. */
 .tc-tile {
@@ -1429,6 +1448,16 @@
   }
   .tc-radar-ring {
     fill: none;
+  }
+  .tc-bullet-track {
+    fill: Canvas;
+    stroke: GrayText;
+  }
+  .tc-bullet-bar {
+    fill: CanvasText;
+  }
+  .tc-bullet-target {
+    stroke: Highlight;
   }
   .tc-grid-line-zero,
   .tc-axis-line,
