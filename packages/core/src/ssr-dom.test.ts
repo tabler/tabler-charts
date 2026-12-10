@@ -11,6 +11,7 @@ import { expect, test } from 'vitest'
 import './annotations.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
@@ -71,6 +72,7 @@ const KINDS = [
   'percentage-bar',
   'funnel',
   'range-bar',
+  'bullet',
 ] as const
 
 /** Named parts of a whole, for the types that take a list of `{ name, value }`. */
@@ -210,6 +212,8 @@ function config(): ChartConfig<object> {
       } as never
     case 'percentage-bar':
       return { type: percentageBar, ...common, data: parts() } as never
+    case 'bullet':
+      return { type: bullet, ...common, data: parts() } as never
     case 'funnel':
       return { type: funnel, ...common, data: parts() } as never
     case 'range-bar':

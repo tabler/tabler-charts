@@ -45,7 +45,7 @@ new Chart('#visitors', {
 
 ## Chart types
 
-`line` · `area` · `bar` (grouped, stacked, 100%, horizontal, mixed with lines) · `pie` / `donut` · `gauge` · `radar` · `sankey` · `parliament` · `percentageBar` · `treemap` · `funnel` · `rangeBar` (timelines, floating bars) · `scatter` / bubble · `heatmap` · `calendar` · `map` · `candlestick` · `sparkline` (including tristate)
+`line` · `area` · `bar` (grouped, stacked, 100%, horizontal, mixed with lines) · `pie` / `donut` · `gauge` · `radar` · `sankey` · `parliament` · `percentageBar` · `bullet` · `treemap` · `funnel` · `rangeBar` (timelines, floating bars) · `scatter` / bubble · `heatmap` · `calendar` · `map` · `candlestick` · `sparkline` (including tristate)
 
 Plus annotations (target lines and bands), time and log axes, LTTB decimation for long series, and export to SVG, PNG, JPEG or WebP, or the data as CSV (also as a download menu on the chart).
 

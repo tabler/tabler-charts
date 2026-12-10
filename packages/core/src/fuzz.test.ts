@@ -4,6 +4,7 @@ import type { ChartConfig, ChartType } from './chart.ts'
 import { Chart } from './chart-default.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
@@ -70,6 +71,7 @@ const pieTypes: ChartType<object>[] = [
   pie,
   donut,
   percentageBar,
+  bullet,
   funnel,
   treemap,
 ] as ChartType<object>[]
@@ -133,7 +135,7 @@ function randomConfig(): ChartConfig<object> {
       hidden: s.hidden,
       color: s.color,
     }))
-    const type = pick([percentageBar, funnel, treemap])
+    const type = pick([percentageBar, bullet, funnel, treemap])
     return {
       type,
       ...base,

@@ -36,6 +36,8 @@ export type { AreaOptions } from './charts/area.ts'
 export { area } from './charts/area.ts'
 export type { BarOptions } from './charts/bar.ts'
 export { bar } from './charts/bar.ts'
+export type { BulletBar, BulletOptions } from './charts/bullet.ts'
+export { bullet } from './charts/bullet.ts'
 export type {
   CalendarData,
   CalendarEntry,

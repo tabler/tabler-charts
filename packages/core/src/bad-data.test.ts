@@ -4,6 +4,7 @@ import type { ChartConfig, ChartType } from './chart.ts'
 import { Chart } from './chart-default.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
@@ -174,6 +175,16 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
     'funnel',
     funnel as ChartType<object>,
     () => list(() => (chance(0.1) ? junk() : { name: text(), value: num(), color: color() })),
+  ],
+  [
+    'bullet',
+    bullet as ChartType<object>,
+    () =>
+      list(() =>
+        chance(0.1)
+          ? junk()
+          : { name: text(), value: num(), target: num(), max: num(), color: color() },
+      ),
   ],
   [
     'percentage bar',
@@ -388,6 +399,7 @@ test('numeric options that are not finite count as left out', () => {
     ],
     [treemap, slices, ['gap', 'radius']],
     [percentageBar, slices, ['gap', 'radius', 'maxSlices']],
+    [bullet, [{ name: 'a', value: 3, target: 2 }], ['max', 'thickness', 'gap', 'radius']],
     [funnel, slices, ['radius']],
     [scatter, { series: [{ name: 'A', points: [{ x: 1, y: 2, size: 3 }] }] }, ['radius']],
     [rangeBar, [{ name: 'a', from: 1, to: 3 }], ['radius', 'maxBarWidth', 'groupPadding']],
