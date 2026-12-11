@@ -70,6 +70,12 @@ export interface LineOptions extends CartesianOptions {
    * (strength set by `--tc-line-glow-opacity`). Defaults to `false`.
    */
   glow?: boolean
+  /**
+   * How lines come in: `'reveal'` uncovers the plot from the start side,
+   * `'draw'` traces each line along its path like a pen, the areas and
+   * dashed parts fading in as it passes. Defaults to `'reveal'`.
+   */
+  entrance?: 'reveal' | 'draw'
 }
 
 /** Points in pixels for a series; `null` for missing values. */
@@ -241,6 +247,14 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     ]
   }
 
+  const keys = labels.map(labelKey)
+  /** Index of the label a series turns dashed at, or -1 (not at either end). */
+  const cutAt = (s: Series) => {
+    const from = s.dashFrom == null ? -1 : keys.indexOf(labelKey(s.dashFrom))
+    return from > 0 && from < keys.length - 1 ? from : -1
+  }
+  const drawIn = options.entrance === 'draw'
+
   // All areas go below all lines, so a filled series never covers another line.
   const areas =
     filled &&
@@ -253,13 +267,22 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
           h(
             'g',
             seriesAttrs(s, index),
-            bySide(index, () =>
-              h('path', {
-                class: ['tc-area', gradient && 'tc-area-gradient'],
-                d: areaPath(drawn(index), bottom(index), { curve }),
-                mask: gradient ? `url(#${fadeId})` : undefined,
-              }),
-            ),
+            bySide(index, () => {
+              const area = (part?: 'solid' | 'dashed') =>
+                h('path', {
+                  key: part ?? 'area',
+                  class: [
+                    'tc-area',
+                    gradient && 'tc-area-gradient',
+                    part === 'dashed' && 'tc-area-forecast',
+                  ],
+                  d: areaPath(drawn(index), bottom(index), { curve }),
+                  mask: gradient ? `url(#${fadeId})` : undefined,
+                  'clip-path': part && `url(#${ctx.id}-${part}-${index})`,
+                })
+              // Past `dashFrom` the area is lighter too, under the dashed line.
+              return cutAt(s) < 0 ? area() : [area('solid'), area('dashed')]
+            }),
           ),
       ),
     )
@@ -273,7 +296,6 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
   }
 
   const shape = markerShape(options)
-  const keys = labels.map(labelKey)
   const lines = options.data.series.map((s, index) => {
     if (!visible(s)) return null
     const pts = drawn(index)
@@ -281,8 +303,8 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     const dots = points === 'all' ? valid : points === 'none' ? [] : valid.slice(-1)
     const d = linePath(pts, { curve })
     // The same path twice, each clipped to its side of the label: the curve stays whole.
-    const from = s.dashFrom == null ? -1 : keys.indexOf(labelKey(s.dashFrom))
-    const cut = from > 0 && from < keys.length - 1
+    const from = cutAt(s)
+    const cut = from >= 0
     const { dash = '5 4' } = s
     if (cut) {
       const at = round(x.at(from))
@@ -303,9 +325,11 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
         glowId && h('path', { key: 'glow', class: 'tc-line-glow', d, filter: `url(#${glowId})` }),
         h('path', {
           key: 'line',
-          class: 'tc-line',
+          class: ['tc-line', drawIn && 'tc-line-draw'],
           d,
           'clip-path': cut ? `url(#${ctx.id}-solid-${index})` : undefined,
+          // How long the pen goes: the polyline, a little over the curve through it.
+          style: drawIn ? { '--tc-length': `${Math.ceil(pathLength(pts) * 1.05)}px` } : undefined,
         }),
         cut &&
           h('path', {
@@ -314,7 +338,11 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
             d,
             'clip-path': `url(#${ctx.id}-dashed-${index})`,
             // A map, so values from data cannot inject CSS (see normalizeStyle).
-            style: { '--tc-series-dash': Number.isFinite(dash) ? `${dash}px` : dash },
+            style: {
+              '--tc-series-dash': Number.isFinite(dash) ? `${dash}px` : dash,
+              // Drawing in, it shows when the pen gets to it.
+              ...(drawIn ? revealAt(x.at(from)) : {}),
+            },
           }),
         dots.length > 0 &&
           h(
@@ -384,7 +412,16 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     // shift the series list onto another node (that would recreate every series).
     // Under the lines and their dots, but outside the plot clip.
     pulses,
-    h('g', { key: 'series', class: 'tc-series-list', 'clip-path': layout.clip.url }, areas, lines),
+    h(
+      'g',
+      {
+        key: 'series',
+        class: ['tc-series-list', drawIn && 'tc-draw'],
+        'clip-path': layout.clip.url,
+      },
+      areas,
+      lines,
+    ),
     layout.foreground,
     // Where each line ends: its last point (the running total in a stack).
     ends?.layer(all, layout.area),
@@ -441,4 +478,15 @@ function glowFilter(id: string, area: Rect): VNode {
     h('feOffset', { dy: 3 }),
     h('feGaussianBlur', { stdDeviation: 4 }),
   )
+}
+
+/** Length of the drawn segments through `points`, in pixels (gaps skipped). */
+function pathLength(points: readonly Point[]): number {
+  let length = 0
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]
+    const b = points[i]
+    if (a && b) length += Math.hypot(b[0] - a[0], b[1] - a[1])
+  }
+  return length
 }

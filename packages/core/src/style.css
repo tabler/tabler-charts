@@ -287,6 +287,11 @@
   stroke: none;
 }
 
+/* The area past a series' dashFrom: lighter, a forecast under its dashed line. */
+.tc-area-forecast {
+  opacity: var(--tc-forecast-opacity, 0.45);
+}
+
 /* Pie and donut slices. Full pies draw their gap as a surface-colored
    stroke (--tc-pie-gap), so its edges stay parallel. */
 .tc-pie-slices {
@@ -752,6 +757,38 @@
 .tc-chart-line .tc-series-list,
 .tc-chart-area .tc-series-list {
   animation: tc-reveal calc(var(--tc-duration) * 2) var(--tc-easing);
+}
+
+/* Or each line traces itself like a pen (entrance: 'draw'), as long as its
+   path (--tc-length); its normal dash comes back after. The areas fade in
+   with it, a dashed forecast as the pen gets to it (--tc-at). */
+@keyframes tc-draw {
+  from {
+    stroke-dasharray: var(--tc-length) var(--tc-length);
+    stroke-dashoffset: var(--tc-length);
+  }
+  to {
+    stroke-dasharray: var(--tc-length) var(--tc-length);
+    stroke-dashoffset: 0;
+  }
+}
+
+.tc-chart-line .tc-series-list.tc-draw,
+.tc-chart-area .tc-series-list.tc-draw {
+  animation: none;
+}
+
+.tc-draw .tc-line-draw {
+  animation: tc-draw calc(var(--tc-duration) * 2) var(--tc-easing);
+}
+
+.tc-draw .tc-areas .tc-series {
+  animation-duration: calc(var(--tc-duration) * 2);
+}
+
+.tc-draw .tc-line-dashed {
+  animation: tc-fade-in var(--tc-duration) var(--tc-easing)
+    calc(var(--tc-at, 0) * 2 * var(--tc-duration)) backwards;
 }
 
 /* New marks fade in: series shown again from the legend, points, heatmap

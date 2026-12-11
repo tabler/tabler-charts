@@ -380,3 +380,54 @@ describe('glow', () => {
     expect(chartToString(base, size)).not.toContain('glow')
   })
 })
+
+describe('forecast area', () => {
+  const data = {
+    labels: ['Jan', 'Feb', 'Mar', 'Apr'],
+    series: [{ name: 'Sales', values: [10, 30, 20, 40], dashFrom: 'Mar' }],
+  }
+
+  test('past dashFrom the area is drawn again, lighter, on the dashed side', () => {
+    const node = render({ data, area: true })
+    const areas = findByClass(node, 'tc-area')
+    expect(areas.map((a) => a.attrs['clip-path'])).toEqual(['url(#t-solid-0)', 'url(#t-dashed-0)'])
+    expect(areas[0]?.attrs.d).toBe(areas[1]?.attrs.d)
+    expect(findByClass(node, 'tc-area-forecast')).toEqual([areas[1]])
+  })
+
+  test('without dashFrom an area stays one path', () => {
+    const areas = findByClass(render({ area: true }), 'tc-area')
+    expect(areas).toHaveLength(2)
+    expect(areas.every((a) => a.attrs['clip-path'] === undefined)).toBe(true)
+  })
+})
+
+describe("entrance: 'draw'", () => {
+  test('traces each line its length long, instead of revealing the plot', () => {
+    const node = render({ entrance: 'draw' })
+    const [list] = findByClass(node, 'tc-series-list')
+    expect(list?.attrs.class).toBe('tc-series-list tc-draw')
+    const lines = findByClass(node, 'tc-line-draw')
+    expect(lines).toHaveLength(2)
+    const length = (style: unknown) => Number(/--tc-length:(\d+)px/.exec(String(style))?.[1])
+    // Sales crosses the whole plot; Costs skips its gap, so it is shorter.
+    const [sales, costs] = lines.map((l) => length(l.attrs.style))
+    expect(sales).toBeGreaterThan(300)
+    expect(costs).toBeLessThan(sales as number)
+    expect(findByClass(render(), 'tc-line-draw')).toHaveLength(0)
+    expect(findByClass(render(), 'tc-series-list')[0]?.attrs.class).toBe('tc-series-list')
+  })
+
+  test('a dashed forecast waits for the pen: its --tc-at is where it starts', () => {
+    const node = render({
+      entrance: 'draw',
+      data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr'],
+        series: [{ name: 'Sales', values: [10, 30, 20, 40], dashFrom: 'Mar' }],
+      },
+    })
+    const [dashed] = findByClass(node, 'tc-line-dashed')
+    expect(String(dashed?.attrs.style)).toMatch(/--tc-at:0\.6\d/)
+    expect(findByClass(node, 'tc-line-draw')).toHaveLength(1)
+  })
+})
