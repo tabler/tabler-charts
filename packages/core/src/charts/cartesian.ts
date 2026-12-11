@@ -638,7 +638,14 @@ export function cartesianLayout(
     let both = sides((width - pad.start - pad.end - valueWidth - value2Width) / steps)
     if (!edgeX) both = sides((width - both.start - both.end) / steps)
     return {
-      top: pad.top + Math.max(showY || showY2 ? halfLine : 0, overhang, EDGE / 2),
+      top:
+        pad.top +
+        Math.max(
+          showY || showY2 ? halfLine : 0,
+          overhang,
+          EDGE / 2,
+          notesFeature(options)?.head(options.annotations, false, fontSize) ?? 0,
+        ),
       bottom:
         pad.bottom +
         Math.max(
