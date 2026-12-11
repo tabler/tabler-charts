@@ -366,3 +366,17 @@ describe("points: 'pulse'", () => {
     expect(html).toMatch(/style="--tc-series-color:#d63939"[^>]*><circle class="tc-pulse"/)
   })
 })
+
+describe('glow', () => {
+  test('draws a blurred copy under each line, with a filter over the plot', () => {
+    const html = chartToString({ ...base, glow: true }, size)
+    expect(html.match(/class="tc-line-glow"/g)).toHaveLength(2)
+    expect(html).toMatch(/<filter id="t-glow" filterUnits="userSpaceOnUse"/)
+    expect(html).toContain('<feGaussianBlur stdDeviation="4"')
+    // The glow and the line share the path; the glow comes first, under it.
+    const glow = html.match(/class="tc-line-glow" d="([^"]+)"/)?.[1]
+    expect(html.indexOf('tc-line-glow')).toBeLessThan(html.indexOf('class="tc-line"'))
+    expect(html).toContain(`class="tc-line" d="${glow}"`)
+    expect(chartToString(base, size)).not.toContain('glow')
+  })
+})

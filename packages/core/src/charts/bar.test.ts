@@ -438,3 +438,35 @@ describe('fill: gradient', () => {
     expect(masks({})).toEqual(masks({}).map(() => undefined))
   })
 })
+
+describe('track', () => {
+  /** x, top and bottom of each path, from its `d` (M x,bottom L x,top …). */
+  const box = (d: unknown) => {
+    const [x = 0, a = 0, , b = 0] = [...String(d).matchAll(/-?[\d.]+/g)].map((m) => Number(m[0]))
+    return { x, a, b }
+  }
+
+  test('draws one track per bar column, under the bars and across the plot', () => {
+    const node = render({ track: true })
+    const tracks = findByClass(node, 'tc-bar-track')
+    // Two series × four categories (Q3 has one bar, its track stays).
+    expect(tracks).toHaveLength(8)
+    const bars = findByClass(node, 'tc-bar')
+    const xs = new Set(tracks.map((t) => box(t.attrs.d).x))
+    for (const b of bars) expect(xs.has(box(b.attrs.d).x)).toBe(true)
+    const heights = new Set(tracks.map((t) => box(t.attrs.d).a - box(t.attrs.d).b))
+    expect(heights.size).toBe(1)
+    const html = chartToString({ ...base, track: true }, size)
+    expect(html.indexOf('tc-bar-tracks')).toBeLessThan(html.indexOf('tc-bar"'))
+    expect(chartToString(base, size)).not.toContain('tc-bar-track')
+  })
+
+  test('a stack shares one track, and horizontal tracks run across', () => {
+    expect(findByClass(render({ track: true, stacked: true }), 'tc-bar-track')).toHaveLength(4)
+    const [track] = findByClass(render({ track: true, orientation: 'horizontal' }), 'tc-bar-track')
+    const [bar] = findByClass(render({ track: true, orientation: 'horizontal' }), 'tc-bar')
+    // Same top edge as the first bar, longer than it.
+    const y = (d: unknown) => Number(String(d).split(',')[1])
+    expect(y(track?.attrs.d)).toBe(y(bar?.attrs.d))
+  })
+})

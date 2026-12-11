@@ -53,6 +53,11 @@ export interface BarOptions extends CartesianOptions {
    * `--tc-bar-gradient-start` / `--tc-bar-gradient-end`). Defaults to `'solid'`.
    */
   fill?: 'solid' | 'gradient'
+  /**
+   * Draw a track behind every bar, across the whole value axis, so each bar
+   * reads as a share of the plot (colored by `--tc-bar-track-color`). Defaults to `false`.
+   */
+  track?: boolean
 }
 
 /**
@@ -226,6 +231,25 @@ export const bar: ChartType<BarOptions> = {
       },
     )
 
+    // One track per column of each category (a stack shares one), end to end.
+    const tracks =
+      options.track &&
+      h(
+        'g',
+        { key: 'tracks', class: 'tc-bar-tracks', 'aria-hidden': 'true' },
+        [...new Map([...slots].map(([index, slot]) => [slot, index])).values()].flatMap((index) => {
+          const y = scaleOf(index)
+          const draw = horizontal ? hbarPath : barPath
+          return labels.map((label, i) =>
+            h('path', {
+              key: `${slots.get(index)}-${labelKey(label)}`,
+              class: 'tc-bar-track',
+              d: draw(barLeft(index, i), barWidth, y(y.domain[0]), y(y.domain[1]), radius),
+            }),
+          )
+        }),
+      )
+
     const groups = series.map(
       (s, index) =>
         slots.has(index) &&
@@ -301,6 +325,7 @@ export const bar: ChartType<BarOptions> = {
       h(
         'g',
         { key: 'series', class: 'tc-series-list', 'clip-path': layout.clip.url },
+        tracks,
         groups,
         lines,
       ),

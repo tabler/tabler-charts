@@ -300,6 +300,21 @@
   stroke-linejoin: round;
 }
 
+.tc-bar-track {
+  fill: var(--tc-bar-track-color, var(--tc-grid-color));
+}
+
+/* Glowing lines (glow: true): a blurred copy of the line under it. */
+.tc-line-glow {
+  fill: none;
+  stroke: var(--tc-series-color);
+  stroke-width: calc(var(--tc-series-width, var(--tc-stroke-width)) * 2);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: var(--tc-line-glow-opacity, 0.45);
+  pointer-events: none;
+}
+
 .tc-pie-track,
 .tc-gauge-track {
   fill: var(--tc-grid-color);
@@ -1454,6 +1469,10 @@
 }
 
 @media (forced-colors: active) {
+  /* No glow in system colors: it would blur the one line color. */
+  .tc-line-glow {
+    display: none;
+  }
   .tc-value-label,
   .tc-treemap-label {
     fill: CanvasText;

@@ -1,7 +1,7 @@
 import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
 import { fadeMask } from '../components/fade.ts'
 import { feature } from '../features.ts'
-import { round } from '../layout.ts'
+import { type Rect, round } from '../layout.ts'
 import { areaPath, type Curve, linePath, type Point } from '../shapes/path.ts'
 import { type ChildInput, h, type VNode } from '../vnode.ts'
 import {
@@ -65,6 +65,11 @@ export interface LineOptions extends CartesianOptions {
    * `@tabler/charts/end-labels` on the core. Defaults to `false`.
    */
   endLabels?: boolean | EndLabelOptions
+  /**
+   * A soft glow of each line's color under it, as if the line gave off light
+   * (strength set by `--tc-line-glow-opacity`). Defaults to `false`.
+   */
+  glow?: boolean
 }
 
 /** Points in pixels for a series; `null` for missing values. */
@@ -143,6 +148,7 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
   })
   const gradient = filled && fillStyle === 'gradient'
   const fadeId = `${ctx.id}-fade`
+  const glowId = options.glow ? `${ctx.id}-glow` : null
 
   // Hidden series keep their index (and color slot) but draw nothing.
   const visible = (s: Series) => !ctx.hidden.has(seriesKey(s))
@@ -294,6 +300,7 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
       'g',
       seriesAttrs(cut ? { ...s, dash: undefined } : s, index),
       bySide(index, () => [
+        glowId && h('path', { key: 'glow', class: 'tc-line-glow', d, filter: `url(#${glowId})` }),
         h('path', {
           key: 'line',
           class: 'tc-line',
@@ -364,7 +371,14 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     )
 
   const content = [
-    h('defs', { key: 'defs' }, layout.clip.def, gradient && fadeMask(fadeId), cuts),
+    h(
+      'defs',
+      { key: 'defs' },
+      layout.clip.def,
+      gradient && fadeMask(fadeId),
+      cuts,
+      glowId && glowFilter(glowId, layout.area),
+    ),
     layout.background,
     // Layers are keyed: an annotation band or a grid that comes and goes must not
     // shift the series list onto another node (that would recreate every series).
@@ -407,4 +421,24 @@ export const line: ChartType<LineOptions> = {
   render: (options, ctx) => renderLines(options, ctx, false),
   legend: (options) => seriesLegend(options.data),
   table: (options, ctx, limit) => seriesTable(options, ctx, limit),
+}
+
+/**
+ * The blur under glowing lines, a little below them. It covers the plot in
+ * user space: a flat line has no height for a box relative to it.
+ */
+function glowFilter(id: string, area: Rect): VNode {
+  return h(
+    'filter',
+    {
+      id,
+      filterUnits: 'userSpaceOnUse',
+      x: round(area.x - 20),
+      y: round(area.y - 20),
+      width: round(area.width + 40),
+      height: round(area.height + 40),
+    },
+    h('feOffset', { dy: 3 }),
+    h('feGaussianBlur', { stdDeviation: 4 }),
+  )
 }
