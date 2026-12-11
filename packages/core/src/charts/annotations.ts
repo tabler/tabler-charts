@@ -39,6 +39,12 @@ export interface Annotation {
    * it crosses lines and points. Defaults to `false`.
    */
   labelBackground?: boolean
+  /**
+   * For a point: its label in a callout, a box set off from the point with a
+   * line leading back to it, where it covers no other label, line or point
+   * (above or below, to the right or left). Defaults to `false`.
+   */
+  callout?: boolean
   /** Extra classes on the annotation group. */
   class?: ClassValue
   /** Stable identity for keyed updates. Defaults to the position in the list. */
@@ -90,6 +96,7 @@ export const cleanAnnotations = (v: unknown): Annotation[] | undefined =>
         x: a.x === undefined ? a.x : span(a.x, label),
         label: a.label == null ? undefined : text(a.label),
         color: typeof a.color === 'string' ? a.color : undefined,
+        callout: a.callout === true,
       })).filter((a) => a.y !== null && a.x !== null && (a.x ?? a.y) !== undefined) as Annotation[])
 
 const isPair = <T>(v: T | readonly [T, T]): v is readonly [T, T] => Array.isArray(v)
@@ -191,6 +198,66 @@ export function annotationLayers(
   const clear = (box: Box, own: number) =>
     clearOfLabels(box) && obstacles.every(([i, l]) => i === own || apart(box, l))
 
+  /**
+   * A label in a box away from the point at (`px`, `py`), and the line from
+   * the box back to the point; nothing when no spot in the plot is free.
+   */
+  const callout = (text: string, px: number, py: number, own: number): VNode[] => {
+    const size = fontSize * 0.92
+    const w = estimateTextWidth(text, size) + 12
+    const ht = size * 1.8
+    const gap = 22
+    // [left, top] of the box: up and to the right first, the way values rise.
+    const spots: [number, number][] = [
+      [px + gap * 0.6, py - gap - ht],
+      [px - gap * 0.6 - w, py - gap - ht],
+      [px - w / 2, py - gap - ht],
+      [px + gap * 0.6, py + gap],
+      [px - gap * 0.6 - w, py + gap],
+      [px - w / 2, py + gap],
+    ]
+    const box = ([x, y]: [number, number]): Box => [x, y, x + w, y + ht]
+    const within = ([x, y]: [number, number]) => x >= x0 && x + w <= x1 && y >= y0 && y + ht <= y1
+    const spot =
+      spots.find((s) => within(s) && clear(box(s), own)) ??
+      spots.find((s) => within(s) && clearOfLabels(box(s)))
+    if (!spot) return []
+    const [l, t, r, b] = box(spot)
+    placed.push([l, t, r, b])
+    // From the nearest point of the box to the edge of the dot.
+    const ex = Math.min(r, Math.max(l, px))
+    const ey = Math.min(b, Math.max(t, py))
+    const len = Math.hypot(ex - px, ey - py) || 1
+    const sx = px + ((ex - px) / len) * (DOT + 2)
+    const sy = py + ((ey - py) / len) * (DOT + 2)
+    return [
+      h('line', {
+        class: 'tc-annotation-leader',
+        x1: round(sx),
+        y1: round(sy),
+        x2: round(ex),
+        y2: round(ey),
+      }),
+      h('rect', {
+        class: 'tc-annotation-callout',
+        x: round(l),
+        y: round(t),
+        width: round(w),
+        height: round(ht),
+        rx: 4,
+      }),
+      h(
+        'text',
+        {
+          class: 'tc-annotation-label tc-annotation-callout-label',
+          x: round(l + 6),
+          y: round(t + ht / 2 + size * 0.35),
+        },
+        text,
+      ),
+    ]
+  }
+
   annotations.forEach((a, index) => {
     const key = a.id ?? index
     // Groups are named by axis; the line, band and label inside by what they are.
@@ -238,7 +305,9 @@ export function annotationLayers(
     if (dot) {
       const [px, py] = dot
       let text: VNode[] | undefined
-      if (a.label) {
+      if (a.label && a.callout) {
+        text = callout(a.label, px, py, index)
+      } else if (a.label) {
         const w = estimateTextWidth(a.label, fontSize * 0.92)
         const off = DOT + pad
         const mid = py + fontSize * 0.35

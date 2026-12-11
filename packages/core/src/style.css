@@ -574,6 +574,25 @@
   stroke-linejoin: round;
 }
 
+/* A point's label in a callout (callout: true): a box with a line leading to
+   the point, in the annotation color. */
+.tc-annotation-callout {
+  fill: var(--tc-surface);
+  stroke: var(--tc-annotation-color);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.tc-annotation-leader {
+  stroke: var(--tc-annotation-color);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.tc-annotation-callout-label {
+  stroke: none;
+}
+
 /* The background of a label that asks for one (labelBackground). */
 .tc-annotation-label-bg {
   fill: var(--tc-surface);
