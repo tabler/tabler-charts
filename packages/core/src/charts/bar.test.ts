@@ -470,3 +470,18 @@ describe('track', () => {
     expect(y(track?.attrs.d)).toBe(y(bar?.attrs.d))
   })
 })
+
+describe('series.dashFrom', () => {
+  test('bars after the label are a forecast', () => {
+    const node = render({
+      data: {
+        labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+        series: [{ name: 'S', values: [1, 2, 3, 4], dashFrom: 'Q2' }],
+      },
+    })
+    expect(
+      findByClass(node, 'tc-bar').map((b) => String(b.attrs.class).includes('tc-bar-forecast')),
+    ).toEqual([false, false, true, true])
+    expect(findByClass(render(), 'tc-bar-forecast')).toHaveLength(0)
+  })
+})

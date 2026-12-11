@@ -2,4 +2,4 @@
 "@tabler/charts": minor
 ---
 
-Added a lighter area past `dashFrom` in `area` charts, under the dashed forecast line (`--tc-forecast-opacity`).
+Added a forecast look past `series.dashFrom`: a hatched area in `area` charts and lighter bars in `bar` charts.

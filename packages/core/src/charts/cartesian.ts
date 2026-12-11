@@ -60,7 +60,9 @@ export interface Series {
   /**
    * Dash the line only from this label on (a forecast, provisional figures):
    * it stays solid up to the label and takes `dash` (`'5 4'` when left out)
-   * after it. Line and area charts.
+   * after it. Line and area charts; past it the area is hatched
+   * (`--tc-forecast-hatch` / `--tc-forecast-wash`), and in bar charts the
+   * bars after the label are lighter (`--tc-forecast-bar-opacity`).
    */
   dashFrom?: Label
   /** Line width in pixels; overrides `--tc-stroke-width` via `--tc-series-width`. */

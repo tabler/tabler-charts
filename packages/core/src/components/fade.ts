@@ -19,6 +19,32 @@ export function fadeMask(id: string): VNode {
   )
 }
 
+/**
+ * The mask of a forecast area (past a series' `dashFrom`): diagonal stripes
+ * over a faint wash, in user space so the stripes line up across series.
+ * Their strength comes from `--tc-forecast-hatch` / `--tc-forecast-wash`.
+ */
+export function hatchMask(id: string): VNode {
+  const all = { x: -1e5, y: -1e5, width: 2e5, height: 2e5 }
+  return h(
+    'mask',
+    { id, maskUnits: 'userSpaceOnUse', ...all },
+    h(
+      'pattern',
+      {
+        id: `${id}-stripes`,
+        patternUnits: 'userSpaceOnUse',
+        width: 6,
+        height: 6,
+        patternTransform: 'rotate(45)',
+      },
+      h('line', { class: 'tc-forecast-hatch', x1: 0, y1: 0, x2: 0, y2: 6 }),
+    ),
+    h('rect', { class: 'tc-forecast-wash', ...all }),
+    h('rect', { ...all, fill: `url(#${id}-stripes)` }),
+  )
+}
+
 /** The ways a bar grows, in pixels: its data end is up, down, right or left of its base. */
 export type BarDirection = 'up' | 'down' | 'right' | 'left'
 

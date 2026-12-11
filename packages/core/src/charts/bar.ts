@@ -250,8 +250,11 @@ export const bar: ChartType<BarOptions> = {
         }),
       )
 
-    const groups = series.map(
-      (s, index) =>
+    const keys = labels.map(labelKey)
+    const groups = series.map((s, index) => {
+      // Past `dashFrom` the bars are a forecast: lighter.
+      const from = s.dashFrom == null ? -1 : keys.indexOf(labelKey(s.dashFrom))
+      return (
         slots.has(index) &&
         h(
           'g',
@@ -277,7 +280,12 @@ export const bar: ChartType<BarOptions> = {
                 : 'up'
             return h('path', {
               key: labelKey(label),
-              class: ['tc-bar', negative && 'tc-bar-negative', horizontal && 'tc-bar-horizontal'],
+              class: [
+                'tc-bar',
+                negative && 'tc-bar-negative',
+                horizontal && 'tc-bar-horizontal',
+                from >= 0 && i > from && 'tc-bar-forecast',
+              ],
               style: staggerStyle(i, labels.length),
               mask: gradient ? `url(#${fadeId}-${direction})` : undefined,
               d: draw(
@@ -289,8 +297,9 @@ export const bar: ChartType<BarOptions> = {
               ),
             })
           }),
-        ),
-    )
+        )
+      )
+    })
 
     // Lines through the band centers, drawn after (over) every bar. The path
     // generators come with the line module, so plain bar charts do not ship them.

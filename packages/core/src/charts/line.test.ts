@@ -387,12 +387,20 @@ describe('forecast area', () => {
     series: [{ name: 'Sales', values: [10, 30, 20, 40], dashFrom: 'Mar' }],
   }
 
-  test('past dashFrom the area is drawn again, lighter, on the dashed side', () => {
+  test('past dashFrom the area is drawn again, hatched, on the dashed side', () => {
     const node = render({ data, area: true })
     const areas = findByClass(node, 'tc-area')
     expect(areas.map((a) => a.attrs['clip-path'])).toEqual(['url(#t-solid-0)', 'url(#t-dashed-0)'])
     expect(areas[0]?.attrs.d).toBe(areas[1]?.attrs.d)
-    expect(findByClass(node, 'tc-area-forecast')).toEqual([areas[1]])
+    const [forecast] = findByClass(node, 'tc-area-forecast')
+    expect(forecast?.attrs.mask).toBe('url(#t-hatch)')
+    expect(forecast?.children).toEqual([areas[1]])
+    const html = chartToString({ ...base, data, area: true }, size)
+    expect(html).toContain('<mask id="t-hatch" maskUnits="userSpaceOnUse"')
+    expect(html).toContain('<pattern id="t-hatch-stripes"')
+    // No forecast, no hatch.
+    expect(chartToString({ ...base, area: true }, size)).not.toContain('t-hatch')
+    expect(chartToString({ ...base, data }, size)).not.toContain('t-hatch')
   })
 
   test('without dashFrom an area stays one path', () => {

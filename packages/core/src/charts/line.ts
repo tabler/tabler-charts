@@ -1,5 +1,5 @@
 import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
-import { fadeMask } from '../components/fade.ts'
+import { fadeMask, hatchMask } from '../components/fade.ts'
 import { feature } from '../features.ts'
 import { type Rect, round } from '../layout.ts'
 import { areaPath, type Curve, linePath, type Point } from '../shapes/path.ts'
@@ -155,6 +155,7 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
   const gradient = filled && fillStyle === 'gradient'
   const fadeId = `${ctx.id}-fade`
   const glowId = options.glow ? `${ctx.id}-glow` : null
+  const hatchId = `${ctx.id}-hatch`
 
   // Hidden series keep their index (and color slot) but draw nothing.
   const visible = (s: Series) => !ctx.hidden.has(seriesKey(s))
@@ -271,17 +272,21 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
               const area = (part?: 'solid' | 'dashed') =>
                 h('path', {
                   key: part ?? 'area',
-                  class: [
-                    'tc-area',
-                    gradient && 'tc-area-gradient',
-                    part === 'dashed' && 'tc-area-forecast',
-                  ],
+                  class: ['tc-area', gradient && 'tc-area-gradient'],
                   d: areaPath(drawn(index), bottom(index), { curve }),
                   mask: gradient ? `url(#${fadeId})` : undefined,
                   'clip-path': part && `url(#${ctx.id}-${part}-${index})`,
                 })
-              // Past `dashFrom` the area is lighter too, under the dashed line.
-              return cutAt(s) < 0 ? area() : [area('solid'), area('dashed')]
+              if (cutAt(s) < 0) return area()
+              // Past `dashFrom`, under the dashed line, the area is hatched.
+              return [
+                area('solid'),
+                h(
+                  'g',
+                  { key: 'forecast', class: 'tc-area-forecast', mask: `url(#${hatchId})` },
+                  area('dashed'),
+                ),
+              ]
             }),
           ),
       ),
@@ -406,6 +411,7 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
       gradient && fadeMask(fadeId),
       cuts,
       glowId && glowFilter(glowId, layout.area),
+      filled && series.some((s) => visible(s) && cutAt(s) >= 0) && hatchMask(hatchId),
     ),
     layout.background,
     // Layers are keyed: an annotation band or a grid that comes and goes must not

@@ -287,9 +287,22 @@
   stroke: none;
 }
 
-/* The area past a series' dashFrom: lighter, a forecast under its dashed line. */
-.tc-area-forecast {
-  opacity: var(--tc-forecast-opacity, 0.45);
+/* Bars past a series' dashFrom: a forecast, lighter. */
+.tc-bar-forecast {
+  fill-opacity: var(--tc-forecast-bar-opacity, 0.45);
+}
+
+/* The area past a series' dashFrom, a forecast under its dashed line: hatched
+   (the stripes and the wash between them are the mask, white is full color). */
+.tc-forecast-hatch {
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-opacity: var(--tc-forecast-hatch, 0.9);
+}
+
+.tc-forecast-wash {
+  fill: #fff;
+  fill-opacity: var(--tc-forecast-wash, 0.25);
 }
 
 /* Pie and donut slices. Full pies draw their gap as a surface-colored

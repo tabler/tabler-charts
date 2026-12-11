@@ -1,28 +1,46 @@
 import { area } from '@tabler/charts'
 import { C, definePage } from '../page.ts'
 
-// A forecast: past September the line is dashed and the area under it lighter.
+// Daily volume with a forecast: past November 7 the lines are dashed, the
+// areas hatched, and a labelled line marks where the forecast starts.
+const days = Array.from({ length: 41 }, (_, i) => new Date(Date.UTC(2025, 9, 7 + i)))
+const label = (d: Date) =>
+  d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+const wave = (i: number, base: number, slope: number, swing: number) =>
+  Math.round(base + slope * i + swing * Math.sin(i * 1.3) + (swing / 2) * Math.cos(i * 0.7))
+const cut = 31
+
 export default definePage({
-  title: 'Recurring revenue, with forecast',
-  subtitle: 'Monthly recurring revenue, thousands of dollars; October–December forecast',
+  title: 'Monthly volume',
+  subtitle: 'Daily volume by channel, euros; forecast from November 7',
   source: 'Illustrative data',
   config: {
     type: area,
     data: {
-      labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      labels: days.map(label),
       series: [
         {
-          name: 'Revenue',
-          values: [42, 45, 44, 49, 53, 52, 58, 61, 64, 68, 72, 77],
-          color: C.blue,
-          dashFrom: 'Sep',
+          name: 'Online',
+          values: days.map((_, i) => wave(i, 18000, 220, 500)),
+          color: C.violet,
+          dashFrom: label(days[cut] as Date),
+        },
+        {
+          name: 'In store',
+          values: days.map((_, i) => wave(i, 11000, 100, 450)),
+          color: C.rose,
+          dashFrom: label(days[cut] as Date),
         },
       ],
     },
     curve: 'monotone',
-    points: 'last',
-    legend: false,
-    y: { format: (v: number) => `$${v}k` },
+    annotations: [
+      { x: label(days[cut] as Date), label: 'Forecast', dash: '4 3', labelBackground: true },
+    ],
+    y: {
+      zero: true,
+      format: { style: 'currency', currency: 'EUR', notation: 'compact' },
+    },
     aspectRatio: 2,
   },
 })
