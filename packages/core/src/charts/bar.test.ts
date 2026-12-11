@@ -408,3 +408,33 @@ describe('staggered entrance', () => {
     ])
   })
 })
+
+describe('fill: gradient', () => {
+  const masks = (config: Partial<ChartConfig<BarOptions>>) =>
+    findByClass(render(config), 'tc-bar').map((b) => b.attrs.mask)
+
+  test('masks each bar the way it grows, from its data end', () => {
+    const data = { labels: ['A', 'B'], series: [{ name: 'S', values: [3, -2] }] }
+    expect(masks({ data, fill: 'gradient' })).toEqual([
+      'url(#b-bar-fade-up)',
+      'url(#b-bar-fade-down)',
+    ])
+    expect(masks({ data, fill: 'gradient', orientation: 'horizontal' })).toEqual([
+      'url(#b-bar-fade-right)',
+      'url(#b-bar-fade-left)',
+    ])
+    // A right-to-left chart grows its horizontal bars the other way.
+    expect(masks({ data, fill: 'gradient', orientation: 'horizontal', rtl: true })).toEqual([
+      'url(#b-bar-fade-left)',
+      'url(#b-bar-fade-right)',
+    ])
+  })
+
+  test('defines the four masks only with the gradient', () => {
+    const html = (fill?: 'gradient' | 'solid') => chartToString({ ...base, fill }, size)
+    expect(html('gradient').match(/<mask id="b-bar-fade-(up|down|right|left)"/g)).toHaveLength(4)
+    expect(html('gradient')).toContain('class="tc-bar-fade-end"')
+    expect(html()).not.toContain('<mask')
+    expect(masks({})).toEqual(masks({}).map(() => undefined))
+  })
+})

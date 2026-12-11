@@ -1,4 +1,5 @@
 import type { ChartType } from '../chart.ts'
+import { type BarDirection, barFadeMasks } from '../components/fade.ts'
 import { feature } from '../features.ts'
 import { barPath, hbarPath } from '../shapes/bar.ts'
 import type { Curve, Point } from '../shapes/path.ts'
@@ -46,6 +47,12 @@ export interface BarOptions extends CartesianOptions {
   orientation?: 'vertical' | 'horizontal'
   /** Interpolation of series drawn as lines (`series.type`). Defaults to `'monotone'`. */
   curve?: Curve
+  /**
+   * Bar fill: one flat color, or a gradient that keeps the series color at
+   * the data end and fades toward the base (strength set by
+   * `--tc-bar-gradient-start` / `--tc-bar-gradient-end`). Defaults to `'solid'`.
+   */
+  fill?: 'solid' | 'gradient'
 }
 
 /**
@@ -73,7 +80,10 @@ export const bar: ChartType<BarOptions> = {
       stacked = false,
       orientation = 'vertical',
       curve = 'monotone',
+      fill = 'solid',
     } = options
+    const gradient = fill === 'gradient'
+    const fadeId = `${ctx.id}-bar-fade`
     const horizontal = orientation === 'horizontal'
     const { series } = options.data
     const count = resolveLabels(options.data).length
@@ -233,10 +243,19 @@ export const bar: ChartType<BarOptions> = {
             const inner = seg.y0 === 0 ? 0 : away * gap
             const rounded = !inStack(index) || (negative ? outer[i]?.down : outer[i]?.up) === index
             const draw = horizontal ? hbarPath : barPath
+            // The data end keeps the color: the mask fades the bar the way it grows.
+            const direction: BarDirection = horizontal
+              ? away > 0
+                ? 'right'
+                : 'left'
+              : away > 0
+                ? 'down'
+                : 'up'
             return h('path', {
               key: labelKey(label),
               class: ['tc-bar', negative && 'tc-bar-negative', horizontal && 'tc-bar-horizontal'],
               style: staggerStyle(i, labels.length),
+              mask: gradient ? `url(#${fadeId}-${direction})` : undefined,
               d: draw(
                 barLeft(index, i),
                 barWidth,
@@ -275,7 +294,7 @@ export const bar: ChartType<BarOptions> = {
     })
 
     const content = [
-      h('defs', { key: 'defs' }, layout.clip.def),
+      h('defs', { key: 'defs' }, layout.clip.def, gradient && barFadeMasks(fadeId)),
       layout.background,
       // Layers are keyed: an annotation band or a grid that comes and goes must not
       // shift the series list onto another node (that would recreate every series).

@@ -67,6 +67,8 @@
   --tc-area-opacity: 0.1;
   --tc-area-gradient-start: 0.24;
   --tc-area-gradient-end: 0;
+  --tc-bar-gradient-start: 1;
+  --tc-bar-gradient-end: 0.45;
   --tc-pie-value-size: 1.75em;
   --tc-bubble-opacity: 0.7;
   --tc-point-ring: 2px;
@@ -461,6 +463,17 @@
   stop-opacity: var(--tc-area-gradient-end);
 }
 
+/* Gradient bars (fill: 'gradient'): full color at the data end, fading toward the base. */
+.tc-bar-fade-start {
+  stop-color: #fff;
+  stop-opacity: var(--tc-bar-gradient-start);
+}
+
+.tc-bar-fade-end {
+  stop-color: #fff;
+  stop-opacity: var(--tc-bar-gradient-end);
+}
+
 /* Sparklines: thinner strokes, min/max markers in text colors. */
 .tc-chart-sparkline {
   --tc-stroke-width: 1.5px;
@@ -566,6 +579,21 @@
 .tc-end-label-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* The change of a series beside its last value (endLabels.change): up, down or flat. */
+.tc-end-label-change {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  fill: var(--tc-text-muted);
+}
+
+.tc-end-label-up {
+  fill: var(--tc-up-color, var(--tc-color-6));
+}
+
+.tc-end-label-down {
+  fill: var(--tc-negative-color, var(--tc-color-8));
 }
 
 .tc-end-label-line {
@@ -1409,6 +1437,7 @@
     stroke: Canvas;
   }
   .tc-end-label-text,
+  .tc-end-label-change,
   .tc-slice-label-text {
     fill: CanvasText;
   }

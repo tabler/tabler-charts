@@ -16,6 +16,13 @@ export interface EndLabelOptions {
   format?: NumberFormat
   /** Write the last value after the name. Defaults to `true`. */
   value?: boolean
+  /**
+   * Write how much the series changed, as a percentage with an arrow
+   * (`▲ 12%`, in `--tc-up-color`, or `▼ 3%`, in `--tc-negative-color`):
+   * `true` from its first value to its last, `'previous'` from the value
+   * before the last. Left out when that value is zero. Defaults to `false`.
+   */
+  change?: boolean | 'previous'
 }
 
 /** The text of one label: the series (by index), its name and its last value. */
@@ -24,9 +31,14 @@ export interface EndLabelText {
   key: string
   name: string
   value: string
+  /** The change (`change` option): its text and whether it is up, down or flat. */
+  change?: { text: string; direction: 'up' | 'down' | 'flat' }
   /** The series' own color, if it has one. */
   color?: string
 }
+
+/** Format of the change: a share with at most one decimal. */
+const CHANGE = { style: 'percent', maximumFractionDigits: 1 } as const
 
 /** Space between a point and its label (the joining line runs through it), and between name and value. */
 const LEAD = 14
@@ -39,27 +51,39 @@ function endLabelTexts(
 ): EndLabelText[] {
   const own: EndLabelOptions = typeof options.endLabels === 'object' ? options.endLabels : {}
   const axisOf = seriesAxes(options)
+  const percent = own.change ? formatNumber(CHANGE, ctx.locale) : null
   return options.data.series.flatMap((series, index) => {
     const { axis } = axisOf(series)
-    const last = series.values.filter((v) => plottable(v, axis)).pop()
+    const values = series.values.filter((v): v is number => plottable(v, axis))
+    const last = values[values.length - 1]
     if (last == null || ctx.hidden.has(seriesKey(series))) return []
     const format = own.format
       ? formatNumber(own.format, ctx.locale)
       : formatDetail(axis.format, ctx.locale)
-    return {
+    const text: EndLabelText = {
       index,
       key: seriesKey(series),
       name: series.name,
       value: own.value === false ? '' : format(last),
       color: series.color,
     }
+    const base = own.change === 'previous' ? values[values.length - 2] : values[0]
+    if (percent && values.length > 1 && base) {
+      const share = percent(Math.abs((last - base) / base))
+      // A change that rounds to nothing is flat, whatever its sign.
+      const direction = share === percent(0) ? 'flat' : last > base ? 'up' : 'down'
+      const arrow = direction === 'up' ? '▲ ' : direction === 'down' ? '▼ ' : ''
+      text.change = { text: arrow + share, direction }
+    }
+    return text
   })
 }
 
 const width = (label: EndLabelText, fontSize: number): number => {
   // The value is set in a heavier weight: a little wider than estimated.
-  const value = label.value ? GAP + estimateTextWidth(label.value, fontSize) * 1.06 : 0
-  return estimateTextWidth(label.name, fontSize) + value
+  const bold = (text: string | undefined) =>
+    text ? GAP + estimateTextWidth(text, fontSize) * 1.06 : 0
+  return estimateTextWidth(label.name, fontSize) + bold(label.value) + bold(label.change?.text)
 }
 
 /** Width the labels need beside the plot, in pixels (0 without labels). */
@@ -103,6 +127,11 @@ function endLabelLayer(
     placed.map((label) => {
       const [px, py] = label.point
       const moved = Math.abs(label.y - py) > 1
+      // The change is written outermost: after the value, or before it on the left.
+      const change = label.change && [
+        ['tc-end-label-change', `tc-end-label-${label.change.direction}`],
+        label.change.text,
+      ]
       return h(
         'g',
         {
@@ -127,12 +156,19 @@ function endLabelLayer(
           },
           left
             ? [
-                label.value && h('tspan', { class: 'tc-end-label-value' }, label.value),
-                h('tspan', { dx: label.value ? GAP : undefined }, label.name),
+                change && h('tspan', { class: change[0] }, change[1]),
+                label.value &&
+                  h(
+                    'tspan',
+                    { class: 'tc-end-label-value', dx: change ? GAP : undefined },
+                    label.value,
+                  ),
+                h('tspan', { dx: label.value || change ? GAP : undefined }, label.name),
               ]
             : [
                 label.name,
                 label.value && h('tspan', { class: 'tc-end-label-value', dx: GAP }, label.value),
+                change && h('tspan', { class: change[0], dx: GAP }, change[1]),
               ],
         ),
       )
