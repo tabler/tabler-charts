@@ -335,3 +335,34 @@ describe('dots and the line drawing in', () => {
     expect(at(true)).toEqual(['--tc-at:0', '--tc-at:0.33', '--tc-at:0.67', '--tc-at:1'])
   })
 })
+
+describe("points: 'pulse'", () => {
+  test('draws the last dot and a ring under the lines, outside the plot clip', () => {
+    const node = buildChart({ ...base, points: 'pulse' }, size, 't')
+    const pulses = findByClass(node, 'tc-pulse')
+    expect(pulses).toHaveLength(2)
+    // Costs ends with a gap (null) before its last value: the ring sits on that value.
+    const dots = findByClass(node, 'tc-point')
+    expect(dots.map((d) => [d.attrs.cx, d.attrs.cy])).toEqual(
+      pulses.map((p) => [p.attrs.cx, p.attrs.cy]),
+    )
+    const html = chartToString({ ...base, points: 'pulse' }, size)
+    expect(html.indexOf('tc-pulses')).toBeLessThan(html.indexOf('tc-series-list'))
+    expect(chartToString({ ...base, points: 'last' }, size)).not.toContain('tc-pulse')
+  })
+
+  test('takes the threshold color when the line ends below it', () => {
+    const html = chartToString(
+      {
+        ...base,
+        points: 'pulse',
+        data: {
+          labels: base.data.labels,
+          series: [{ name: 'S', values: [5, 3, 2, -1], threshold: { value: 0, color: '#d63939' } }],
+        },
+      },
+      size,
+    )
+    expect(html).toMatch(/style="--tc-series-color:#d63939"[^>]*><circle class="tc-pulse"/)
+  })
+})

@@ -29,8 +29,12 @@ import { type StackMode, stackBounds, stackSeries } from './stack.ts'
 export interface LineOptions extends CartesianOptions {
   /** Interpolation between points. Defaults to `'monotone'`. */
   curve?: Curve
-  /** Draw dots on every point, only on the last one, or none. Defaults to `'none'`. */
-  points?: 'none' | 'last' | 'all'
+  /**
+   * Draw dots on every point, only on the last one, or none. `'pulse'` draws
+   * the last one with a ring that keeps pulsing out of it, for live data
+   * (not with reduced motion or `animate: false`). Defaults to `'none'`.
+   */
+  points?: 'none' | 'last' | 'all' | 'pulse'
   /** Dot radius in pixels. Defaults to `4`. */
   pointRadius?: number
   /** Bridge `null` values instead of leaving gaps. Defaults to `false`. */
@@ -268,7 +272,7 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     if (!visible(s)) return null
     const pts = drawn(index)
     const valid = pts.filter((p): p is readonly [number, number] => p != null)
-    const dots = points === 'all' ? valid : points === 'last' ? valid.slice(-1) : []
+    const dots = points === 'all' ? valid : points === 'none' ? [] : valid.slice(-1)
     const d = linePath(pts, { curve })
     // The same path twice, each clipped to its side of the label: the curve stays whole.
     const from = s.dashFrom == null ? -1 : keys.indexOf(labelKey(s.dashFrom))
@@ -326,11 +330,46 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     )
   })
 
+  // Rings pulsing out of the last points, outside the plot clip so they are
+  // whole at its edge; in the threshold color when the line ends below it.
+  const pulses =
+    points === 'pulse' &&
+    h(
+      'g',
+      { key: 'pulses', class: 'tc-pulses', 'aria-hidden': 'true' },
+      series.map((s, index) => {
+        const pts = all[index] ?? []
+        let i = pts.length - 1
+        while (i >= 0 && !pts[i]) i--
+        const point = pts[i]
+        if (!point) return null
+        const stack = stackOf(index)
+        const value = stack ? (stack[i]?.y1 ?? 0) : (s.values[i] as number)
+        const threshold = thresholdOf(s)
+        const below = threshold && value < threshold.value
+        return h(
+          'g',
+          {
+            ...seriesAttrs(s, index),
+            style: { '--tc-series-color': below ? (threshold.color ?? BELOW) : s.color },
+          },
+          h('circle', {
+            class: 'tc-pulse',
+            cx: round(point[0]),
+            cy: round(point[1]),
+            r: pointRadius,
+          }),
+        )
+      }),
+    )
+
   const content = [
     h('defs', { key: 'defs' }, layout.clip.def, gradient && fadeMask(fadeId), cuts),
     layout.background,
     // Layers are keyed: an annotation band or a grid that comes and goes must not
     // shift the series list onto another node (that would recreate every series).
+    // Under the lines and their dots, but outside the plot clip.
+    pulses,
     h('g', { key: 'series', class: 'tc-series-list', 'clip-path': layout.clip.url }, areas, lines),
     layout.foreground,
     // Where each line ends: its last point (the running total in a stack).

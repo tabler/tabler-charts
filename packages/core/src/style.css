@@ -1050,6 +1050,29 @@
   opacity: var(--tc-fade-opacity);
 }
 
+/* A ring pulsing out of the last point (points: 'pulse'), for live data: a
+   beat every five --tc-duration. Unseen between beats, so with motion off
+   (no duration) there is no ring at all. */
+@keyframes tc-pulse {
+  from {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+.tc-pulse {
+  fill: var(--tc-series-color);
+  opacity: 0;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tc-pulse calc(var(--tc-duration) * 5) cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
 /* Hover marks follow the pointer immediately. */
 .tc-hover .tc-point {
   transition: none;

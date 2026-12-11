@@ -50,6 +50,11 @@ export interface VNode {
    * this one (see `sweep`).
    */
   arc?: readonly number[]
+  /**
+   * The number a text shows and its format, kept out of the markup: the DOM
+   * patcher counts the text up to it from 0, or from the number before (see `sweep`).
+   */
+  count?: readonly [number, (value: number) => string]
 }
 
 /**

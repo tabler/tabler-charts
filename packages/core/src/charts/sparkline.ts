@@ -25,8 +25,11 @@ export interface SparklineOptions {
   variant?: 'line' | 'area' | 'bar' | 'tristate'
   /** Interpolation for lines and areas. Defaults to `'monotone'`. */
   curve?: Curve
-  /** Dot on the last value. Defaults to `'last'`. */
-  point?: 'last' | 'none'
+  /**
+   * Dot on the last value; `'pulse'` adds a ring that keeps pulsing out of
+   * it, for live data (not with reduced motion). Defaults to `'last'`.
+   */
+  point?: 'last' | 'pulse' | 'none'
   /** Mark the minimum and maximum values. */
   markers?: 'minmax' | 'none'
   /** Dot radius in pixels. Defaults to `3`. */
@@ -195,6 +198,14 @@ function renderSparkline(options: SparklineOptions, ctx: RenderContext) {
           pointRadius,
         )
   }
+  const pulseAt = (i: number) =>
+    h('circle', {
+      class: 'tc-pulse',
+      cx: round(xAt(i)),
+      cy: round(y(values[i] as number)),
+      r: pointRadius,
+      'aria-hidden': 'true',
+    })
   const extremes = []
   if (markers === 'minmax') {
     let min = -1
@@ -208,7 +219,7 @@ function renderSparkline(options: SparklineOptions, ctx: RenderContext) {
     if (max !== -1 && max !== min) extremes.push(dotAt(max, 'tc-point-max'))
   }
   let last = -1
-  if (point === 'last') {
+  if (point !== 'none') {
     for (let i = count - 1; i >= 0; i--) {
       if (values[i] !== null) {
         last = i
@@ -224,6 +235,7 @@ function renderSparkline(options: SparklineOptions, ctx: RenderContext) {
       { class: 'tc-series tc-series-1 tc-sparkline' },
       marks,
       extremes,
+      last !== -1 && !bars && point === 'pulse' && pulseAt(last),
       last !== -1 && !bars && dotAt(last, 'tc-point-last'),
     ),
   ]
