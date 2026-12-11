@@ -384,3 +384,27 @@ describe('x.rotate', () => {
     expect(JSON.stringify(node)).not.toContain('rotate(-90)')
   })
 })
+
+describe('staggered entrance', () => {
+  const at = (config: Partial<ChartConfig<BarOptions>> = {}) =>
+    findByClass(render(config), 'tc-bar').map((b) => String(b.attrs.style))
+
+  test('every bar carries its place among the categories, 0…1', () => {
+    // Series 2025 has no Q3 bar; series 2026 has all four.
+    expect(at()).toEqual([
+      '--tc-at:0',
+      '--tc-at:0.33',
+      '--tc-at:1',
+      '--tc-at:0',
+      '--tc-at:0.33',
+      '--tc-at:0.67',
+      '--tc-at:1',
+    ])
+  })
+
+  test('a single category comes in at once', () => {
+    expect(at({ data: { labels: ['Q1'], series: [{ name: 'S', values: [3] }] } })).toEqual([
+      '--tc-at:0',
+    ])
+  })
+})

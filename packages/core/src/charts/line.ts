@@ -3,7 +3,7 @@ import { fadeMask } from '../components/fade.ts'
 import { feature } from '../features.ts'
 import { round } from '../layout.ts'
 import { areaPath, type Curve, linePath, type Point } from '../shapes/path.ts'
-import { h, type VNode } from '../vnode.ts'
+import { type ChildInput, h, type VNode } from '../vnode.ts'
 import {
   type CartesianOptions,
   cartesianLayout,
@@ -131,7 +131,11 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
   const stackOf = (index: number) => (!axisOf(series[index]).second && stacks?.[index]) || null
   const interaction = categoryInteraction(layout, options, ctx, (seriesIndex, i, v) => {
     const stack = stackOf(seriesIndex)
-    return { x: x.at(i), y: scaleOf(seriesIndex)(stack ? (stack[i]?.y1 ?? 0) : v) }
+    const value = stack ? (stack[i]?.y1 ?? 0) : v
+    const at = { x: x.at(i), y: scaleOf(seriesIndex)(value) }
+    // A value below its threshold wears the threshold color (hover dot, tooltip swatch).
+    const threshold = thresholdOf(series[seriesIndex] as Series)
+    return threshold && value < threshold.value ? { ...at, color: threshold.color ?? BELOW } : at
   })
   const gradient = filled && fillStyle === 'gradient'
   const fadeId = `${ctx.id}-fade`
@@ -173,6 +177,60 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     return keep ? keep.map((i) => bottoms[i] ?? null) : bottoms
   }
 
+  /** Clip paths that cut the lines with `dashFrom` in two, or at their `threshold`. */
+  const cuts: VNode[] = []
+
+  /**
+   * A series with a `threshold` drawn twice, each copy clipped to its side
+   * of the value: the copy below takes the threshold color, so its line,
+   * area and dots change color where the series crosses it.
+   */
+  const clipped = new Set<number>()
+  const bySide = (index: number, draw: () => ChildInput): ChildInput => {
+    const s = series[index] as Series
+    const threshold = thresholdOf(s)
+    if (!threshold) return draw()
+    const y = scaleOf(index)
+    const at = round(y(threshold.value))
+    // (a value a log axis cannot place splits nothing)
+    if (!Number.isFinite(at)) return draw()
+    // Lower values lie below the value on screen, or above it on a reversed axis.
+    const downward = y(y.domain[0]) >= y(y.domain[1])
+    // The area and the line of a series share its clip paths.
+    const fresh = !clipped.has(index)
+    clipped.add(index)
+    const clip = (side: 'above' | 'below') => {
+      const id = `${ctx.id}-${side}-${index}`
+      if (fresh) {
+        // Everything on one side of the value, far beyond the plot.
+        cuts.push(
+          h(
+            'clipPath',
+            { key: `${side}-${seriesKey(s)}`, id },
+            (side === 'above') === downward
+              ? h('rect', { x: -1e5, y: -1e5, width: 2e5, height: at + 1e5 })
+              : h('rect', { x: -1e5, y: at, width: 2e5, height: 2e5 }),
+          ),
+        )
+      }
+      return `url(#${id})`
+    }
+    return [
+      h('g', { key: 'above', 'clip-path': clip('above') }, draw()),
+      h(
+        'g',
+        {
+          key: 'below',
+          class: 'tc-threshold-below',
+          'clip-path': clip('below'),
+          // A map, so values from data cannot inject CSS (see normalizeStyle).
+          style: { '--tc-series-color': threshold.color },
+        },
+        draw(),
+      ),
+    ]
+  }
+
   // All areas go below all lines, so a filled series never covers another line.
   const areas =
     filled &&
@@ -185,19 +243,27 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
           h(
             'g',
             seriesAttrs(s, index),
-            h('path', {
-              class: ['tc-area', gradient && 'tc-area-gradient'],
-              d: areaPath(drawn(index), bottom(index), { curve }),
-              mask: gradient ? `url(#${fadeId})` : undefined,
-            }),
+            bySide(index, () =>
+              h('path', {
+                class: ['tc-area', gradient && 'tc-area-gradient'],
+                d: areaPath(drawn(index), bottom(index), { curve }),
+                mask: gradient ? `url(#${fadeId})` : undefined,
+              }),
+            ),
           ),
       ),
     )
 
+  /** How far the line has to draw in before a dot at `cx` shows (`--tc-at`, from the start side). */
+  const { area } = layout
+  const revealAt = (cx: number) => {
+    const share = area.width > 0 ? (cx - area.x) / area.width : 0
+    const at = Math.round(Math.min(1, Math.max(0, ctx.rtl ? 1 - share : share)) * 100) / 100
+    return { '--tc-at': at }
+  }
+
   const shape = markerShape(options)
   const keys = labels.map(labelKey)
-  /** Clip paths that cut the lines with `dashFrom` in two. */
-  const cuts: VNode[] = []
   const lines = options.data.series.map((s, index) => {
     if (!visible(s)) return null
     const pts = drawn(index)
@@ -223,29 +289,40 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     return h(
       'g',
       seriesAttrs(cut ? { ...s, dash: undefined } : s, index),
-      h('path', {
-        key: 'line',
-        class: 'tc-line',
-        d,
-        'clip-path': cut ? `url(#${ctx.id}-solid-${index})` : undefined,
-      }),
-      cut &&
+      bySide(index, () => [
         h('path', {
-          key: 'dashed',
-          class: 'tc-line tc-line-dashed',
+          key: 'line',
+          class: 'tc-line',
           d,
-          'clip-path': `url(#${ctx.id}-dashed-${index})`,
-          // A map, so values from data cannot inject CSS (see normalizeStyle).
-          style: { '--tc-series-dash': Number.isFinite(dash) ? `${dash}px` : dash },
+          'clip-path': cut ? `url(#${ctx.id}-solid-${index})` : undefined,
         }),
-      dots.length > 0 &&
-        h(
-          'g',
-          { class: 'tc-points' },
-          dots.map(([cx, cy]) =>
-            pointMark(shape, index, cx, 'tc-point', round(cx), round(cy), pointRadius),
+        cut &&
+          h('path', {
+            key: 'dashed',
+            class: 'tc-line tc-line-dashed',
+            d,
+            'clip-path': `url(#${ctx.id}-dashed-${index})`,
+            // A map, so values from data cannot inject CSS (see normalizeStyle).
+            style: { '--tc-series-dash': Number.isFinite(dash) ? `${dash}px` : dash },
+          }),
+        dots.length > 0 &&
+          h(
+            'g',
+            { class: 'tc-points' },
+            dots.map(([cx, cy]) =>
+              pointMark(
+                shape,
+                index,
+                cx,
+                'tc-point',
+                round(cx),
+                round(cy),
+                pointRadius,
+                revealAt(cx),
+              ),
+            ),
           ),
-        ),
+      ]),
     )
   })
 
@@ -260,6 +337,18 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     ends?.layer(all, layout.area),
   ]
   return { content, interaction }
+}
+
+/** Color of values below a threshold without a color of its own (as `.tc-threshold-below`). */
+const BELOW = 'var(--tc-negative-color, var(--tc-color-8))'
+
+/** The `threshold` of a series, when its value is a finite number. */
+function thresholdOf(s: Series): { value: number; color?: string } | null {
+  const { threshold } = s
+  const value = typeof threshold === 'object' && threshold ? threshold.value : threshold
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  const color = typeof threshold === 'object' ? threshold.color : undefined
+  return color === undefined ? { value } : { value, color }
 }
 
 /**

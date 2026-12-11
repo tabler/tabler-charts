@@ -70,9 +70,14 @@
   --tc-pie-value-size: 1.75em;
   --tc-bubble-opacity: 0.7;
   --tc-point-ring: 2px;
+  /* Series other than the one in focus (a legend entry pointed at) fade to this. */
+  --tc-fade-opacity: 0.2;
 
   --tc-duration: 400ms;
   --tc-duration-fast: 120ms;
+  /* How long the last bar waits to come in, in --tc-duration: bars grow one
+     after another in reading order. 0 grows them all at once. */
+  --tc-stagger: 0.75;
   --tc-easing: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -258,6 +263,11 @@
 }
 
 /* -- Marks ------------------------------------------------------------------ */
+
+/* The part of a series below its threshold, in the threshold color (series.threshold). */
+.tc-threshold-below {
+  --tc-series-color: var(--tc-negative-color, var(--tc-color-8));
+}
 
 .tc-line {
   fill: none;
@@ -722,12 +732,23 @@
   animation: tc-fade-in var(--tc-duration) var(--tc-easing);
 }
 
-/* Bars grow from the baseline: up, or down for negative values. */
+/* Bars grow from the baseline: up, or down for negative values, one category
+   after another (--tc-at, 0…1 along them, set per bar; --tc-stagger). They
+   stay flat while they wait. */
 .tc-bar {
   fill: var(--tc-series-color);
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: tc-grow var(--tc-duration) var(--tc-easing);
+  animation: tc-grow var(--tc-duration) var(--tc-easing)
+    calc(var(--tc-at, 0) * var(--tc-stagger, 0) * var(--tc-duration)) backwards;
+}
+
+/* Dots show as the line drawing in reaches them (--tc-at: their place along
+   the plot), not before it. */
+.tc-chart-line .tc-series-list .tc-point,
+.tc-chart-area .tc-series-list .tc-point {
+  animation-delay: calc(var(--tc-at, 0) * 2 * var(--tc-duration));
+  animation-fill-mode: backwards;
 }
 
 .tc-bar-negative {
@@ -988,6 +1009,17 @@
 .tc-parliament-seats,
 .tc-radar-series {
   animation: tc-pie-in calc(var(--tc-duration) * 1.5) var(--tc-easing);
+}
+
+/* Series focus: pointing at a legend entry (or reaching it with the keyboard)
+   fades every other series. No specificity, so marks with transitions of their
+   own keep them (and only skip the fade). */
+:where(.tc-chart .tc-series) {
+  transition: opacity var(--tc-duration-fast) var(--tc-easing);
+}
+
+.tc-chart[data-focus] .tc-series:not(.tc-series-focus) {
+  opacity: var(--tc-fade-opacity);
 }
 
 /* Hover marks follow the pointer immediately. */

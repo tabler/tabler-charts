@@ -229,6 +229,44 @@ describe('Chart legend', () => {
     expect(chart.hitTest(200, 100)?.items.map((i) => i.name)).toEqual(['Sales', 'Costs'])
   })
 
+  test('pointing at an entry fades the other series, and leaving restores them', () => {
+    chart = new Chart(el, {
+      ...base,
+      data: { ...data, series: data.series.slice(0, 2) },
+    } as ChartConfig<object>)
+    const svg = () => el.querySelector('svg') as SVGSVGElement
+    const focused = () =>
+      Array.from(svg().querySelectorAll('.tc-series-list > .tc-series-focus'), (g) =>
+        g.getAttribute('data-series'),
+      )
+    const over = (target: Element | undefined, pointerType = 'mouse') =>
+      target?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType }))
+
+    over(buttons()[1])
+    expect(svg().hasAttribute('data-focus')).toBe(true)
+    expect(focused()).toEqual(['Costs'])
+    // New marks of a re-render are faded too.
+    chart.update({ data: { ...data, series: data.series.slice(0, 2) } } as never)
+    flush()
+    expect(focused()).toEqual(['Costs'])
+
+    el.querySelector('.tc-legend')?.dispatchEvent(new PointerEvent('pointerleave'))
+    expect(svg().hasAttribute('data-focus')).toBe(false)
+    expect(focused()).toEqual([])
+
+    // Touch has no hover: a tap only toggles.
+    over(buttons()[0], 'touch')
+    expect(svg().hasAttribute('data-focus')).toBe(false)
+  })
+
+  test('a hidden entry fades nothing', () => {
+    chart = new Chart(el, base)
+    buttons()[2]?.dispatchEvent(
+      new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+    )
+    expect(el.querySelector('svg')?.hasAttribute('data-focus')).toBe(false)
+  })
+
   test('can be disabled and is removed on destroy', () => {
     chart = new Chart(el, { ...base, legend: false })
     expect(el.querySelector('.tc-legend')).toBeNull()

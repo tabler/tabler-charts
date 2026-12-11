@@ -17,6 +17,7 @@ import {
   seriesLegend,
   seriesScale,
   seriesTable,
+  staggerStyle,
   windowed,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
@@ -235,6 +236,7 @@ export const bar: ChartType<BarOptions> = {
             return h('path', {
               key: labelKey(label),
               class: ['tc-bar', negative && 'tc-bar-negative', horizontal && 'tc-bar-horizontal'],
+              style: staggerStyle(i, labels.length),
               d: draw(
                 barLeft(index, i),
                 barWidth,
