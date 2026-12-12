@@ -273,4 +273,28 @@ describe('value labels per series', () => {
     })
     expect(valueLabels(svg)).toHaveLength(0)
   })
+
+  test('badges put each value in a pill of its series color, over the last point', () => {
+    const svg = render({
+      type: line,
+      data: { labels, series: [{ name: 'Visibility', values: [15, 16, 17, 18.4] }] },
+      valueLabels: { badge: true },
+    })
+    expect(valueLabels(svg)).toHaveLength(0)
+    const badges = [
+      ...svg.matchAll(
+        /<g class="tc-value-badge tc-series tc-series-1" style="transform:translate\(([-\d.]+)px,([-\d.]+)px\)"><rect class="tc-value-badge-box" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="([\d.]+)"\/><text class="tc-value-badge-text"[^>]*>([^<]*)</g,
+      ),
+    ]
+    expect(badges).toHaveLength(1)
+    const [, , , x, y, width, height, rx, text] = (badges[0] as string[]).map((v, i) =>
+      i === 8 ? v : Number(v),
+    ) as number[]
+    expect(text).toBe('18.4')
+    // Centered on its spot, a pill: wider than tall, with round ends.
+    expect(x).toBeCloseTo(-(width as number) / 2, 0)
+    expect(y).toBeCloseTo(-(height as number) / 2, 0)
+    expect(width).toBeGreaterThan(height as number)
+    expect(rx).toBeCloseTo((height as number) / 2, 0)
+  })
 })
