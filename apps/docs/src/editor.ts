@@ -2,7 +2,8 @@
  * Editor: one chart, a panel of options to click through, and the code of
  * the result. The data is fixed. Every control writes one option; the chart
  * and the code are both made from the same object, which holds only the
- * options that differ from the defaults.
+ * options that differ from the defaults. The state is kept in the address,
+ * so a configuration can be linked to.
  */
 import '@tabler/charts/style.css'
 import '@tabler/charts/export'
@@ -537,6 +538,69 @@ function buildOptions(): Record<string, unknown> {
   return options
 }
 
+// -- The address ------------------------------------------------------------------
+
+const offOn = (control: Control & { kind: 'toggle' }): [unknown, unknown] =>
+  control.values ?? [false, true]
+
+/** A value as text for the address: 0 or 1, the label of a choice, or the number. */
+function encode(control: Control, value: unknown): string {
+  if (control.kind === 'toggle') return value === offOn(control)[1] ? '1' : '0'
+  if (control.kind === 'choice') {
+    return control.choices.find((choice) => choice.value === value)?.label.toLowerCase() ?? ''
+  }
+  return String(value)
+}
+
+/** The value a text from the address stands for, in a list; nothing when it stands for none. */
+function decode(control: Control, text: string): [unknown] | [] {
+  if (control.kind === 'toggle') {
+    const index = ['0', '1'].indexOf(text)
+    return index < 0 ? [] : [offOn(control)[index]]
+  }
+  if (control.kind === 'choice') {
+    const choice = control.choices.find((item) => item.label.toLowerCase() === text)
+    return choice ? [choice.value] : []
+  }
+  const value = Number(text)
+  return text !== '' && value >= control.min && value <= control.max ? [value] : []
+}
+
+/** Take the chart type and the picked values from the address; what it does not name stays default. */
+function readAddress(): void {
+  const params = new URLSearchParams(location.search)
+  const name = params.get('type')
+  if (name && name in TYPES) type = name as TypeId
+  for (const control of CONTROLS) {
+    const text = params.get(control.id)
+    if (text === null) continue
+    const found = decode(control, text)
+    if (found.length) picked.set(control.id, found[0])
+  }
+}
+
+let addressTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Put the state in the address, once it has settled: browsers limit how often it may change. */
+function writeAddress(): void {
+  clearTimeout(addressTimer)
+  addressTimer = setTimeout(() => {
+    const params = new URLSearchParams()
+    if (type !== 'line') params.set('type', type)
+    for (const control of CONTROLS) {
+      if (!picked.has(control.id)) continue
+      const value = picked.get(control.id)
+      if (value !== defaultOf(control)) params.set(control.id, encode(control, value))
+    }
+    const query = params.toString()
+    history.replaceState(
+      null,
+      '',
+      `${location.pathname}${query ? `?${query}` : ''}${location.hash}`,
+    )
+  }, 150)
+}
+
 // -- Code -------------------------------------------------------------------------
 
 const WIDTH = 80
@@ -789,6 +853,7 @@ function refresh(): void {
 
   code = buildCode(options)
   codeBox.replaceChildren(highlight(code))
+  writeAddress()
 }
 
 copy.addEventListener('click', async () => {
@@ -799,4 +864,5 @@ copy.addEventListener('click', async () => {
   }, 1200)
 })
 
+readAddress()
 refresh()
