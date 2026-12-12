@@ -726,3 +726,235 @@ code {
 .docs-table td:first-child {
   white-space: nowrap;
 }
+
+/* Editor page: the options beside the chart, the code below both. */
+.editor {
+  display: grid;
+  gap: 16px;
+  padding: 24px 0 48px;
+}
+
+.editor-main {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.editor-panel,
+.editor-stage,
+.editor-code {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  min-width: 0;
+}
+
+.editor-panel {
+  display: grid;
+  gap: 16px;
+}
+
+/* The chart stays in view while the panel scrolls. */
+.editor-stage {
+  position: sticky;
+  top: 16px;
+}
+
+@media (max-width: 760px) {
+  .editor-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor-stage {
+    order: -1;
+    top: 0;
+    z-index: 1;
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+}
+
+.editor-group {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+
+.editor-group legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.editor-group[hidden],
+.editor-field[hidden] {
+  display: none;
+}
+
+.editor-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.editor-field-choice {
+  flex-wrap: wrap;
+}
+
+.editor-field-range input {
+  flex: 1;
+  min-width: 0;
+  max-width: 120px;
+  margin-left: auto;
+  accent-color: var(--accent);
+}
+
+.editor-field-range output {
+  min-width: 4ch;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-switch {
+  appearance: none;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--border);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.editor-switch::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #0003;
+  transition: translate 0.15s;
+}
+
+.editor-switch:checked {
+  background: var(--accent);
+}
+
+.editor-switch:checked::before {
+  translate: 14px;
+}
+
+.editor-segmented {
+  display: inline-flex;
+  justify-self: start;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.editor-segmented label {
+  position: relative;
+  padding: 2px 9px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.editor-segmented label + label {
+  border-left: 1px solid var(--border);
+}
+
+.editor-segmented input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.editor-segmented label:has(input:checked) {
+  background: var(--code-bg);
+  font-weight: 600;
+}
+
+.editor-segmented label:has(input:focus-visible),
+.editor-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.editor-switch:focus-visible {
+  outline-offset: 2px;
+}
+
+.editor-button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 12px;
+  cursor: pointer;
+}
+
+.editor-button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.editor-code header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.editor-code h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.editor-code pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: var(--code-bg);
+  border-radius: 6px;
+}
+
+.editor-code pre code {
+  padding: 0;
+  background: none;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.tok-string {
+  color: light-dark(#0a7a45, #7ed6a5);
+}
+
+.tok-number {
+  color: light-dark(#b3530a, #f0a868);
+}
+
+.tok-keyword {
+  color: light-dark(#a02c8d, #e08ad0);
+}
+
+.tok-key {
+  color: light-dark(#0b5cad, #7db7f5);
+}
