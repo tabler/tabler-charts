@@ -97,6 +97,8 @@ function createElement(vnode: VNode, ns: string, doc: Document): Element {
     if (node) el.appendChild(node)
   }
   rendered.set(el, vnode)
+  // A number in the middle of a donut or gauge counts up as it comes in.
+  if (vnode.count) features.sweep?.(el, null, vnode)
   return el
 }
 

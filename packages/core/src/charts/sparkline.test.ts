@@ -133,3 +133,12 @@ describe('sparkline', () => {
     expect(chartToString({ ...base, markers: 'minmax' }, size)).toMatchSnapshot()
   })
 })
+
+describe("point: 'pulse'", () => {
+  test('rings the last dot, under it', () => {
+    const [ring] = findByClass(render({ point: 'pulse' }), 'tc-pulse')
+    const [dot] = findByClass(render({ point: 'pulse' }), 'tc-point-last')
+    expect([ring?.attrs.cx, ring?.attrs.cy]).toEqual([dot?.attrs.cx, dot?.attrs.cy])
+    expect(findByClass(render({ point: 'last' }), 'tc-pulse')).toHaveLength(0)
+  })
+})

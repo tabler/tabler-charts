@@ -8,7 +8,7 @@
  */
 
 import { type ArcOptions, arcPathStable } from '../shapes/arc.ts'
-import { type Attrs, h, type VNode } from '../vnode.ts'
+import { type Attrs, h, type Props, type VNode } from '../vnode.ts'
 import { stop, tween } from './tween.ts'
 
 /**
@@ -34,9 +34,21 @@ export function arcNode(name: string, arc: ArcOptions): VNode {
  * here frame by frame), or nothing when there is no sweep: not an arc, the
  * same path, no arc to come from, or a chart without transitions.
  */
-export function sweep(el: Element, prev: VNode, next: VNode): Attrs | undefined {
-  const { arc, attrs } = next
-  if (!arc || prev.attrs.d === attrs.d) return
+export function sweep(el: Element, prev: VNode | null, next: VNode): Attrs | undefined {
+  const { arc, attrs, count } = next
+  if (count) {
+    countTo(el, prev?.count?.[0], count)
+    return
+  }
+  // A text that stops counting (a center value of your own) shows its text at once.
+  const counted = counting.get(el)
+  if (counted) {
+    cancelAnimationFrame(counted.frame)
+    counting.delete(el)
+    const text = next.children[0]
+    if (el.firstChild && typeof text === 'string') el.firstChild.nodeValue = text
+  }
+  if (!arc || !prev || prev.attrs.d === attrs.d) return
   // An interrupted sweep continues from where the arc is now.
   const origin = stop(el) ?? prev.arc
   // Zero in a chart without transitions (static, resizing, reduced motion).
@@ -60,3 +72,67 @@ export function sweep(el: Element, prev: VNode, next: VNode): Attrs | undefined 
   )
   return { ...attrs, d: prev.attrs.d as string }
 }
+
+/**
+ * A text showing `value` in `format`, which keeps its number with it: it
+ * counts up from 0 as it comes in, and from the number before on new data.
+ */
+export function countNode(props: Props, value: number, format: (value: number) => string): VNode {
+  const node = h('text', props, format(value))
+  node.count = [value, format]
+  return node
+}
+
+/** The running count of each text: its frame request, the number shown and the one it goes to. */
+const counting = /* @__PURE__ */ new WeakMap<Element, { frame: number; now: number; to: number }>()
+
+/**
+ * Count the text of `el` from `from` (0 when it has just come in) to the
+ * number of `count`, frame by frame, as long as `--tc-duration` (half as
+ * long again as it comes in, with the ring); at once without motion.
+ */
+function countTo(
+  el: Element,
+  from: number | undefined,
+  [to, format]: readonly [number, (value: number) => string],
+): void {
+  const current = counting.get(el)
+  if (current?.to === to) return
+  if (current) cancelAnimationFrame(current.frame)
+  const start = current?.now ?? from ?? 0
+  if (start === to) {
+    counting.delete(el)
+    return
+  }
+  const entering = from === undefined && !current
+  // In-between numbers keep the decimals of the last one: no flicker of digits.
+  const places = Math.min(6, (String(to).split('.')[1] ?? '').length)
+  const state = { frame: 0, now: start, to }
+  let begin = -1
+  let duration = 0
+  const step = (time: number) => {
+    if (begin < 0) {
+      begin = time
+      // Read once the text is in the page: zero for static charts and reduced motion.
+      const value = getComputedStyle(el).getPropertyValue('--tc-duration').trim()
+      duration = Number.parseFloat(value) * (value.endsWith('ms') ? 1 : 1000) * (entering ? 1.5 : 1)
+    }
+    const t = duration > 0 ? Math.min(1, (time - begin) / duration) : 1
+    state.now = start + (to - start) * (1 - (1 - t) ** 3)
+    const text = el.firstChild
+    if (text) text.nodeValue = format(t < 1 ? Number(state.now.toFixed(places)) : to)
+    if (t < 1) state.frame = requestAnimationFrame(step)
+    else counting.delete(el)
+  }
+  counting.set(el, state)
+  state.frame = requestAnimationFrame(step)
+}
+
+/** Attributes of the value in the middle of a donut or gauge, above its label if it has one. */
+export const centerProps = (cls: string, x: number, y: number, label?: string): Props => ({
+  class: cls,
+  x,
+  y,
+  dy: label ? '0' : '0.35em',
+  'text-anchor': 'middle',
+})

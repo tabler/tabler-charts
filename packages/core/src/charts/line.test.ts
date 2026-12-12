@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { buildChart, type ChartConfig, chartToString } from '../chart.ts'
+import { buildChart, type ChartConfig, chartToString, renderChart } from '../chart.ts'
 import { findByClass } from '../test-utils.ts'
 import { resolveLabels, valueDomain } from './cartesian.ts'
 import { type LineOptions, line } from './line.ts'
@@ -245,5 +245,197 @@ describe('series.dashFrom', () => {
     for (const label of ['May', 'Jan', 'Apr', null, {}]) {
       expect(findByClass(dashed(label), 'tc-line')).toHaveLength(1)
     }
+  })
+})
+
+describe('series.threshold', () => {
+  const html = (threshold: unknown, options: Partial<ChartConfig<LineOptions>> = {}) =>
+    chartToString(
+      {
+        ...base,
+        ...options,
+        data: {
+          labels: base.data.labels,
+          series: [{ name: 'S', values: [-10, 30, 20, 40], threshold } as never],
+        },
+      },
+      size,
+    )
+
+  test('draws the series twice, clipped above and below the value', () => {
+    const out = html(0, { points: 'all' })
+    expect(out.match(/<clipPath id="t-(above|below)-0"/g)).toHaveLength(2)
+    expect(out).toContain('clip-path="url(#t-above-0)"')
+    expect(out).toContain('<g class="tc-threshold-below" clip-path="url(#t-below-0)">')
+    // The line and its dots, in both copies.
+    expect(out.match(/class="tc-line"/g)).toHaveLength(2)
+    expect(out.match(/<g class="tc-points">/g)).toHaveLength(2)
+  })
+
+  test('the two clips meet at the value', () => {
+    const out = html(0)
+    const rect = (side: string) =>
+      out
+        .match(new RegExp(`id="t-${side}-0"><rect ([^>]+)>`))?.[1]
+        ?.match(/[a-z]+="[^"]+"/g)
+        ?.reduce<Record<string, number>>((attrs, pair) => {
+          const [name, value] = pair.split('=')
+          attrs[name as string] = Number(value?.slice(1, -1))
+          return attrs
+        }, {}) ?? {}
+    const above = rect('above')
+    const below = rect('below')
+    expect((above.y ?? 0) + (above.height ?? 0)).toBeCloseTo(below.y ?? Number.NaN, 6)
+  })
+
+  test('fills areas on both sides too, and takes a custom color', () => {
+    const out = html({ value: 25, color: '#d63939' }, { area: true })
+    expect(out.match(/class="tc-area tc-area-gradient"/g)).toHaveLength(2)
+    expect(out).toContain('style="--tc-series-color:#d63939"')
+  })
+
+  test('values below it wear its color in the hit (hover dot, tooltip)', () => {
+    const hit = (threshold: unknown) =>
+      renderChart(
+        {
+          ...base,
+          data: {
+            labels: base.data.labels,
+            series: [
+              { name: 'S', values: [-10, 30, 20, 40], threshold, color: '#123456' } as never,
+            ],
+          },
+        },
+        size,
+        't',
+      ).interaction?.hitIndex(0)
+    expect(hit(0)?.items[0]?.color).toBe('var(--tc-negative-color, var(--tc-color-8))')
+    expect(hit({ value: 0, color: '#d63939' })?.items[0]?.color).toBe('#d63939')
+    // Above it, the series keeps its own color.
+    expect(hit(-20)?.items[0]?.color).toBe('#123456')
+  })
+
+  test('ignores a threshold that is not a finite number', () => {
+    for (const threshold of [Number.NaN, '5', null, { value: Number.POSITIVE_INFINITY }]) {
+      const out = html(threshold)
+      expect(out).not.toContain('tc-threshold-below')
+      expect(out.match(/class="tc-line"/g)).toHaveLength(1)
+    }
+  })
+})
+
+describe('dots and the line drawing in', () => {
+  test('each dot waits for the line to reach it (--tc-at along the plot)', () => {
+    const at = (rtl: boolean) =>
+      findByClass(buildChart({ ...base, points: 'all', rtl }, size, 't'), 'tc-point')
+        .slice(0, 4)
+        .map((p) => String(p.attrs.style))
+    expect(at(false)).toEqual(['--tc-at:0', '--tc-at:0.33', '--tc-at:0.67', '--tc-at:1'])
+    // A right-to-left chart draws in from the right.
+    expect(at(true)).toEqual(['--tc-at:0', '--tc-at:0.33', '--tc-at:0.67', '--tc-at:1'])
+  })
+})
+
+describe("points: 'pulse'", () => {
+  test('draws the last dot and a ring under the lines, outside the plot clip', () => {
+    const node = buildChart({ ...base, points: 'pulse' }, size, 't')
+    const pulses = findByClass(node, 'tc-pulse')
+    expect(pulses).toHaveLength(2)
+    // Costs ends with a gap (null) before its last value: the ring sits on that value.
+    const dots = findByClass(node, 'tc-point')
+    expect(dots.map((d) => [d.attrs.cx, d.attrs.cy])).toEqual(
+      pulses.map((p) => [p.attrs.cx, p.attrs.cy]),
+    )
+    const html = chartToString({ ...base, points: 'pulse' }, size)
+    expect(html.indexOf('tc-pulses')).toBeLessThan(html.indexOf('tc-series-list'))
+    expect(chartToString({ ...base, points: 'last' }, size)).not.toContain('tc-pulse')
+  })
+
+  test('takes the threshold color when the line ends below it', () => {
+    const html = chartToString(
+      {
+        ...base,
+        points: 'pulse',
+        data: {
+          labels: base.data.labels,
+          series: [{ name: 'S', values: [5, 3, 2, -1], threshold: { value: 0, color: '#d63939' } }],
+        },
+      },
+      size,
+    )
+    expect(html).toMatch(/style="--tc-series-color:#d63939"[^>]*><circle class="tc-pulse"/)
+  })
+})
+
+describe('glow', () => {
+  test('draws a blurred copy under each line, with a filter over the plot', () => {
+    const html = chartToString({ ...base, glow: true }, size)
+    expect(html.match(/class="tc-line-glow"/g)).toHaveLength(2)
+    expect(html).toMatch(/<filter id="t-glow" filterUnits="userSpaceOnUse"/)
+    expect(html).toContain('<feGaussianBlur stdDeviation="4"')
+    // The glow and the line share the path; the glow comes first, under it.
+    const glow = html.match(/class="tc-line-glow" d="([^"]+)"/)?.[1]
+    expect(html.indexOf('tc-line-glow')).toBeLessThan(html.indexOf('class="tc-line"'))
+    expect(html).toContain(`class="tc-line" d="${glow}"`)
+    expect(chartToString(base, size)).not.toContain('glow')
+  })
+})
+
+describe('forecast area', () => {
+  const data = {
+    labels: ['Jan', 'Feb', 'Mar', 'Apr'],
+    series: [{ name: 'Sales', values: [10, 30, 20, 40], dashFrom: 'Mar' }],
+  }
+
+  test('past dashFrom the area is drawn again, hatched, on the dashed side', () => {
+    const node = render({ data, area: true })
+    const areas = findByClass(node, 'tc-area')
+    expect(areas.map((a) => a.attrs['clip-path'])).toEqual(['url(#t-solid-0)', 'url(#t-dashed-0)'])
+    expect(areas[0]?.attrs.d).toBe(areas[1]?.attrs.d)
+    const [forecast] = findByClass(node, 'tc-area-forecast')
+    expect(forecast?.attrs.mask).toBe('url(#t-hatch)')
+    expect(forecast?.children).toEqual([areas[1]])
+    const html = chartToString({ ...base, data, area: true }, size)
+    expect(html).toContain('<mask id="t-hatch" maskUnits="userSpaceOnUse"')
+    expect(html).toContain('<pattern id="t-hatch-stripes"')
+    // No forecast, no hatch.
+    expect(chartToString({ ...base, area: true }, size)).not.toContain('t-hatch')
+    expect(chartToString({ ...base, data }, size)).not.toContain('t-hatch')
+  })
+
+  test('without dashFrom an area stays one path', () => {
+    const areas = findByClass(render({ area: true }), 'tc-area')
+    expect(areas).toHaveLength(2)
+    expect(areas.every((a) => a.attrs['clip-path'] === undefined)).toBe(true)
+  })
+})
+
+describe("entrance: 'draw'", () => {
+  test('traces each line its length long, instead of revealing the plot', () => {
+    const node = render({ entrance: 'draw' })
+    const [list] = findByClass(node, 'tc-series-list')
+    expect(list?.attrs.class).toBe('tc-series-list tc-draw')
+    const lines = findByClass(node, 'tc-line-draw')
+    expect(lines).toHaveLength(2)
+    const length = (style: unknown) => Number(/--tc-length:(\d+)px/.exec(String(style))?.[1])
+    // Sales crosses the whole plot; Costs skips its gap, so it is shorter.
+    const [sales, costs] = lines.map((l) => length(l.attrs.style))
+    expect(sales).toBeGreaterThan(300)
+    expect(costs).toBeLessThan(sales as number)
+    expect(findByClass(render(), 'tc-line-draw')).toHaveLength(0)
+    expect(findByClass(render(), 'tc-series-list')[0]?.attrs.class).toBe('tc-series-list')
+  })
+
+  test('a dashed forecast waits for the pen: its --tc-at is where it starts', () => {
+    const node = render({
+      entrance: 'draw',
+      data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr'],
+        series: [{ name: 'Sales', values: [10, 30, 20, 40], dashFrom: 'Mar' }],
+      },
+    })
+    const [dashed] = findByClass(node, 'tc-line-dashed')
+    expect(String(dashed?.attrs.style)).toMatch(/--tc-at:0\.6\d/)
+    expect(findByClass(node, 'tc-line-draw')).toHaveLength(1)
   })
 })

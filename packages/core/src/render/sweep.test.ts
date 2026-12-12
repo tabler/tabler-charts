@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { arcNode, sweep } from './sweep.ts'
+import { features } from '../features.ts'
+import { h } from '../vnode.ts'
+import { render } from './dom.ts'
+import { arcNode, countNode, sweep } from './sweep.ts'
 
 /** Frames requested so far, run by hand at chosen times. */
 let frames: FrameRequestCallback[] = []
@@ -51,7 +54,11 @@ beforeEach(() => {
   })
   vi.spyOn(performance, 'now').mockImplementation(() => now)
   vi.spyOn(window, 'getComputedStyle').mockImplementation(
-    () => ({ transitionDuration: duration }) as CSSStyleDeclaration,
+    () =>
+      ({
+        transitionDuration: duration,
+        getPropertyValue: (name: string) => (name === '--tc-duration' ? duration : ''),
+      }) as CSSStyleDeclaration,
   )
 })
 
@@ -112,4 +119,86 @@ describe('sweep()', () => {
     tick(200)
     expect(el.getAttribute('d')).toBe('M0,0')
   })
+})
+
+describe('counting texts', () => {
+  const format = (v: number) => `${v} kg`
+  const text = (content: string) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    el.textContent = content
+    return el
+  }
+
+  test('a new text counts up from 0, half as long again as a change', () => {
+    const el = text('100 kg')
+    expect(sweep(el, null, countNode({}, 100, format))).toBeUndefined()
+    tick(0)
+    expect(el.textContent).toBe('0 kg')
+    tick(300)
+    // Halfway through 600 ms, ease-out: well past half.
+    expect(el.textContent).toBe('88 kg')
+    tick(600)
+    expect(el.textContent).toBe('100 kg')
+    expect(frames).toHaveLength(0)
+  })
+
+  test('new data counts from the number before, keeping the decimals of the last one', () => {
+    const el = text('2.5 kg')
+    sweep(el, countNode({}, 1, format), countNode({}, 2.5, format))
+    tick(0)
+    tick(200)
+    expect(el.textContent).toBe('2.3 kg')
+    tick(400)
+    expect(el.textContent).toBe('2.5 kg')
+  })
+
+  test('an interrupted count goes on from where it is; the same number does not restart it', () => {
+    const el = text('10 kg')
+    sweep(el, countNode({}, 0, format), countNode({}, 10, format))
+    tick(0)
+    tick(200)
+    expect(el.textContent).toBe('9 kg')
+    sweep(el, countNode({}, 10, format), countNode({}, 10, format))
+    expect(frames).toHaveLength(1)
+    sweep(el, countNode({}, 10, format), countNode({}, 0, format))
+    tick(200)
+    expect(el.textContent).toBe('9 kg')
+    tick(600)
+    expect(el.textContent).toBe('0 kg')
+  })
+
+  test('without motion, or for a text of its own, it shows the end at once', () => {
+    duration = '0s'
+    const el = text('5 kg')
+    sweep(el, null, countNode({}, 5, format))
+    tick(0)
+    expect(el.textContent).toBe('5 kg')
+    duration = '0.4s'
+    sweep(el, countNode({}, 5, format), countNode({}, 9, format))
+    tick(0)
+    tick(100)
+    const own = countNode({}, 0, format)
+    sweep(el, countNode({}, 9, format), { ...own, count: undefined, children: ['Mine'] })
+    expect(el.textContent).toBe('Mine')
+    tick(400)
+    expect(el.textContent).toBe('Mine')
+  })
+})
+
+test('the DOM patcher counts a text up as it comes in, and to new numbers', () => {
+  const installed = features.sweep
+  features.sweep = sweep
+  const container = document.createElement('div')
+  const tree = (value: number) => h('svg', null, countNode({ class: 'v' }, value, String))
+  render(container, tree(40))
+  const value = () => container.querySelector('.v')?.textContent
+  tick(0)
+  expect(value()).toBe('0')
+  tick(600)
+  expect(value()).toBe('40')
+  render(container, tree(80))
+  tick(600)
+  tick(1000)
+  expect(value()).toBe('80')
+  features.sweep = installed
 })

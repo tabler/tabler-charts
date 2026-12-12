@@ -20,6 +20,15 @@ for (const item of ENVIRONMENTS) {
     // Let the resize observer and the next frame settle.
     await page.waitForTimeout(300)
     await page.evaluate(() => new Promise(requestAnimationFrame))
+    // Bars come in one after another: measure them once they have all grown.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+    )
 
     const layout = await page.evaluate(() => {
       const issues: string[] = []

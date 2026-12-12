@@ -32,14 +32,65 @@ export function legend(): ChartPlugin {
       const onClick = (event: Event) => {
         const button = (event.target as Element).closest?.('.tc-legend-item')
         const key = button?.getAttribute('data-key')
+        // The re-render updates the focus: a series just hidden gives it up.
         if (key != null) chart.toggleSeries(key)
+      }
+
+      /**
+       * The legend entry in focus: pointed at with a mouse or reached with the
+       * keyboard. Its series stays as it is and the others fade (`[data-focus]`
+       * on the svg, `.tc-series-focus` on its marks), so one series can be read
+       * among many. Touch has no hover: a tap only toggles.
+       */
+      let focus: Element | null = null
+      const applyFocus = () => {
+        const svg = host.querySelector(':scope > svg.tc-chart')
+        if (!svg) return
+        const slot = focus?.isConnected
+          ? Array.from(focus.classList).find((name) => /^tc-series-\d+$/.test(name))
+          : undefined
+        const on = !!slot && !focus?.classList.contains('tc-legend-item-hidden')
+        svg.toggleAttribute('data-focus', on)
+        for (const mark of svg.querySelectorAll('.tc-series')) {
+          mark.classList.toggle('tc-series-focus', on && mark.classList.contains(slot as string))
+        }
+      }
+      const setFocus = (next: Element | null) => {
+        focus = next
+        applyFocus()
+      }
+      const item = (event: Event) => (event.target as Element).closest?.('.tc-legend-item') ?? null
+      const onPointerOver = (event: PointerEvent) => {
+        if (event.pointerType !== 'touch') setFocus(item(event))
+      }
+      const onPointerLeave = () => setFocus(el?.contains(document.activeElement) ? focus : null)
+      const onFocusIn = (event: FocusEvent) => {
+        const button = item(event)
+        if (button?.matches(':focus-visible')) setFocus(button)
+      }
+      const onFocusOut = (event: FocusEvent) => {
+        if (!el?.contains(event.relatedTarget as Node | null)) setFocus(null)
+      }
+      const listeners = [
+        ['click', onClick],
+        ['pointerover', onPointerOver],
+        ['pointerleave', onPointerLeave],
+        ['focusin', onFocusIn],
+        ['focusout', onFocusOut],
+      ] as const
+      const listen = (on: boolean) => {
+        for (const [type, handler] of listeners) {
+          if (on) el?.addEventListener(type, handler as EventListener)
+          else el?.removeEventListener(type, handler as EventListener)
+        }
       }
 
       const remove = () => {
         if (!el) return
         render(el, null)
-        el.removeEventListener('click', onClick)
+        listen(false)
         bound = false
+        setFocus(null)
         el.remove()
         el = undefined
         host.classList.remove(BESIDE, START)
@@ -94,7 +145,7 @@ export function legend(): ChartPlugin {
             el.className = 'tc-legend'
           }
           if (!bound) {
-            el.addEventListener('click', onClick)
+            listen(true)
             bound = true
           }
           // A right-to-left chart reads right to left, whatever the page around it.
@@ -121,7 +172,11 @@ export function legend(): ChartPlugin {
         reservedWidth() {
           return el?.isConnected && side() ? el.offsetWidth + gap() : 0
         },
-        afterRender: place,
+        afterRender() {
+          place()
+          // A re-render may bring new marks (or new classes): fade them too.
+          if (focus) applyFocus()
+        },
         destroy: remove,
       }
     },
