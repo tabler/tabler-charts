@@ -11,6 +11,7 @@ import {
   type Label,
   labelFormatter,
   labelKey,
+  notesFeature,
   resolveLabels,
   TICK_SPACING_X,
   valueAxis,
@@ -46,7 +47,13 @@ export function horizontalLayout(
     showValues && tick ? Math.ceil(estimateTextWidth(tick.label, fontSize) / 2) : 0
 
   const { area, side, range } = plotFrame(ctx, options.padding, (pad) => ({
-    top: pad.top + Math.max(overhang, EDGE / 2),
+    top:
+      pad.top +
+      Math.max(
+        overhang,
+        EDGE / 2,
+        notesFeature(options)?.head(options.annotations, true, fontSize) ?? 0,
+      ),
     bottom:
       pad.bottom +
       Math.max(
