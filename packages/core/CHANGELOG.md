@@ -1,5 +1,11 @@
 # @tabler/charts
 
+## 0.4.1
+
+### Patch Changes
+
+- 7b76428: Updated `annotations` to put the label of a line that crosses the plot above it, off the bars, with room in the top margin.
+
 ## 0.4.0
 
 ### Minor Changes
