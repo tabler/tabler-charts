@@ -384,3 +384,104 @@ describe('x.rotate', () => {
     expect(JSON.stringify(node)).not.toContain('rotate(-90)')
   })
 })
+
+describe('staggered entrance', () => {
+  const at = (config: Partial<ChartConfig<BarOptions>> = {}) =>
+    findByClass(render(config), 'tc-bar').map((b) => String(b.attrs.style))
+
+  test('every bar carries its place among the categories, 0…1', () => {
+    // Series 2025 has no Q3 bar; series 2026 has all four.
+    expect(at()).toEqual([
+      '--tc-at:0',
+      '--tc-at:0.33',
+      '--tc-at:1',
+      '--tc-at:0',
+      '--tc-at:0.33',
+      '--tc-at:0.67',
+      '--tc-at:1',
+    ])
+  })
+
+  test('a single category comes in at once', () => {
+    expect(at({ data: { labels: ['Q1'], series: [{ name: 'S', values: [3] }] } })).toEqual([
+      '--tc-at:0',
+    ])
+  })
+})
+
+describe('fill: gradient', () => {
+  const masks = (config: Partial<ChartConfig<BarOptions>>) =>
+    findByClass(render(config), 'tc-bar').map((b) => b.attrs.mask)
+
+  test('masks each bar the way it grows, from its data end', () => {
+    const data = { labels: ['A', 'B'], series: [{ name: 'S', values: [3, -2] }] }
+    expect(masks({ data, fill: 'gradient' })).toEqual([
+      'url(#b-bar-fade-up)',
+      'url(#b-bar-fade-down)',
+    ])
+    expect(masks({ data, fill: 'gradient', orientation: 'horizontal' })).toEqual([
+      'url(#b-bar-fade-right)',
+      'url(#b-bar-fade-left)',
+    ])
+    // A right-to-left chart grows its horizontal bars the other way.
+    expect(masks({ data, fill: 'gradient', orientation: 'horizontal', rtl: true })).toEqual([
+      'url(#b-bar-fade-left)',
+      'url(#b-bar-fade-right)',
+    ])
+  })
+
+  test('defines the four masks only with the gradient', () => {
+    const html = (fill?: 'gradient' | 'solid') => chartToString({ ...base, fill }, size)
+    expect(html('gradient').match(/<mask id="b-bar-fade-(up|down|right|left)"/g)).toHaveLength(4)
+    expect(html('gradient')).toContain('class="tc-bar-fade-end"')
+    expect(html()).not.toContain('<mask')
+    expect(masks({})).toEqual(masks({}).map(() => undefined))
+  })
+})
+
+describe('track', () => {
+  /** x, top and bottom of each path, from its `d` (M x,bottom L x,top …). */
+  const box = (d: unknown) => {
+    const [x = 0, a = 0, , b = 0] = [...String(d).matchAll(/-?[\d.]+/g)].map((m) => Number(m[0]))
+    return { x, a, b }
+  }
+
+  test('draws one track per bar column, under the bars and across the plot', () => {
+    const node = render({ track: true })
+    const tracks = findByClass(node, 'tc-bar-track')
+    // Two series × four categories (Q3 has one bar, its track stays).
+    expect(tracks).toHaveLength(8)
+    const bars = findByClass(node, 'tc-bar')
+    const xs = new Set(tracks.map((t) => box(t.attrs.d).x))
+    for (const b of bars) expect(xs.has(box(b.attrs.d).x)).toBe(true)
+    const heights = new Set(tracks.map((t) => box(t.attrs.d).a - box(t.attrs.d).b))
+    expect(heights.size).toBe(1)
+    const html = chartToString({ ...base, track: true }, size)
+    expect(html.indexOf('tc-bar-tracks')).toBeLessThan(html.indexOf('tc-bar"'))
+    expect(chartToString(base, size)).not.toContain('tc-bar-track')
+  })
+
+  test('a stack shares one track, and horizontal tracks run across', () => {
+    expect(findByClass(render({ track: true, stacked: true }), 'tc-bar-track')).toHaveLength(4)
+    const [track] = findByClass(render({ track: true, orientation: 'horizontal' }), 'tc-bar-track')
+    const [bar] = findByClass(render({ track: true, orientation: 'horizontal' }), 'tc-bar')
+    // Same top edge as the first bar, longer than it.
+    const y = (d: unknown) => Number(String(d).split(',')[1])
+    expect(y(track?.attrs.d)).toBe(y(bar?.attrs.d))
+  })
+})
+
+describe('series.dashFrom', () => {
+  test('bars after the label are a forecast', () => {
+    const node = render({
+      data: {
+        labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+        series: [{ name: 'S', values: [1, 2, 3, 4], dashFrom: 'Q2' }],
+      },
+    })
+    expect(
+      findByClass(node, 'tc-bar').map((b) => String(b.attrs.class).includes('tc-bar-forecast')),
+    ).toEqual([false, false, true, true])
+    expect(findByClass(render(), 'tc-bar-forecast')).toHaveLength(0)
+  })
+})

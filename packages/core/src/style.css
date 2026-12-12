@@ -67,12 +67,19 @@
   --tc-area-opacity: 0.1;
   --tc-area-gradient-start: 0.24;
   --tc-area-gradient-end: 0;
+  --tc-bar-gradient-start: 1;
+  --tc-bar-gradient-end: 0.45;
   --tc-pie-value-size: 1.75em;
   --tc-bubble-opacity: 0.7;
   --tc-point-ring: 2px;
+  /* Series other than the one in focus (a legend entry pointed at) fade to this. */
+  --tc-fade-opacity: 0.2;
 
   --tc-duration: 400ms;
   --tc-duration-fast: 120ms;
+  /* How long the last bar waits to come in, in --tc-duration: bars grow one
+     after another in reading order. 0 grows them all at once. */
+  --tc-stagger: 0.75;
   --tc-easing: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -259,6 +266,11 @@
 
 /* -- Marks ------------------------------------------------------------------ */
 
+/* The part of a series below its threshold, in the threshold color (series.threshold). */
+.tc-threshold-below {
+  --tc-series-color: var(--tc-negative-color, var(--tc-color-8));
+}
+
 .tc-line {
   fill: none;
   stroke: var(--tc-series-color);
@@ -275,6 +287,24 @@
   stroke: none;
 }
 
+/* Bars past a series' dashFrom: a forecast, lighter. */
+.tc-bar-forecast {
+  fill-opacity: var(--tc-forecast-bar-opacity, 0.45);
+}
+
+/* The area past a series' dashFrom, a forecast under its dashed line: hatched
+   (the stripes and the wash between them are the mask, white is full color). */
+.tc-forecast-hatch {
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-opacity: var(--tc-forecast-hatch, 0.9);
+}
+
+.tc-forecast-wash {
+  fill: #fff;
+  fill-opacity: var(--tc-forecast-wash, 0.25);
+}
+
 /* Pie and donut slices. Full pies draw their gap as a surface-colored
    stroke (--tc-pie-gap), so its edges stay parallel. */
 .tc-pie-slices {
@@ -286,6 +316,21 @@
   stroke: var(--tc-surface);
   stroke-width: var(--tc-pie-gap);
   stroke-linejoin: round;
+}
+
+.tc-bar-track {
+  fill: var(--tc-bar-track-color, var(--tc-grid-color));
+}
+
+/* Glowing lines (glow: true): a blurred copy of the line under it. */
+.tc-line-glow {
+  fill: none;
+  stroke: var(--tc-series-color);
+  stroke-width: calc(var(--tc-series-width, var(--tc-stroke-width)) * 2);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: var(--tc-line-glow-opacity, 0.45);
+  pointer-events: none;
 }
 
 .tc-pie-track,
@@ -451,6 +496,17 @@
   stop-opacity: var(--tc-area-gradient-end);
 }
 
+/* Gradient bars (fill: 'gradient'): full color at the data end, fading toward the base. */
+.tc-bar-fade-start {
+  stop-color: #fff;
+  stop-opacity: var(--tc-bar-gradient-start);
+}
+
+.tc-bar-fade-end {
+  stop-color: #fff;
+  stop-opacity: var(--tc-bar-gradient-end);
+}
+
 /* Sparklines: thinner strokes, min/max markers in text colors. */
 .tc-chart-sparkline {
   --tc-stroke-width: 1.5px;
@@ -518,6 +574,25 @@
   stroke-linejoin: round;
 }
 
+/* A point's label in a callout (callout: true): a box with a line leading to
+   the point, in the annotation color. */
+.tc-annotation-callout {
+  fill: var(--tc-surface);
+  stroke: var(--tc-annotation-color);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.tc-annotation-leader {
+  stroke: var(--tc-annotation-color);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.tc-annotation-callout-label {
+  stroke: none;
+}
+
 /* The background of a label that asks for one (labelBackground). */
 .tc-annotation-label-bg {
   fill: var(--tc-surface);
@@ -556,6 +631,21 @@
 .tc-end-label-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* The change of a series beside its last value (endLabels.change): up, down or flat. */
+.tc-end-label-change {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  fill: var(--tc-text-muted);
+}
+
+.tc-end-label-up {
+  fill: var(--tc-up-color, var(--tc-color-6));
+}
+
+.tc-end-label-down {
+  fill: var(--tc-negative-color, var(--tc-color-8));
 }
 
 .tc-end-label-line {
@@ -701,6 +791,38 @@
   animation: tc-reveal calc(var(--tc-duration) * 2) var(--tc-easing);
 }
 
+/* Or each line traces itself like a pen (entrance: 'draw'), as long as its
+   path (--tc-length); its normal dash comes back after. The areas fade in
+   with it, a dashed forecast as the pen gets to it (--tc-at). */
+@keyframes tc-draw {
+  from {
+    stroke-dasharray: var(--tc-length) var(--tc-length);
+    stroke-dashoffset: var(--tc-length);
+  }
+  to {
+    stroke-dasharray: var(--tc-length) var(--tc-length);
+    stroke-dashoffset: 0;
+  }
+}
+
+.tc-chart-line .tc-series-list.tc-draw,
+.tc-chart-area .tc-series-list.tc-draw {
+  animation: none;
+}
+
+.tc-draw .tc-line-draw {
+  animation: tc-draw calc(var(--tc-duration) * 2) var(--tc-easing);
+}
+
+.tc-draw .tc-areas .tc-series {
+  animation-duration: calc(var(--tc-duration) * 2);
+}
+
+.tc-draw .tc-line-dashed {
+  animation: tc-fade-in var(--tc-duration) var(--tc-easing)
+    calc(var(--tc-at, 0) * 2 * var(--tc-duration)) backwards;
+}
+
 /* New marks fade in: series shown again from the legend, points, heatmap
    cells, candles, and ticks and grid lines of a changed scale. */
 .tc-series-list .tc-series,
@@ -722,12 +844,23 @@
   animation: tc-fade-in var(--tc-duration) var(--tc-easing);
 }
 
-/* Bars grow from the baseline: up, or down for negative values. */
+/* Bars grow from the baseline: up, or down for negative values, one category
+   after another (--tc-at, 0…1 along them, set per bar; --tc-stagger). They
+   stay flat while they wait. */
 .tc-bar {
   fill: var(--tc-series-color);
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: tc-grow var(--tc-duration) var(--tc-easing);
+  animation: tc-grow var(--tc-duration) var(--tc-easing)
+    calc(var(--tc-at, 0) * var(--tc-stagger, 0) * var(--tc-duration)) backwards;
+}
+
+/* Dots show as the line drawing in reaches them (--tc-at: their place along
+   the plot), not before it. */
+.tc-chart-line .tc-series-list .tc-point,
+.tc-chart-area .tc-series-list .tc-point {
+  animation-delay: calc(var(--tc-at, 0) * 2 * var(--tc-duration));
+  animation-fill-mode: backwards;
 }
 
 .tc-bar-negative {
@@ -988,6 +1121,40 @@
 .tc-parliament-seats,
 .tc-radar-series {
   animation: tc-pie-in calc(var(--tc-duration) * 1.5) var(--tc-easing);
+}
+
+/* Series focus: pointing at a legend entry (or reaching it with the keyboard)
+   fades every other series. No specificity, so marks with transitions of their
+   own keep them (and only skip the fade). */
+:where(.tc-chart .tc-series) {
+  transition: opacity var(--tc-duration-fast) var(--tc-easing);
+}
+
+.tc-chart[data-focus] .tc-series:not(.tc-series-focus) {
+  opacity: var(--tc-fade-opacity);
+}
+
+/* A ring pulsing out of the last point (points: 'pulse'), for live data: a
+   beat every five --tc-duration. Unseen between beats, so with motion off
+   (no duration) there is no ring at all. */
+@keyframes tc-pulse {
+  from {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+.tc-pulse {
+  fill: var(--tc-series-color);
+  opacity: 0;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tc-pulse calc(var(--tc-duration) * 5) cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 /* Hover marks follow the pointer immediately. */
@@ -1371,12 +1538,17 @@
 }
 
 @media (forced-colors: active) {
+  /* No glow in system colors: it would blur the one line color. */
+  .tc-line-glow {
+    display: none;
+  }
   .tc-value-label,
   .tc-treemap-label {
     fill: CanvasText;
     stroke: Canvas;
   }
   .tc-end-label-text,
+  .tc-end-label-change,
   .tc-slice-label-text {
     fill: CanvasText;
   }

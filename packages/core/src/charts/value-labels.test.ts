@@ -45,7 +45,7 @@ describe('value labels', () => {
     const found = valueLabels(svg)
     expect(found.map((l) => l.text)).toEqual(['$10', '$20', '-$15', '$40'])
     // Bars start at the baseline (zero): positive labels sit above it, the negative one below.
-    const baseline = Number(/class="tc-bar" d="M[\d.]+,([\d.]+)/.exec(svg)?.[1])
+    const baseline = Number(/class="tc-bar"[^>]*? d="M[\d.]+,([\d.]+)/.exec(svg)?.[1])
     const [first, , negative] = found as Label[]
     expect(first?.y).toBeLessThan(baseline)
     expect(negative?.y).toBeGreaterThan(baseline)

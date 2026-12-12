@@ -4,7 +4,7 @@ import { feature } from '../features.ts'
 import { formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets } from '../layout.ts'
-import { arcNode, sweep } from '../render/sweep.ts'
+import { arcNode, centerProps, countNode, sweep } from '../render/sweep.ts'
 import { arcCentroid, arcPathStable, DEG, HALO, padAngleForGap } from '../shapes/arc.ts'
 import { type ClassValue, h } from '../vnode.ts'
 import { cleanData, cleanItems } from './clean.ts'
@@ -236,17 +236,10 @@ function renderPie(
       h(
         'g',
         { class: 'tc-pie-center', 'aria-hidden': 'true' },
-        h(
-          'text',
-          {
-            class: 'tc-pie-value',
-            x: cx,
-            y: cy,
-            dy: centerLabel ? '0' : '0.35em',
-            'text-anchor': 'middle',
-          },
-          centerValue,
-        ),
+        // The total counts up with the slices; a text of your own stays as it is.
+        center?.value === undefined
+          ? countNode(centerProps('tc-pie-value', cx, cy, centerLabel), total, value)
+          : h('text', centerProps('tc-pie-value', cx, cy, centerLabel), centerValue),
         centerLabel &&
           h(
             'text',

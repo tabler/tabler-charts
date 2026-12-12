@@ -1,9 +1,9 @@
 import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
-import { fadeMask } from '../components/fade.ts'
+import { fadeMask, hatchMask } from '../components/fade.ts'
 import { feature } from '../features.ts'
-import { round } from '../layout.ts'
+import { type Rect, round } from '../layout.ts'
 import { areaPath, type Curve, linePath, type Point } from '../shapes/path.ts'
-import { h, type VNode } from '../vnode.ts'
+import { type ChildInput, h, type VNode } from '../vnode.ts'
 import {
   type CartesianOptions,
   cartesianLayout,
@@ -29,8 +29,12 @@ import { type StackMode, stackBounds, stackSeries } from './stack.ts'
 export interface LineOptions extends CartesianOptions {
   /** Interpolation between points. Defaults to `'monotone'`. */
   curve?: Curve
-  /** Draw dots on every point, only on the last one, or none. Defaults to `'none'`. */
-  points?: 'none' | 'last' | 'all'
+  /**
+   * Draw dots on every point, only on the last one, or none. `'pulse'` draws
+   * the last one with a ring that keeps pulsing out of it, for live data
+   * (not with reduced motion or `animate: false`). Defaults to `'none'`.
+   */
+  points?: 'none' | 'last' | 'all' | 'pulse'
   /** Dot radius in pixels. Defaults to `4`. */
   pointRadius?: number
   /** Bridge `null` values instead of leaving gaps. Defaults to `false`. */
@@ -61,6 +65,17 @@ export interface LineOptions extends CartesianOptions {
    * `@tabler/charts/end-labels` on the core. Defaults to `false`.
    */
   endLabels?: boolean | EndLabelOptions
+  /**
+   * A soft glow of each line's color under it, as if the line gave off light
+   * (strength set by `--tc-line-glow-opacity`). Defaults to `false`.
+   */
+  glow?: boolean
+  /**
+   * How lines come in: `'reveal'` uncovers the plot from the start side,
+   * `'draw'` traces each line along its path like a pen, the areas and
+   * dashed parts fading in as it passes. Defaults to `'reveal'`.
+   */
+  entrance?: 'reveal' | 'draw'
 }
 
 /** Points in pixels for a series; `null` for missing values. */
@@ -131,10 +146,16 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
   const stackOf = (index: number) => (!axisOf(series[index]).second && stacks?.[index]) || null
   const interaction = categoryInteraction(layout, options, ctx, (seriesIndex, i, v) => {
     const stack = stackOf(seriesIndex)
-    return { x: x.at(i), y: scaleOf(seriesIndex)(stack ? (stack[i]?.y1 ?? 0) : v) }
+    const value = stack ? (stack[i]?.y1 ?? 0) : v
+    const at = { x: x.at(i), y: scaleOf(seriesIndex)(value) }
+    // A value below its threshold wears the threshold color (hover dot, tooltip swatch).
+    const threshold = thresholdOf(series[seriesIndex] as Series)
+    return threshold && value < threshold.value ? { ...at, color: threshold.color ?? BELOW } : at
   })
   const gradient = filled && fillStyle === 'gradient'
   const fadeId = `${ctx.id}-fade`
+  const glowId = options.glow ? `${ctx.id}-glow` : null
+  const hatchId = `${ctx.id}-hatch`
 
   // Hidden series keep their index (and color slot) but draw nothing.
   const visible = (s: Series) => !ctx.hidden.has(seriesKey(s))
@@ -173,6 +194,68 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     return keep ? keep.map((i) => bottoms[i] ?? null) : bottoms
   }
 
+  /** Clip paths that cut the lines with `dashFrom` in two, or at their `threshold`. */
+  const cuts: VNode[] = []
+
+  /**
+   * A series with a `threshold` drawn twice, each copy clipped to its side
+   * of the value: the copy below takes the threshold color, so its line,
+   * area and dots change color where the series crosses it.
+   */
+  const clipped = new Set<number>()
+  const bySide = (index: number, draw: () => ChildInput): ChildInput => {
+    const s = series[index] as Series
+    const threshold = thresholdOf(s)
+    if (!threshold) return draw()
+    const y = scaleOf(index)
+    const at = round(y(threshold.value))
+    // (a value a log axis cannot place splits nothing)
+    if (!Number.isFinite(at)) return draw()
+    // Lower values lie below the value on screen, or above it on a reversed axis.
+    const downward = y(y.domain[0]) >= y(y.domain[1])
+    // The area and the line of a series share its clip paths.
+    const fresh = !clipped.has(index)
+    clipped.add(index)
+    const clip = (side: 'above' | 'below') => {
+      const id = `${ctx.id}-${side}-${index}`
+      if (fresh) {
+        // Everything on one side of the value, far beyond the plot.
+        cuts.push(
+          h(
+            'clipPath',
+            { key: `${side}-${seriesKey(s)}`, id },
+            (side === 'above') === downward
+              ? h('rect', { x: -1e5, y: -1e5, width: 2e5, height: at + 1e5 })
+              : h('rect', { x: -1e5, y: at, width: 2e5, height: 2e5 }),
+          ),
+        )
+      }
+      return `url(#${id})`
+    }
+    return [
+      h('g', { key: 'above', 'clip-path': clip('above') }, draw()),
+      h(
+        'g',
+        {
+          key: 'below',
+          class: 'tc-threshold-below',
+          'clip-path': clip('below'),
+          // A map, so values from data cannot inject CSS (see normalizeStyle).
+          style: { '--tc-series-color': threshold.color },
+        },
+        draw(),
+      ),
+    ]
+  }
+
+  const keys = labels.map(labelKey)
+  /** Index of the label a series turns dashed at, or -1 (not at either end). */
+  const cutAt = (s: Series) => {
+    const from = s.dashFrom == null ? -1 : keys.indexOf(labelKey(s.dashFrom))
+    return from > 0 && from < keys.length - 1 ? from : -1
+  }
+  const drawIn = options.entrance === 'draw'
+
   // All areas go below all lines, so a filled series never covers another line.
   const areas =
     filled &&
@@ -185,28 +268,48 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
           h(
             'g',
             seriesAttrs(s, index),
-            h('path', {
-              class: ['tc-area', gradient && 'tc-area-gradient'],
-              d: areaPath(drawn(index), bottom(index), { curve }),
-              mask: gradient ? `url(#${fadeId})` : undefined,
+            bySide(index, () => {
+              const area = (part?: 'solid' | 'dashed') =>
+                h('path', {
+                  key: part ?? 'area',
+                  class: ['tc-area', gradient && 'tc-area-gradient'],
+                  d: areaPath(drawn(index), bottom(index), { curve }),
+                  mask: gradient ? `url(#${fadeId})` : undefined,
+                  'clip-path': part && `url(#${ctx.id}-${part}-${index})`,
+                })
+              if (cutAt(s) < 0) return area()
+              // Past `dashFrom`, under the dashed line, the area is hatched.
+              return [
+                area('solid'),
+                h(
+                  'g',
+                  { key: 'forecast', class: 'tc-area-forecast', mask: `url(#${hatchId})` },
+                  area('dashed'),
+                ),
+              ]
             }),
           ),
       ),
     )
 
+  /** How far the line has to draw in before a dot at `cx` shows (`--tc-at`, from the start side). */
+  const { area } = layout
+  const revealAt = (cx: number) => {
+    const share = area.width > 0 ? (cx - area.x) / area.width : 0
+    const at = Math.round(Math.min(1, Math.max(0, ctx.rtl ? 1 - share : share)) * 100) / 100
+    return { '--tc-at': at }
+  }
+
   const shape = markerShape(options)
-  const keys = labels.map(labelKey)
-  /** Clip paths that cut the lines with `dashFrom` in two. */
-  const cuts: VNode[] = []
   const lines = options.data.series.map((s, index) => {
     if (!visible(s)) return null
     const pts = drawn(index)
     const valid = pts.filter((p): p is readonly [number, number] => p != null)
-    const dots = points === 'all' ? valid : points === 'last' ? valid.slice(-1) : []
+    const dots = points === 'all' ? valid : points === 'none' ? [] : valid.slice(-1)
     const d = linePath(pts, { curve })
     // The same path twice, each clipped to its side of the label: the curve stays whole.
-    const from = s.dashFrom == null ? -1 : keys.indexOf(labelKey(s.dashFrom))
-    const cut = from > 0 && from < keys.length - 1
+    const from = cutAt(s)
+    const cut = from >= 0
     const { dash = '5 4' } = s
     if (cut) {
       const at = round(x.at(from))
@@ -223,43 +326,125 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     return h(
       'g',
       seriesAttrs(cut ? { ...s, dash: undefined } : s, index),
-      h('path', {
-        key: 'line',
-        class: 'tc-line',
-        d,
-        'clip-path': cut ? `url(#${ctx.id}-solid-${index})` : undefined,
-      }),
-      cut &&
+      bySide(index, () => [
+        glowId && h('path', { key: 'glow', class: 'tc-line-glow', d, filter: `url(#${glowId})` }),
         h('path', {
-          key: 'dashed',
-          class: 'tc-line tc-line-dashed',
+          key: 'line',
+          class: ['tc-line', drawIn && 'tc-line-draw'],
           d,
-          'clip-path': `url(#${ctx.id}-dashed-${index})`,
-          // A map, so values from data cannot inject CSS (see normalizeStyle).
-          style: { '--tc-series-dash': Number.isFinite(dash) ? `${dash}px` : dash },
+          'clip-path': cut ? `url(#${ctx.id}-solid-${index})` : undefined,
+          // How long the pen goes: the polyline, a little over the curve through it.
+          style: drawIn ? { '--tc-length': `${Math.ceil(pathLength(pts) * 1.05)}px` } : undefined,
         }),
-      dots.length > 0 &&
-        h(
-          'g',
-          { class: 'tc-points' },
-          dots.map(([cx, cy]) =>
-            pointMark(shape, index, cx, 'tc-point', round(cx), round(cy), pointRadius),
+        cut &&
+          h('path', {
+            key: 'dashed',
+            class: 'tc-line tc-line-dashed',
+            d,
+            'clip-path': `url(#${ctx.id}-dashed-${index})`,
+            // A map, so values from data cannot inject CSS (see normalizeStyle).
+            style: {
+              '--tc-series-dash': Number.isFinite(dash) ? `${dash}px` : dash,
+              // Drawing in, it shows when the pen gets to it.
+              ...(drawIn ? revealAt(x.at(from)) : {}),
+            },
+          }),
+        dots.length > 0 &&
+          h(
+            'g',
+            { class: 'tc-points' },
+            dots.map(([cx, cy]) =>
+              pointMark(
+                shape,
+                index,
+                cx,
+                'tc-point',
+                round(cx),
+                round(cy),
+                pointRadius,
+                revealAt(cx),
+              ),
+            ),
           ),
-        ),
+      ]),
     )
   })
 
+  // Rings pulsing out of the last points, outside the plot clip so they are
+  // whole at its edge; in the threshold color when the line ends below it.
+  const pulses =
+    points === 'pulse' &&
+    h(
+      'g',
+      { key: 'pulses', class: 'tc-pulses', 'aria-hidden': 'true' },
+      series.map((s, index) => {
+        const pts = all[index] ?? []
+        let i = pts.length - 1
+        while (i >= 0 && !pts[i]) i--
+        const point = pts[i]
+        if (!point) return null
+        const stack = stackOf(index)
+        const value = stack ? (stack[i]?.y1 ?? 0) : (s.values[i] as number)
+        const threshold = thresholdOf(s)
+        const below = threshold && value < threshold.value
+        return h(
+          'g',
+          {
+            ...seriesAttrs(s, index),
+            style: { '--tc-series-color': below ? (threshold.color ?? BELOW) : s.color },
+          },
+          h('circle', {
+            class: 'tc-pulse',
+            cx: round(point[0]),
+            cy: round(point[1]),
+            r: pointRadius,
+          }),
+        )
+      }),
+    )
+
   const content = [
-    h('defs', { key: 'defs' }, layout.clip.def, gradient && fadeMask(fadeId), cuts),
+    h(
+      'defs',
+      { key: 'defs' },
+      layout.clip.def,
+      gradient && fadeMask(fadeId),
+      cuts,
+      glowId && glowFilter(glowId, layout.area),
+      filled && series.some((s) => visible(s) && cutAt(s) >= 0) && hatchMask(hatchId),
+    ),
     layout.background,
     // Layers are keyed: an annotation band or a grid that comes and goes must not
     // shift the series list onto another node (that would recreate every series).
-    h('g', { key: 'series', class: 'tc-series-list', 'clip-path': layout.clip.url }, areas, lines),
+    // Under the lines and their dots, but outside the plot clip.
+    pulses,
+    h(
+      'g',
+      {
+        key: 'series',
+        class: ['tc-series-list', drawIn && 'tc-draw'],
+        'clip-path': layout.clip.url,
+      },
+      areas,
+      lines,
+    ),
     layout.foreground,
     // Where each line ends: its last point (the running total in a stack).
     ends?.layer(all, layout.area),
   ]
   return { content, interaction }
+}
+
+/** Color of values below a threshold without a color of its own (as `.tc-threshold-below`). */
+const BELOW = 'var(--tc-negative-color, var(--tc-color-8))'
+
+/** The `threshold` of a series, when its value is a finite number. */
+function thresholdOf(s: Series): { value: number; color?: string } | null {
+  const { threshold } = s
+  const value = typeof threshold === 'object' && threshold ? threshold.value : threshold
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  const color = typeof threshold === 'object' ? threshold.color : undefined
+  return color === undefined ? { value } : { value, color }
 }
 
 /**
@@ -279,4 +464,35 @@ export const line: ChartType<LineOptions> = {
   render: (options, ctx) => renderLines(options, ctx, false),
   legend: (options) => seriesLegend(options.data),
   table: (options, ctx, limit) => seriesTable(options, ctx, limit),
+}
+
+/**
+ * The blur under glowing lines, a little below them. It covers the plot in
+ * user space: a flat line has no height for a box relative to it.
+ */
+function glowFilter(id: string, area: Rect): VNode {
+  return h(
+    'filter',
+    {
+      id,
+      filterUnits: 'userSpaceOnUse',
+      x: round(area.x - 20),
+      y: round(area.y - 20),
+      width: round(area.width + 40),
+      height: round(area.height + 40),
+    },
+    h('feOffset', { dy: 3 }),
+    h('feGaussianBlur', { stdDeviation: 4 }),
+  )
+}
+
+/** Length of the drawn segments through `points`, in pixels (gaps skipped). */
+function pathLength(points: readonly Point[]): number {
+  let length = 0
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]
+    const b = points[i]
+    if (a && b) length += Math.hypot(b[0] - a[0], b[1] - a[1])
+  }
+  return length
 }

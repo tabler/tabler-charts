@@ -311,3 +311,54 @@ describe('point annotations', () => {
     })
   })
 })
+
+describe('callouts', () => {
+  const box = (node: VNode, i = 0) => {
+    const r = findByClass(node, 'tc-annotation-callout')[i]
+    const x = num(r?.attrs.x)
+    const y = num(r?.attrs.y)
+    return { l: x, t: y, r: x + num(r?.attrs.width), b: y + num(r?.attrs.height) }
+  }
+
+  test('a point label goes in a box set off from the dot, a line leading back', () => {
+    const node = render({ annotations: [{ x: 'Q2', y: 30, label: 'Launch', callout: true }] })
+    const [dot] = findByClass(node, 'tc-annotation-dot')
+    const [leader] = findByClass(node, 'tc-annotation-leader')
+    const { l, t, r, b } = box(node)
+    const cx = num(dot?.attrs.cx)
+    const cy = num(dot?.attrs.cy)
+    // Up and to the right of the dot, clear of it.
+    expect(l).toBeGreaterThan(cx)
+    expect(b).toBeLessThan(cy - 10)
+    // The leader runs from just off the dot to the box's nearest corner.
+    expect(Math.hypot(num(leader?.attrs.x1) - cx, num(leader?.attrs.y1) - cy)).toBeCloseTo(6, 0)
+    expect([num(leader?.attrs.x2), num(leader?.attrs.y2)]).toEqual([l, b])
+    // The text is inside the box.
+    const [text] = findByClass(node, 'tc-annotation-callout-label')
+    expect(text?.children).toEqual(['Launch'])
+    expect(num(text?.attrs.x)).toBeGreaterThan(l)
+    expect(num(text?.attrs.y)).toBeLessThan(b)
+    expect(num(text?.attrs.y)).toBeGreaterThan(t)
+    expect(r).toBeLessThanOrEqual(400)
+  })
+
+  test('near the top it hangs below the dot; two callouts do not cover each other', () => {
+    const node = render({
+      annotations: [
+        { x: 'Q4', y: 40, label: 'Record', callout: true },
+        { x: 'Q3', y: 20, label: 'Dip', callout: true },
+      ],
+    })
+    const [top] = findByClass(node, 'tc-annotation-dot')
+    expect(box(node).t).toBeGreaterThan(num(top?.attrs.cy))
+    const a = box(node, 0)
+    const b = box(node, 1)
+    expect(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t).toBe(true)
+  })
+
+  test('without callout a point keeps its plain label', () => {
+    const node = render({ annotations: [{ x: 'Q2', y: 30, label: 'Launch' }] })
+    expect(findByClass(node, 'tc-annotation-callout')).toHaveLength(0)
+    expect(findByClass(node, 'tc-annotation-leader')).toHaveLength(0)
+  })
+})

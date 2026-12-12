@@ -103,3 +103,55 @@ describe('endLabels', () => {
     }
   })
 })
+
+describe('endLabels.change', () => {
+  const changes = (config: Partial<ChartConfig<LineOptions>>) =>
+    findByClass(render(config), 'tc-end-label-change').map((t) => [
+      String(t.attrs.class),
+      textOf(t),
+    ])
+
+  test('writes the change from the first value, with an arrow and its direction', () => {
+    expect(changes({ endLabels: { change: true } })).toEqual([
+      ['tc-end-label-change tc-end-label-up', '▲ 300%'],
+      ['tc-end-label-change tc-end-label-up', '▲ 680%'],
+    ])
+  })
+
+  test("'previous' compares with the value before the last", () => {
+    const data = {
+      labels: ['Jan', 'Feb', 'Mar'],
+      series: [
+        { name: 'A', values: [10, 40, 30] },
+        { name: 'B', values: [5, 8, 8] },
+        { name: 'C', values: [-4, null, -2] },
+      ],
+    }
+    expect(changes({ data, endLabels: { change: 'previous' } })).toEqual([
+      ['tc-end-label-change tc-end-label-down', '▼ 25%'],
+      ['tc-end-label-change tc-end-label-flat', '0%'],
+      // Gaps are skipped; a negative base still reads by its size.
+      ['tc-end-label-change tc-end-label-up', '▲ 50%'],
+    ])
+  })
+
+  test('is left out from zero, a single value, and by default', () => {
+    const data = {
+      labels: ['Jan', 'Feb'],
+      series: [
+        { name: 'A', values: [0, 4] },
+        { name: 'B', values: [null, 3] },
+      ],
+    }
+    expect(changes({ data, endLabels: { change: true } })).toEqual([])
+    expect(changes({ endLabels: true })).toEqual([])
+  })
+
+  test('takes room beside the plot, and goes outermost on the left', () => {
+    const without = plotEnd(render({ endLabels: true }))
+    expect(plotEnd(render({ endLabels: { change: true } }))).toBeLessThan(without)
+    const [label] = texts(render({ endLabels: { change: true }, rtl: true }))
+    const first = label?.children[0] as VNode
+    expect(String(first.attrs.class)).toContain('tc-end-label-change')
+  })
+})

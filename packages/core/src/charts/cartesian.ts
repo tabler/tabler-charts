@@ -25,7 +25,7 @@ import { type BandKey, type BandScale, band, point } from '../scales/band.ts'
 import { extent } from '../scales/extent.ts'
 import { type LinearScale, linear } from '../scales/linear.ts'
 import { niceDomain } from '../scales/ticks.ts'
-import { type ClassValue, h, type Props, type VNode } from '../vnode.ts'
+import { type ClassValue, h, type Props, type StyleValue, type VNode } from '../vnode.ts'
 import type { Annotation } from './annotations.ts'
 import { finite } from './clean.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
@@ -60,11 +60,25 @@ export interface Series {
   /**
    * Dash the line only from this label on (a forecast, provisional figures):
    * it stays solid up to the label and takes `dash` (`'5 4'` when left out)
-   * after it. Line and area charts.
+   * after it. Line and area charts; past it the area is hatched
+   * (`--tc-forecast-hatch` / `--tc-forecast-wash`), and in bar charts the
+   * bars after the label are lighter (`--tc-forecast-bar-opacity`).
    */
   dashFrom?: Label
   /** Line width in pixels; overrides `--tc-stroke-width` via `--tc-series-width`. */
   width?: number
+  /**
+   * Color the series by value: the part of the line (its area and dots too)
+   * below `value` takes `color`, `--tc-negative-color` when left out (the
+   * palette's red by default); the rest keeps the series color. A number is
+   * the value alone. Line and area charts.
+   *
+   * ```ts
+   * { name: 'Profit', values: [4, -2, 3], threshold: 0 }
+   * { name: 'Uptime', values: [99.9, 99.2], threshold: { value: 99.5, color: '#d63939' } }
+   * ```
+   */
+  threshold?: number | { value: number; color?: string }
   /**
    * In a `bar` chart, draw this series as a line or a filled area over the
    * bars instead (it is left out of stacks). Needs the line module
@@ -338,11 +352,21 @@ export function pointMark(
   cx: number,
   cy: number,
   r: number,
+  style?: StyleValue,
 ): VNode {
   return shape
-    ? h('path', { key, class: [cls, 'tc-marker'], d: shape(slot, cx, cy, r) })
-    : h('circle', { key, class: cls, cx, cy, r })
+    ? h('path', { key, class: [cls, 'tc-marker'], d: shape(slot, cx, cy, r), style })
+    : h('circle', { key, class: cls, cx, cy, r, style })
 }
+
+/**
+ * Where a mark stands among `count` categories, `0…1` in `--tc-at`: entrance
+ * animations wait for it (`--tc-stagger`), so marks come in one after another
+ * in reading order instead of all at once.
+ */
+export const staggerStyle = (index: number, count: number): Record<string, number> => ({
+  '--tc-at': count > 1 ? Math.round((index / (count - 1)) * 100) / 100 : 0,
+})
 
 /** The tick count asked for on an axis (a number up to 100), or `auto`. */
 export const tickCount = (axis: { ticks?: number } | undefined, auto: number): number =>
@@ -745,11 +769,12 @@ export function categoryInteraction(
   layout: CartesianLayout,
   options: CartesianOptions,
   ctx: RenderContext,
+  /** Where a value sits (and its color, when it differs from the series'). */
   anchor: (
     seriesIndex: number,
     index: number,
     value: number,
-  ) => { x: number; y: number; box?: Rect },
+  ) => { x: number; y: number; box?: Rect; color?: string },
   markAt?: (x: number, y: number, index: number) => number | undefined,
 ): Interaction {
   const { area, x, labels, horizontal } = layout
@@ -802,7 +827,9 @@ export function categoryInteraction(
         text: value === null ? '–' : (formats[seriesIndex] as (v: number) => string)(value),
         ...point,
       }
-      if (series.color) item.color = series.color
+      // The anchor may color a value apart from its series (below a threshold).
+      if (item.color === undefined) delete item.color
+      if (series.color && !item.color) item.color = series.color
       items.push(item)
     })
     // Horizontal bars run the categories along y: the hit sits at the plot center on x.

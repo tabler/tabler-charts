@@ -3,7 +3,7 @@ import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
 import { formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets } from '../layout.ts'
-import { arcNode, sweep as sweepArcs } from '../render/sweep.ts'
+import { arcNode, centerProps, countNode, sweep as sweepArcs } from '../render/sweep.ts'
 import { arcCentroid, arcPathStable, DEG, HALO } from '../shapes/arc.ts'
 import { type ClassValue, h } from '../vnode.ts'
 import { cleanData, cleanItems, isRecord } from './clean.ts'
@@ -235,17 +235,12 @@ function renderGauge(options: GaugeOptions, ctx: RenderContext): RenderResult {
       h(
         'g',
         { class: 'tc-gauge-center', 'aria-hidden': 'true' },
-        h(
-          'text',
-          {
-            class: 'tc-gauge-value',
-            x: cx,
-            y: cy,
-            dy: centerLabel ? '0' : '0.35em',
-            'text-anchor': 'middle',
-          },
-          centerValue,
-        ),
+        // The share counts up with the ring; a text of your own stays as it is.
+        center?.value === undefined && first
+          ? countNode(centerProps('tc-gauge-value', cx, cy, centerLabel), fraction(first), (v) =>
+              share.format(v),
+            )
+          : h('text', centerProps('tc-gauge-value', cx, cy, centerLabel), centerValue),
         centerLabel &&
           h(
             'text',

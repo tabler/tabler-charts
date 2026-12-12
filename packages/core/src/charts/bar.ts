@@ -1,4 +1,5 @@
 import type { ChartType } from '../chart.ts'
+import { type BarDirection, barFadeMasks } from '../components/fade.ts'
 import { feature } from '../features.ts'
 import { barPath, hbarPath } from '../shapes/bar.ts'
 import type { Curve, Point } from '../shapes/path.ts'
@@ -17,6 +18,7 @@ import {
   seriesLegend,
   seriesScale,
   seriesTable,
+  staggerStyle,
   windowed,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
@@ -45,6 +47,17 @@ export interface BarOptions extends CartesianOptions {
   orientation?: 'vertical' | 'horizontal'
   /** Interpolation of series drawn as lines (`series.type`). Defaults to `'monotone'`. */
   curve?: Curve
+  /**
+   * Bar fill: one flat color, or a gradient that keeps the series color at
+   * the data end and fades toward the base (strength set by
+   * `--tc-bar-gradient-start` / `--tc-bar-gradient-end`). Defaults to `'solid'`.
+   */
+  fill?: 'solid' | 'gradient'
+  /**
+   * Draw a track behind every bar, across the whole value axis, so each bar
+   * reads as a share of the plot (colored by `--tc-bar-track-color`). Defaults to `false`.
+   */
+  track?: boolean
 }
 
 /**
@@ -72,7 +85,10 @@ export const bar: ChartType<BarOptions> = {
       stacked = false,
       orientation = 'vertical',
       curve = 'monotone',
+      fill = 'solid',
     } = options
+    const gradient = fill === 'gradient'
+    const fadeId = `${ctx.id}-bar-fade`
     const horizontal = orientation === 'horizontal'
     const { series } = options.data
     const count = resolveLabels(options.data).length
@@ -215,8 +231,30 @@ export const bar: ChartType<BarOptions> = {
       },
     )
 
-    const groups = series.map(
-      (s, index) =>
+    // One track per column of each category (a stack shares one), end to end.
+    const tracks =
+      options.track &&
+      h(
+        'g',
+        { key: 'tracks', class: 'tc-bar-tracks', 'aria-hidden': 'true' },
+        [...new Map([...slots].map(([index, slot]) => [slot, index])).values()].flatMap((index) => {
+          const y = scaleOf(index)
+          const draw = horizontal ? hbarPath : barPath
+          return labels.map((label, i) =>
+            h('path', {
+              key: `${slots.get(index)}-${labelKey(label)}`,
+              class: 'tc-bar-track',
+              d: draw(barLeft(index, i), barWidth, y(y.domain[0]), y(y.domain[1]), radius),
+            }),
+          )
+        }),
+      )
+
+    const keys = labels.map(labelKey)
+    const groups = series.map((s, index) => {
+      // Past `dashFrom` the bars are a forecast: lighter.
+      const from = s.dashFrom == null ? -1 : keys.indexOf(labelKey(s.dashFrom))
+      return (
         slots.has(index) &&
         h(
           'g',
@@ -232,9 +270,24 @@ export const bar: ChartType<BarOptions> = {
             const inner = seg.y0 === 0 ? 0 : away * gap
             const rounded = !inStack(index) || (negative ? outer[i]?.down : outer[i]?.up) === index
             const draw = horizontal ? hbarPath : barPath
+            // The data end keeps the color: the mask fades the bar the way it grows.
+            const direction: BarDirection = horizontal
+              ? away > 0
+                ? 'right'
+                : 'left'
+              : away > 0
+                ? 'down'
+                : 'up'
             return h('path', {
               key: labelKey(label),
-              class: ['tc-bar', negative && 'tc-bar-negative', horizontal && 'tc-bar-horizontal'],
+              class: [
+                'tc-bar',
+                negative && 'tc-bar-negative',
+                horizontal && 'tc-bar-horizontal',
+                from >= 0 && i > from && 'tc-bar-forecast',
+              ],
+              style: staggerStyle(i, labels.length),
+              mask: gradient ? `url(#${fadeId}-${direction})` : undefined,
               d: draw(
                 barLeft(index, i),
                 barWidth,
@@ -244,8 +297,9 @@ export const bar: ChartType<BarOptions> = {
               ),
             })
           }),
-        ),
-    )
+        )
+      )
+    })
 
     // Lines through the band centers, drawn after (over) every bar. The path
     // generators come with the line module, so plain bar charts do not ship them.
@@ -273,13 +327,14 @@ export const bar: ChartType<BarOptions> = {
     })
 
     const content = [
-      h('defs', { key: 'defs' }, layout.clip.def),
+      h('defs', { key: 'defs' }, layout.clip.def, gradient && barFadeMasks(fadeId)),
       layout.background,
       // Layers are keyed: an annotation band or a grid that comes and goes must not
       // shift the series list onto another node (that would recreate every series).
       h(
         'g',
         { key: 'series', class: 'tc-series-list', 'clip-path': layout.clip.url },
+        tracks,
         groups,
         lines,
       ),
