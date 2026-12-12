@@ -20,13 +20,14 @@ import {
   markerShape,
   pointMark,
   resolveLabels,
+  type Series,
   seriesAttrs,
   seriesKey,
-  seriesLegend,
   seriesTable,
   tickCount,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
+import { legendItems } from './named.ts'
 
 /** Options for the radial value axis. */
 export interface RadialAxisOptions {
@@ -43,9 +44,21 @@ export interface RadialAxisOptions {
   format?: NumberFormat
 }
 
+/** A radar series: the chart's `fill` and `points` can be set for it alone. */
+export interface RadarSeries extends Series {
+  /** Fill this polygon; overrides the chart's `fill`. */
+  fill?: boolean
+  /** Draw a dot on every value of this series; overrides the chart's `points`. */
+  points?: boolean
+}
+
+export interface RadarData extends CartesianData {
+  series: readonly RadarSeries[]
+}
+
 export interface RadarOptions {
   /** One spoke per label, one polygon per series. */
-  data: CartesianData
+  data: RadarData
   /** The radial value axis. */
   r?: RadialAxisOptions
   /** Format of the spoke labels (axis, tooltips and the table). */
@@ -66,6 +79,9 @@ export interface RadarOptions {
   /** Extra space around the chart, in pixels. */
   padding?: InsetsInput
 }
+
+/** A series' own flag when it is one (data may hold anything), else the chart's. */
+const own = (flag: unknown, chart: boolean): boolean => (typeof flag === 'boolean' ? flag : chart)
 
 /** Space between the outer ring and the spoke labels. */
 const LABEL_GAP = 8
@@ -281,9 +297,9 @@ function renderRadar(options: RadarOptions, ctx: RenderContext): RenderResult {
     return h(
       'g',
       seriesAttrs(s, index),
-      fill && h('path', { class: 'tc-area', d }),
+      own(s.fill, fill) && h('path', { class: 'tc-area', d }),
       h('path', { class: 'tc-line', d }),
-      points &&
+      own(s.points, points) &&
         h(
           'g',
           { class: 'tc-points' },
@@ -393,7 +409,18 @@ export const radar: ChartType<RadarOptions> = {
   name: 'radar',
   clean: cleanData(cleanSeries),
   render: renderRadar,
-  legend: (options) => seriesLegend(options.data),
+  // Each entry is a short line in the style of its series, dashed or not, with
+  // its dot when the series has points.
+  legend: (options) =>
+    legendItems(options.data.series).map((item, i) => {
+      const s = options.data.series[i] as RadarSeries
+      const { dash } = s
+      item.line = {
+        dash: Number.isFinite(dash) ? `${dash}px` : (dash as string | undefined),
+        point: own(s.points, options.points ?? false),
+      }
+      return item
+    }),
   table: (options, ctx, limit) =>
     seriesTable(
       {
