@@ -1,5 +1,5 @@
 import type { ChartConfig, RenderContext } from './chart.ts'
-import type { annotationLayers, annotationValues } from './charts/annotations.ts'
+import type { annotationHead, annotationLayers, annotationValues } from './charts/annotations.ts'
 import type { dateLabels } from './charts/dates.ts'
 import type { endLabels } from './charts/end-labels.ts'
 import type { logDomain, logTicks } from './charts/log-axis.ts'
@@ -46,7 +46,11 @@ export interface Features {
   /** Line and area paths behind `series.type: 'line' | 'area'` in bar charts. */
   line?: { linePath: typeof linePath; areaPath: typeof areaPath }
   /** Reference lines and bands behind `annotations` in cartesian charts. */
-  annotations?: { layers: typeof annotationLayers; values: typeof annotationValues }
+  annotations?: {
+    layers: typeof annotationLayers
+    values: typeof annotationValues
+    head: typeof annotationHead
+  }
   /** Names and last values at the end of lines, behind `endLabels`. */
   'end-labels'?: typeof endLabels
   /** Names beside the slices of a pie, behind its `labels`. */

@@ -87,6 +87,31 @@ describe('annotations', () => {
     expect(lines(render({ annotations: [{ x: 'Q9' }] }))).toHaveLength(0)
   })
 
+  test('the label of a line across the bars stands above the plot, which makes room for it', () => {
+    const config = { type: bar, orientation: 'horizontal' } as const
+    const plain = render({ ...config, annotations: [{ y: 25 }] } as never)
+    const node = render({ ...config, annotations: [{ y: 25, label: 'Avg' }] } as never)
+    const top = (n: VNode) => num(lines(n)[0]?.attrs.y1)
+    expect(top(node)).toBeGreaterThan(top(plain))
+    const label = findByClass(node, 'tc-annotation-label')[0]
+    expect(num(label?.attrs.y)).toBeLessThan(top(node))
+    // Centered on the line.
+    const w = estimateTextWidth('Avg', 12 * 0.92)
+    expect(num(label?.attrs.x) + w / 2).toBeCloseTo(num(lines(node)[0]?.attrs.x1), 0)
+    // A category line on vertical bars too; a label at the start stays inside.
+    const event = render({ type: bar, annotations: [{ x: 'Q2', label: 'Launch' }] } as never)
+    expect(num(findByClass(event, 'tc-annotation-label')[0]?.attrs.y)).toBeLessThan(
+      num(lines(event)[0]?.attrs.y1),
+    )
+    const start = render({
+      type: bar,
+      annotations: [{ x: 'Q2', label: 'L', position: 'start' }],
+    } as never)
+    expect(num(findByClass(start, 'tc-annotation-label')[0]?.attrs.y)).toBeGreaterThan(
+      num(lines(start)[0]?.attrs.y1),
+    )
+  })
+
   test('a category band covers whole bands, from the first to the last', () => {
     const node = render({ type: bar, annotations: [{ x: ['Q2', 'Q3'], label: 'Promo' }] } as never)
     const d = String(findByClass(node, 'tc-annotation-band')[0]?.attrs.d)

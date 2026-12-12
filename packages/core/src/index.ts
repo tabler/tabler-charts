@@ -8,7 +8,7 @@
  * download or a zoom do not carry their code.
  */
 
-import { annotationLayers, annotationValues } from './charts/annotations.ts'
+import { annotationHead, annotationLayers, annotationValues } from './charts/annotations.ts'
 import { dateLabels } from './charts/dates.ts'
 import { endLabels } from './charts/end-labels.ts'
 import { logDomain, logTicks } from './charts/log-axis.ts'
@@ -32,7 +32,7 @@ register({
   log: { scale: log, domain: logDomain, ticks: logTicks },
   decimate: lttbIndices,
   line: { linePath, areaPath },
-  annotations: { layers: annotationLayers, values: annotationValues },
+  annotations: { layers: annotationLayers, values: annotationValues, head: annotationHead },
   'end-labels': endLabels,
   'slice-labels': sliceLabels,
   patterns: patternFills,

@@ -1,4 +1,4 @@
-import { estimateTextWidth, type Rect, round } from '../layout.ts'
+import { estimateTextWidth, LINE_HEIGHT, type Rect, round } from '../layout.ts'
 import type { BandKey, BandScale } from '../scales/band.ts'
 import { type ClassValue, h, type VNode } from '../vnode.ts'
 import { labelKey, toMs } from './cartesian.ts'
@@ -111,6 +111,29 @@ export function annotationValues(annotations: readonly Annotation[] | undefined)
   return out
 }
 
+/** Room under the label of a line above the plot, between its baseline and the plot's top edge. */
+const PAD = 4
+
+/**
+ * Pixels the plot needs above it for the labels of lines that cross it from
+ * bottom to top (a value line on horizontal bars, a category line on
+ * vertical ones): those labels stand above the plot, off the bars.
+ */
+export function annotationHead(
+  annotations: readonly Annotation[] | undefined,
+  horizontal: boolean,
+  fontSize: number,
+): number {
+  const up = (cleanAnnotations(annotations) ?? []).some(
+    (a) =>
+      a.label &&
+      a.position !== 'start' &&
+      !(a.x !== undefined && a.y !== undefined) &&
+      (horizontal ? a.y !== undefined && !isPair(a.y) : a.x !== undefined && !isPair(a.x)),
+  )
+  return up ? Math.ceil(fontSize * 0.92 * LINE_HEIGHT + PAD) : 0
+}
+
 /**
  * Annotation layers: bands go below the series, lines and labels above
  * them. Annotations outside the plot area are skipped.
@@ -131,7 +154,7 @@ export function annotationLayers(
   const y0 = area.y
   const y1 = area.y + area.height
   const inside = (p: number, lo: number, hi: number) => p >= lo - 0.5 && p <= hi + 0.5
-  const pad = 4
+  const pad = PAD
   /**
    * Where an annotation lands: the pixel span it covers within the plot, and
    * whether it runs across x (a vertical line); `undefined` when it is off
@@ -355,6 +378,10 @@ export function annotationLayers(
       const line = a1 - a0 <= 0.5
       // [left edge, baseline] of each spot.
       const spots: [number, number][] = []
+      if (vertical && line && end) {
+        // Above the plot, centered on the line (the layout keeps room for it), kept within the plot's width.
+        spots.push([Math.min(Math.max(a0 - w / 2, x0), x1 - w), y0 - pad])
+      }
       if (vertical) {
         // Beside a line or at the start of a band; on the other side if it would
         // run out, and then on the other side anyway, stepping along the line.
