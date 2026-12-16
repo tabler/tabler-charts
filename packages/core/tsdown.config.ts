@@ -19,6 +19,7 @@ export default defineConfig({
     'src/sankey.ts',
     'src/parliament.ts',
     'src/percentage-bar.ts',
+    'src/bullet.ts',
     'src/treemap.ts',
     'src/funnel.ts',
     'src/range-bar.ts',

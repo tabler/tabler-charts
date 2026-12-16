@@ -5,6 +5,7 @@ import { areaDemo } from './demos/area.ts'
 import { barDemo } from './demos/bar.ts'
 import { bootstrapDemo } from './demos/bootstrap.ts'
 import { brushDemo } from './demos/brush.ts'
+import { bulletDemo } from './demos/bullet.ts'
 import { calendarDemo } from './demos/calendar.ts'
 import { candlestickDemo } from './demos/candlestick.ts'
 import { customType } from './demos/custom-type.ts'
@@ -50,6 +51,7 @@ const demos: Demo[] = [
   gaugeDemo,
   parliamentDemo,
   percentageBarDemo,
+  bulletDemo,
   treemapDemo,
   funnelDemo,
   rangeBarDemo,
