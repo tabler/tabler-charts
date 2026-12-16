@@ -360,7 +360,7 @@ function assertType(config: ChartConfig<object>): void {
   }
 }
 
-const POSITIONS: readonly unknown[] = ['top', 'bottom', 'left', 'right', 'auto']
+const POSITIONS: readonly unknown[] = ['top', 'bottom', 'left', 'right', 'auto', 'auto-left']
 
 /** Legend entries of a config, whether a legend is shown and where. */
 export interface ResolvedLegend {

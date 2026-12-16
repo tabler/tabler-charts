@@ -153,11 +153,12 @@ export function legend(): ChartPlugin {
           render(el, legendContent(legend.items, hidden, swatchShape(config)), adopt)
           adopt = null
           const { position } = legend
-          const beside = position === 'auto' ? 'right' : position
+          const auto = position === 'auto' || position === 'auto-left'
+          const beside = auto ? (position === 'auto' ? 'right' : 'left') : position
           // Beside the chart, sides swap in a right-to-left chart.
           put((chart.rtl && MIRROR[beside]) || beside)
           // Beside the chart when it keeps two thirds of the container, else below it.
-          if (position === 'auto' && (el.offsetWidth + gap()) * 3 > host.clientWidth) put('bottom')
+          if (auto && (el.offsetWidth + gap()) * 3 > host.clientWidth) put('bottom')
         },
         // With its margin: the gap to the chart is taken from the container too.
         reservedHeight() {

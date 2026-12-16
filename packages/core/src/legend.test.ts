@@ -323,7 +323,7 @@ describe('legend beside the chart', () => {
   })
 
   test('resolveLegend() takes every position, and the top for anything else', () => {
-    for (const position of ['top', 'bottom', 'left', 'right', 'auto'] as const) {
+    for (const position of ['top', 'bottom', 'left', 'right', 'auto', 'auto-left'] as const) {
       expect(resolveLegend({ ...base, legend: { position } }).position).toBe(position)
     }
     expect(resolveLegend({ ...base, legend: { position: 'middle' as never } }).position).toBe('top')
@@ -397,6 +397,22 @@ describe('legend beside the chart', () => {
     expect(legendOf()?.dataset.position).toBe('bottom')
     expect(svgOf()?.nextElementSibling).toBe(legendOf())
     expect(chart.size.width).toBe(300)
+  })
+
+  test('auto-left: as auto, but on the left (the right in a right-to-left chart)', () => {
+    layout(600)
+    chart = new Chart(el, { ...fluid, legend: { position: 'auto-left' } })
+    expect(legendOf()?.dataset.position).toBe('left')
+    expect(legendOf()?.nextElementSibling).toBe(svgOf())
+    chart.destroy()
+    chart = new Chart(el, { ...fluid, rtl: true, legend: { position: 'auto-left' } })
+    expect(legendOf()?.dataset.position).toBe('right')
+    chart.destroy()
+    vi.restoreAllMocks()
+    layout(300)
+    chart = new Chart(el, { ...fluid, legend: { position: 'auto-left' } })
+    expect(legendOf()?.dataset.position).toBe('bottom')
+    expect(svgOf()?.nextElementSibling).toBe(legendOf())
   })
 
   test('a legend above or below is never measured for its width', () => {

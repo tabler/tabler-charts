@@ -76,7 +76,7 @@ function optionsOf(element: HTMLElement): Record<string, unknown> {
     const name = key.charAt(2).toLowerCase() + key.slice(3)
     if (RESERVED.has(name)) continue
     out[name] =
-      name === 'legend' && /^(top|bottom|left|right|auto)$/.test(value)
+      name === 'legend' && /^(top|bottom|left|right|auto(-left)?)$/.test(value)
         ? { position: value }
         : name === 'tooltip' && value === 'light'
           ? { theme: 'light' }

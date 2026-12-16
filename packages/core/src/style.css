@@ -656,6 +656,14 @@
   animation: tc-fade-in var(--tc-duration) var(--tc-easing);
 }
 
+/* On the slices of a pie or donut: white with a soft dark halo in both themes, since
+   the slices are mid-tones in both. Recolor them for a palette of pale slices. */
+:where(.tc-chart-pie, .tc-chart-donut) .tc-value-label {
+  fill: var(--tc-slice-value-color, #ffffff);
+  stroke: var(--tc-slice-value-halo, rgb(0 0 0 / 45%));
+  stroke-width: 2px;
+}
+
 /* Badges (valueLabels: { badge: true }): the value in a pill of its series' color. */
 .tc-value-badge {
   transition: transform var(--tc-duration) var(--tc-easing);
@@ -1367,19 +1375,22 @@
 
 /*
  * A legend beside the chart: the container lays them out in two columns,
- * the legend's as wide as its entries. Anything else spans both. The legend
+ * the legend's as wide as its entries, up to 16em or a third of the container
+ * (less the gap and a pixel of rounding: the share `position: 'auto'` allows),
+ * whichever is more. Anything else spans both. The legend
  * plugin marks the container (a class, not :has(), which the browser would
  * check again on every change to the page).
  */
 :where(.tc-legend-beside) {
+  --tc-legend-column: fit-content(max(var(--tc-font-size) * 16, 100% / 3 - 17px));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) var(--tc-legend-column);
   align-items: center;
   column-gap: 16px;
 }
 
 :where(.tc-legend-beside.tc-legend-start) {
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: var(--tc-legend-column) minmax(0, 1fr);
 }
 
 :where(.tc-legend-beside) > :not(.tc-legend, svg.tc-chart) {
@@ -1388,7 +1399,7 @@
 
 .tc-legend:is([data-position="left"], [data-position="right"]) {
   justify-self: start;
-  max-width: 16em;
+  min-width: 0;
   margin: 0;
 }
 
@@ -1402,6 +1413,8 @@
   flex-wrap: wrap;
   /* Rows of entries 24px apart at least (WCAG 2.2 target size). */
   gap: 4px 12px;
+  /* The swatches start at the edge of the chart, not inside the padding of their buttons. */
+  margin-inline-start: -4px;
 }
 
 .tc-legend-item {

@@ -18,7 +18,7 @@ afterEach(() => {
 
 describe('data API', () => {
   test('data-tc-legend takes every position, and true or false', async () => {
-    document.body.innerHTML = ['left', 'right', 'auto', 'top', 'false']
+    document.body.innerHTML = ['left', 'right', 'auto', 'auto-left', 'top', 'false']
       .map(
         (v) =>
           `<div data-tc-chart="donut" data-tc-legend="${v}" data-tc-data='[{"name":"A","value":1}]'></div>`,
@@ -29,6 +29,7 @@ describe('data API', () => {
       { position: 'left' },
       { position: 'right' },
       { position: 'auto' },
+      { position: 'auto-left' },
       { position: 'top' },
       false,
     ])
