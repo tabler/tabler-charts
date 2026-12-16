@@ -54,6 +54,41 @@ function placePointer(hover: NonNullable<ScreenshotPage['hover']>): void {
   document.documentElement.dataset.screenshotHover = `${x},${y}`
 }
 
+/**
+ * With `&record` in the URL the page's time stands still, and the capture
+ * script moves it with `seek(ms)`, one frame of the GIF after another: the
+ * CSS animations and the library's own animation frames (a number counting
+ * up) both follow it, so a recording is the same on every machine.
+ */
+let seek: ((time: number) => void) | undefined
+const nativeFrame = window.requestAnimationFrame.bind(window)
+
+function controlTime(): (time: number) => void {
+  let nextId = 1
+  const queue = new Map<number, FrameRequestCallback>()
+  window.requestAnimationFrame = (callback) => {
+    queue.set(nextId, callback)
+    return nextId++
+  }
+  window.cancelAnimationFrame = (id) => {
+    queue.delete(id)
+  }
+  const animations = new Set<Animation>()
+  return (time) => {
+    // A few rounds: a render asks for a frame, and what it draws for another.
+    for (let round = 0; round < 3; round++) {
+      const callbacks = [...queue.values()]
+      queue.clear()
+      for (const callback of callbacks) callback(time)
+    }
+    for (const animation of document.getAnimations()) animations.add(animation)
+    for (const animation of animations) {
+      animation.pause()
+      animation.currentTime = time
+    }
+  }
+}
+
 async function mount(): Promise<ScreenshotPage | undefined> {
   const load = pages[`./pages/${name}.ts`]
   if (!load) {
@@ -61,6 +96,11 @@ async function mount(): Promise<ScreenshotPage | undefined> {
     return undefined
   }
   const page = (await load()).default
+  // Pages without a GIF keep the real clock: their tooltips need it.
+  if (page.gif && params.has('record')) {
+    seek = controlTime()
+    Object.assign(window, { seek })
+  }
 
   document.title = `${page.title} - Tabler Charts screenshots`
   element('title').textContent = page.title
@@ -81,30 +121,41 @@ async function mount(): Promise<ScreenshotPage | undefined> {
     const host = document.createElement('div')
     for (const [prop, value] of Object.entries(page.style ?? {}))
       host.style.setProperty(prop, value)
+    if (page.gif) host.dataset.recorded = ''
     body.append(host)
-    // A picture shows the finished chart, not a frame of its entrance.
+    // A picture shows the finished chart, not a frame of its entrance, unless it is recorded.
     new Chart(host, {
       title: page.title,
       locale: 'en-US',
-      animate: false,
+      animate: page.gif !== undefined,
       ...page.config,
     } as ChartConfig<object>)
   }
   return page
 }
 
-const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+const frames = () => new Promise((done) => nativeFrame(() => nativeFrame(done)))
 
-mount()
+/** Inter in the weights of the frame, before any chart: loading it later would redraw a recorded one. */
+const fonts = () =>
+  Promise.all([400, 500, 600].map((weight) => document.fonts.load(`${weight} 14px Inter`)))
+
+fonts()
+  // Offline the pictures fall back to the system font.
+  .catch(() => {})
+  .then(mount)
   .catch((error) => {
     fail(String((error as Error).stack ?? error))
     return undefined
   })
   // Fonts change label widths, and the resize observers lay the chart out again.
   .then(async (page) => {
+    seek?.(0)
     await document.fonts.ready
     await frames()
+    seek?.(0)
     if (page?.hover) placePointer(page.hover)
+    if (page?.gif) document.documentElement.dataset.screenshotGif = JSON.stringify(page.gif)
   })
   .then(() => {
     document.documentElement.dataset.screenshotReady = 'true'

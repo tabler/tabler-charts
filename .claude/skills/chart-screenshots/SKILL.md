@@ -49,6 +49,7 @@ The second argument is the example's exact `title`. Renaming an example breaks t
 - **Too many categories:** a horizontal bar chart keeps every name up to about fourteen rows. For a longer ranking, override `config.data` with a subset and say so in the `subtitle` (see `bar-balance.ts`). Do not shrink the text.
 - **Legend:** drop it (`legend: false`) when the chart names its series itself (`endLabels`, pie `labels`).
 - **Tooltip:** `hover: { x, y }`, a point of the chart as fractions of its width and height.
+- **Animation:** a page about motion sets `gif: { from, to, hold }` (milliseconds after the chart came in) and becomes `<name>.gif` and `<name>-dark.gif` instead of PNG files; see `line-draw-entrance.ts`.
 - **More than one chart:** `render(body)` instead of `config`; see `dashboard.ts`.
 
 ## 3. Capture

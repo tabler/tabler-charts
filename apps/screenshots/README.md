@@ -6,9 +6,9 @@ Pictures of the charts, made the same way every time: for release notes, the web
 
 - `src/pages/` has one file per picture: a title, a subtitle, the source of the numbers and a chart config. The file name becomes the name of the pictures.
 - `shot.html` and `src/frame.css` are the frame: a 1024×768 canvas with a card and the logo, and the pictures' palette.
-- `captures/` holds the finished PNG files. This folder isn't committed. Run the capture to fill it.
+- `captures/` holds the finished PNG and GIF files. This folder isn't committed. Run the capture to fill it.
 
-Every page is captured in light and dark mode, and in normal and 2× size. That's four files per page: `line.png`, `line@2x.png`, `line-dark.png` and `line-dark@2x.png`.
+Every page is captured in light and dark mode, and in normal and 2× size. That's four files per page: `line.png`, `line@2x.png`, `line-dark.png` and `line-dark@2x.png`. Pages about an animation become GIF files instead.
 
 ## How to use it
 
@@ -47,3 +47,5 @@ To show a tooltip, give the page `hover: { x, y }`, a point of the chart as frac
 A page with more than one chart, or with anything else next to the chart, builds its card by hand with `render(body)` instead of `config`. `src/dom.ts` has the two helpers for that (`el` and `chart`), and `src/frame.css` the pieces such pages are made of: stat tiles, panels, a table. See `dashboard`, `synced` and `table-sparklines`.
 
 A dashboard (four tiles with sparklines, a wide panel and a narrow one) comes from `dashboard({ … })` in `src/dashboard.ts`, which takes the tiles and the two charts. The numbers on the tiles are computed from the same data the charts draw, so they always agree. See `dashboard-saas`.
+
+Animations are off in the pictures. A page whose point is the motion gives `gif: { from, to, hold }`, in milliseconds after the chart came in, and becomes two GIF files (`line-pulse.gif` and `line-pulse-dark.gif`, 1024×768) instead of the PNG files. The capture moves the page's time frame by frame, so a recording has no dropped frames and is the same on every run. The page has one chart from `config`. To see it move, open the page in the browser.
