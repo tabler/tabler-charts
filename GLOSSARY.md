@@ -12,6 +12,10 @@ _Avoid_: chart plugin, renderer
 What a chart type works out from its options alone, before any size or hidden series are known: the grouped, sorted, cleaned data its legend, table and rendering all read.
 _Avoid_: prepared data, state
 
+**Natural height**:
+The height a chart type gives itself at a width when the user sets neither a height nor an aspect ratio, such as the 16 pixels of a percentage bar.
+_Avoid_: default height, auto ratio
+
 **Render result**:
 What a chart type produces for one size: the chart content, and how it answers pointer and keyboard interaction.
 _Avoid_: layout, output

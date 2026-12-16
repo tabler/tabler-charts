@@ -211,17 +211,10 @@ function percentageBarTable(options: PercentageBarModel, ctx: TableContext): Dat
  */
 export const percentageBar: ChartType<PercentageBarOptions, PercentageBarModel> = {
   name: 'percentage-bar',
-  // (The options come with the whole config: its size is defaulted here.)
-  clean: (options) => {
-    const config = options as PercentageBarOptions & { height?: unknown; aspectRatio?: unknown }
-    return {
-      ...config,
-      data: cleanItems(config.data),
-      height: config.height ?? (config.aspectRatio ? undefined : HEIGHT),
-    }
-  },
+  clean: (options) => ({ ...options, data: cleanItems(options.data) }),
   prepare: withSlices,
   render: renderPercentageBar,
+  height: () => HEIGHT,
   legend: slicesLegend,
   table: percentageBarTable,
   valueLabels: { marks: 'cell' },

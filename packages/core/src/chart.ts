@@ -70,9 +70,9 @@ export interface ChartType<
   /** The chart content for a size: bare content, or with its interaction. */
   render(model: M, context: RenderContext): ChildInput | RenderResult
   /**
-   * Height in pixels at a width, for a type whose proportions are not one
-   * ratio (parts of it keep their size as it narrows). Asked when `height`
-   * is not set; `undefined` leaves it to `aspectRatio`.
+   * Height in pixels at a width, for a type that is not half as tall as it is
+   * wide. Asked only when neither `height` nor `aspectRatio` is set;
+   * `undefined` leaves it at the usual half of the width.
    */
   height?(model: M, width: number): number | undefined
   /** Entries for the legend (series, slices); charts without it get no legend. */
@@ -256,8 +256,18 @@ const DEFAULT_FONT_SIZE = 12
 let uid = 0
 const nextId = (): string => `tc-${++uid}`
 
-/** Resolve the final pixel size from options and the measured container size. */
+/**
+ * Resolve the final pixel size from options and the measured container size.
+ * The height is the first of these that is set: `height` (in pixels, or the
+ * container's), the width by `aspectRatio`, the chart type's own height, half
+ * of the width.
+ */
 export function resolveSize(options: BaseOptions, measured?: Partial<Size>): Size {
+  return sizeOf(cleanData(options as ChartConfig<object>), measured)
+}
+
+/** `resolveSize()` for a config that is cleaned already. */
+function sizeOf(options: ChartConfig<object>, measured?: Partial<Size>): Size {
   const measuredWidth = measured?.width ?? 0
   // (Sizes that are not finite numbers count as not set.)
   const width = Math.max(
@@ -270,16 +280,14 @@ export function resolveSize(options: BaseOptions, measured?: Partial<Size>): Siz
           : DEFAULT_WIDTH,
     ),
   )
-  const ratio =
-    options.aspectRatio && options.aspectRatio > 0 ? options.aspectRatio : DEFAULT_ASPECT_RATIO
+  const ratio = options.aspectRatio
   const height = Number.isFinite(options.height)
     ? (options.height as number)
     : options.height === 'container' && (measured?.height ?? 0) > 0
       ? (measured?.height as number)
-      : ((options as Partial<ChartConfig>).type?.height?.(
-          chartModel(options as ChartConfig),
-          width,
-        ) ?? width / ratio)
+      : ratio && ratio > 0
+        ? width / ratio
+        : (options.type?.height?.(chartModel(options), width) ?? width / DEFAULT_ASPECT_RATIO)
   return { width, height: Math.max(0, Math.round(height)) }
 }
 
@@ -676,7 +684,7 @@ export class Chart<O extends object = object> {
     if (reserved && !within) {
       measured = { ...measured, height: (measured.height as number) - reserved }
     }
-    const size = resolveSize(this.#cfg, measured)
+    const size = sizeOf(this.#cfg, measured)
     if (within) size.height = Math.max(0, size.height - Math.round(reserved))
     return size
   }

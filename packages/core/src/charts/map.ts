@@ -603,12 +603,12 @@ function mapTable(options: MapOptions, ctx: TableContext, limit: number): DataTa
   return { columns: ['', 'Value'], total: rows.length, rows: rows.slice(0, limit) }
 }
 
-/** Width to height of the map with its scale at a usual size, so the map fills the chart. */
-function ratioOf(options: MapOptions): number | undefined {
+/** Height at a width: the proportions of the map with its scale at a usual size, so it fills the chart. */
+function heightOf(options: MapOptions, width: number): number | undefined {
   const map = typeof options.map === 'string' ? maps[options.map] : options.map
   if (!isMap(map)) return undefined
   const scale = options.scale !== false && Object.keys(options.data ?? {}).length > 0
-  return round(600 / ((600 * map.height) / map.width + (scale ? 23 : 0)))
+  return width / round(600 / ((600 * map.height) / map.width + (scale ? 23 : 0)))
 }
 
 /** Values that are finite numbers, markers with real coordinates, lines and colors that are text. */
@@ -657,18 +657,9 @@ const cleanMap = (options: MapOptions): MapOptions => {
  */
 export const map: ChartType<MapOptions> = {
   name: 'map',
-  // (The options come with the whole config: its proportions are defaulted here.)
-  clean: (options) => {
-    const config = cleanMap(options) as MapOptions & {
-      aspectRatio?: number
-      autoRatio?: number
-    }
-    // The ratio set here follows the map; one of your own is kept.
-    if (config.aspectRatio !== undefined && config.aspectRatio !== config.autoRatio) return config
-    const autoRatio = ratioOf(config)
-    return { ...config, aspectRatio: autoRatio, autoRatio }
-  },
+  clean: cleanMap,
   render: renderMap,
+  height: heightOf,
   table: mapTable,
   // Zoom, drag and selection: at work only with `zoom` or `select`.
   plugins: [mapInteraction()],

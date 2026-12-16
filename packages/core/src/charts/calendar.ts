@@ -569,26 +569,16 @@ function naturalSize(options: CalendarOptions) {
 }
 
 /**
- * Width to height of the chart, so a year is a low strip of small squares
- * instead of filling a chart half as tall as wide.
+ * Height at a width: a year is a low strip of small squares instead of
+ * filling a chart half as tall as wide. Narrower than the contribution graph
+ * (a phone), the names and the scale keep their size, so the proportions
+ * alone would leave the days no room.
  */
-function ratioOf(options: CalendarOptions): number | undefined {
+function heightOf(options: CalendarOptions, width: number): number | undefined {
   const size = naturalSize(options)
+  if (!size) return undefined
   // (A few weeks alone would be taller than wide: not below the usual 2.)
-  return size && Math.max(2, round(size.width / size.height))
-}
-
-/**
- * Height for a width narrower than the contribution graph (a phone): the
- * names and the scale keep their size there, so the ratio alone would leave
- * the days no room. Your own `aspectRatio` is kept.
- */
-function heightOf(
-  options: CalendarOptions & { aspectRatio?: number; autoRatio?: number },
-  width: number,
-): number | undefined {
-  const size = naturalSize(options)
-  if (!size || options.aspectRatio !== options.autoRatio || width >= size.width) return undefined
+  if (width >= size.width) return width / Math.max(2, round(size.width / size.height))
   const days = (Math.max(0, width - size.left) / size.columns) * size.rows
   // (Not taller than the usual half of the width, which a few weeks alone get.)
   return Math.min(width / 2, size.fixed + days)
@@ -650,17 +640,7 @@ function calendarTable(options: CalendarOptions, ctx: RenderContext, limit: numb
  */
 export const calendar: ChartType<CalendarOptions> = {
   name: 'calendar',
-  // (The options come with the whole config: its proportions are defaulted here.)
-  clean: (options) => {
-    const config = cleanData(cleanCalendar)(options) as CalendarOptions & {
-      aspectRatio?: number
-      autoRatio?: number
-    }
-    // The ratio set here follows the range; one of your own is kept.
-    if (config.aspectRatio !== undefined && config.aspectRatio !== config.autoRatio) return config
-    const autoRatio = ratioOf(config)
-    return { ...config, aspectRatio: autoRatio, autoRatio }
-  },
+  clean: cleanData(cleanCalendar),
   render: renderCalendar,
   height: heightOf,
   legend: calendarLegend,

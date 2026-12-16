@@ -13,7 +13,14 @@ import {
   shallowRef,
 } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { BarChart, LineChart, RadarChart, TablerChart, useChart } from './index.ts'
+import {
+  BarChart,
+  LineChart,
+  PercentageBarChart,
+  RadarChart,
+  TablerChart,
+  useChart,
+} from './index.ts'
 
 const data = () => ({
   labels: ['Mon', 'Tue', 'Wed'],
@@ -57,6 +64,12 @@ describe('@tabler/charts-vue', () => {
     )
     expect(html).toContain('tc-chart-radar')
     expect(html.match(/tc-radar-spoke/g)).toHaveLength(3)
+  })
+
+  test('the server gives a chart the height it has in the browser', async () => {
+    const root = () => h(PercentageBarChart, { data: [{ name: 'Paid', value: 62 }], width: 400 })
+    expect(await renderToString(createSSRApp(root))).toContain('viewBox="0 0 400 16"')
+    expect(mount(root).innerHTML).toContain('viewBox="0 0 400 16"')
   })
 
   test('hydrates without warnings, reusing the server svg nodes', async () => {
