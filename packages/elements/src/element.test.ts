@@ -2,7 +2,6 @@
 import { flush, line } from '@tabler/charts'
 // The download attribute saves through the export entry.
 import '@tabler/charts/export'
-import { world } from '@tabler/charts/maps/world'
 import { afterEach, describe, expect, test } from 'vitest'
 import { defineChartElement as defineCore } from './core.ts'
 import type { ChartElement } from './element.ts'
@@ -174,10 +173,16 @@ describe('<tabler-chart>', () => {
   })
 
   test('a type brings its own controls, and takes them away', async () => {
+    const square = {
+      width: 100,
+      height: 50,
+      projection: { type: 'miller', scale: 16, translate: [50, 25] },
+      regions: { A: { name: 'Aland', path: 'M10 10h20v20h-20z' } },
+    }
     const el = await mount(`<tabler-chart type="line" width="300" height="150"></tabler-chart>`)
     el.data = data
     el.setAttribute('type', 'map')
-    el.options = { map: world, zoom: true }
+    el.options = { map: square, zoom: true }
     flush()
     expect(el.querySelectorAll('.tc-map-zoom')).toHaveLength(1)
     el.options = {}
