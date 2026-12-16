@@ -6,6 +6,7 @@ const formats = {
   'compact long': { notation: 'compact', compactDisplay: 'long' },
   'compact symbols': { notation: 'compact', compactSymbols: ['k', 'M', 'G'] },
   'compact currency': { style: 'currency', currency: 'USD', notation: 'compact' },
+  suffix: { notation: 'compact', suffix: ' / mo' },
   standard: {},
 } as const satisfies Record<string, NumberFormatOptions>
 

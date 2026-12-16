@@ -63,6 +63,14 @@ describe('data API', () => {
     expect(document.querySelectorAll('#b .tc-slice')).toHaveLength(2)
   })
 
+  test('number formats take a prefix and suffix in JSON', async () => {
+    document.body.innerHTML = `<div data-tc-chart="bar" data-tc-width="400" data-tc-locale="en-US"
+      data-tc-y='{"format":{"prefix":"$","suffix":"K"}}' data-tc-data='${JSON.stringify(data)}'></div>`
+    await init()
+    const labels = [...document.querySelectorAll('svg text')].map((el) => el.textContent)
+    expect(labels).toContain('$0K')
+  })
+
   test('text options stay text, whatever they spell', async () => {
     document.body.innerHTML = `<div data-tc-chart="line" data-tc-title="2024" data-tc-description="true"
       data-tc-sync="1" data-tc-width="400" data-tc-download="true" data-tc-data='${JSON.stringify(data)}'></div>`

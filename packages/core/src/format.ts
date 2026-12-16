@@ -10,7 +10,7 @@
 /** Locale(s) passed to `Intl`; `undefined` uses the runtime default. */
 export type Locale = string | readonly string[] | undefined
 
-/** `Intl.NumberFormat` options, plus suffixes of our own for compact notation. */
+/** `Intl.NumberFormat` options, plus text of our own around the number. */
 export interface NumberFormatOptions extends Intl.NumberFormatOptions {
   /**
    * Compact notation with these suffixes for thousands, millions, billions…
@@ -19,6 +19,13 @@ export interface NumberFormatOptions extends Intl.NumberFormatOptions {
    * stands for `['K', 'M', 'B', 'T']`. Larger numbers keep the last suffix.
    */
   compactSymbols?: boolean | readonly string[]
+  /** Text before the number, after its minus sign: `'~'` writes -5 as "-~5". */
+  prefix?: string
+  /**
+   * Text after the number, as it is: `'K'` writes 12 as "12K", `' kW'` as
+   * "12 kW". The value is not scaled.
+   */
+  suffix?: string
 }
 
 /** Number format options or a custom formatter. */
@@ -81,13 +88,21 @@ const unsignedZero = (value: number): number => (value === 0 ? 0 : value)
  */
 export function formatNumber(format?: NumberFormat, locale?: Locale): (value: number) => string {
   if (typeof format === 'function') return format
-  const { compactSymbols, ...options } = format ?? {}
+  const { prefix = '', suffix = '', ...rest } = format ?? {}
+  if (prefix || suffix) {
+    const number = formatNumber(rest, locale)
+    return (value) => number(value).replace(SIGN, (sign) => sign + prefix) + suffix
+  }
+  const { compactSymbols, ...options } = rest
   if (compactSymbols) {
     return formatCompact(compactSymbols === true ? SYMBOLS : compactSymbols, options, locale)
   }
   const nf = getNumberFormat(locale, options)
   return (value) => nf.format(unsignedZero(value))
 }
+
+/** The sign a number starts with, if any, with the direction marks of RTL locales. */
+const SIGN = /^[\u061c\u200e\u200f]*[-+\u2212]?/
 
 const SYMBOLS = ['K', 'M', 'B', 'T']
 
