@@ -570,6 +570,17 @@ const ROOT = ':scope > svg.tc-chart'
 const computed = (el: Element): CSSStyleDeclaration | undefined =>
   typeof getComputedStyle === 'function' ? getComputedStyle(el) : undefined
 
+/**
+ * Options that a reader changes too, by zooming, with a brush or by
+ * selecting on a map, and what lets them: without it the value is the page's.
+ */
+const READER: Readonly<Record<string, readonly string[]>> = {
+  view: ['zoom', 'sync'],
+  selection: ['brush'],
+  selected: ['select'],
+}
+type Values = Record<string, unknown>
+
 /** The chart on each element. */
 const mounted = /* @__PURE__ */ new WeakMap<Element, Chart<object>>()
 
@@ -592,6 +603,8 @@ export class Chart<O extends object = object> {
   /** Id prefix used for elements inside the chart. */
   readonly id: string
   #cfg: ChartConfig<O>
+  /** The config the page gave last, of the options a reader changes too. */
+  #given: Values = {}
   /** Container size changes, from the shared ResizeObserver. */
   #onResize = (width: number, height: number): void => {
     // Our own SVG sets the container height unless it follows the container.
@@ -646,7 +659,7 @@ export class Chart<O extends object = object> {
     mounted.get(element)?.destroy()
     mounted.set(element, this)
     this.element = element
-    this.#cfg = cleanData(config)
+    this.#cfg = this.#give(config)
     this.id = config.id ?? nextId()
     this.#adopt = element.querySelector(ROOT)
     this.#measure()
@@ -815,13 +828,33 @@ export class Chart<O extends object = object> {
 
   /**
    * Replace the whole configuration and re-render in the next frame: options
-   * left out go back to their defaults (`update()` would keep them).
+   * left out go back to their defaults (`update()` would keep them). What the
+   * reader zoomed to, marked or selected (`view`, `selection`, `selected`)
+   * stays until this is called with another value for it than the last time.
    */
   setConfig(config: ChartConfig<O>): this {
-    this.#cfg = cleanData(config)
+    this.#cfg = this.#give(config)
     this.#font = undefined
     this.#schedule()
     return this
+  }
+
+  /** A whole config of the page, with what the reader changed since the one before. */
+  #give(config: ChartConfig<O>): ChartConfig<O> {
+    const next = { ...cleanData(config) }
+    const values = next as Values
+    const now = this.#cfg as (ChartConfig<O> & Values) | undefined
+    // Another kind of chart, or another map, has no use for the range of this one.
+    const alike = now && now.type?.prepare === next.type?.prepare && now.map === values.map
+    const given: Values = {}
+    for (const key in READER) {
+      given[key] = values[key]
+      const open = READER[key]?.some((option) => values[option])
+      if (alike && open && JSON.stringify(values[key]) === JSON.stringify(this.#given[key]))
+        values[key] = now[key]
+    }
+    this.#given = given
+    return next
   }
 
   /** Replace the data and re-render in the next frame. */
@@ -846,13 +879,17 @@ export class Chart<O extends object = object> {
   render(): this {
     if (this.#destroyed) return this
     cancel(this)
-    const cfg = this.#cfg
-    const config: ChartConfig<object> = cfg
+    let config: ChartConfig<object> = this.#cfg
     assertType(config)
     this.#installOwn()
-    const legend = resolveLegend(cfg)
+    const legend = resolveLegend(this.#cfg)
     const hidden = this.#hiddenSet(legend.items)
     for (const plugin of this.#plugins) plugin.beforeRender?.({ config, legend, hidden })
+    // What a plugin updated (the range of other data) is drawn now, not in the next frame.
+    if (config !== this.#cfg) {
+      config = this.#cfg
+      cancel(this)
+    }
     const size = this.size
     const { content, stale, changed } = this.#content(size, hidden)
     if (stale) this.#refreshHighlight()

@@ -185,7 +185,7 @@ new Chart('#visits', {
 
 Regions take one hue from the empty shade to the full color (`--tc-heat-color` and `--tc-heat-empty`, as heatmap cells do), or a scale through `colors`. Countries too small for a shape are drawn as a dot when they have a value. `--tc-map-marker-color` and `--tc-map-line-color` color the markers and the lines. The `click` event gives the region code in `hit.region` (or the marker's name in `hit.marker`).
 
-`zoom: true` lets the map be magnified with its buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys, and dragged around; `zoom: { max: 16, wheel: false }` sets the limit and leaves the wheel to the page. The part in sight is the `view` option (`{ x, y, scale }` in the coordinates of the map file): zooming writes it, and you can set it to start on a part of the map, or `chart.update({ view: undefined })` to show all of it again.
+`zoom: true` lets the map be magnified with its buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys, and dragged around; `zoom: { max: 16, wheel: false }` sets the limit and leaves the wheel to the page. The part in sight is the `view` option (`{ x, y, scale }` in the coordinates of the map file): zooming writes it, and you can set it to start on a part of the map, or `chart.update({ view: undefined })` to show all of it again. The view and the selection of the reader stay when you call `chart.setConfig()` again, until you give another value than the last time.
 
 `select: 'single'` or `'multiple'` lets a click (or Enter on the region the keyboard is on) select regions; a click on a selected region takes it out. The codes are the `selected` option, and `onSelect(selected, code)` is called when they change. `.tc-region-selected` styles the outline.
 
@@ -288,6 +288,8 @@ chart.update({ view: { start: 0, end: 29 } })
 chart.on('render', () => console.log(chart.config.view))
 ```
 
+What the reader zoomed to stays when you call `chart.setConfig()` again, as the React, Vue and element wrappers do when an option changes, until you give another `view` than the last time. `chart.update({ view })` always wins, and `chart.update({ view: undefined })` shows everything. With new data, the range the reader chose stays on its labels (or on the end of the data, when it reached the end), and shows everything when its labels are gone; a `view` of yours stays on its indexes.
+
 `zoom` also takes an object: `{ wheel: false }` leaves the wheel to the page, `{ controls: false }` hides the buttons, `{ min: 7 }` is the fewest categories a reader can zoom in to (2 by default), and `{ labels: { in, out, reset } }` names the buttons in another language. On the core, add the `zoom()` plugin.
 
 #### Brush
@@ -309,7 +311,7 @@ const brush = new Chart('#traffic-range', {
 })
 ```
 
-The range is the `selection` option, with the same shape as `view`: set it to start with a range, read it from `brush.config.selection` (`undefined` when everything is marked). `brush: { min: 7 }` is the fewest categories a reader can mark (2 by default). The brush and the charts of its group add to their `padding` so that their plots start and end together, also when the value axis of the brush is hidden: each side takes the widest margin of the group. `brush: { align: false }` leaves the padding alone. A brush is not zoomed itself: `zoom` and `view` do nothing on it. Style the mark with `.tc-brush-selection` and `.tc-brush-handle`.
+The range is the `selection` option, with the same shape as `view`: set it to start with a range, read it from `brush.config.selection` (`undefined` when everything is marked). What the reader marked stays like a zoom does. `brush: { min: 7 }` is the fewest categories a reader can mark (2 by default). The brush and the charts of its group add to their `padding` so that their plots start and end together, also when the value axis of the brush is hidden: each side takes the widest margin of the group. `brush: { align: false }` leaves the padding alone. A brush is not zoomed itself: `zoom` and `view` do nothing on it. Style the mark with `.tc-brush-selection` and `.tc-brush-handle`.
 
 ### Data from outside
 
@@ -348,6 +350,7 @@ An option that is `NaN` or infinite (a `radius`, a `startAngle`, a `width`, a si
 ```js
 chart.update({ stacked: true })       // merge options, re-render in the next frame
 chart.setConfig({ type: bar, data })  // replace every option: the ones left out go back to defaults
+                                      // (what the reader zoomed to, marked or selected stays)
 chart.setData(data)
 chart.toggleSeries('Costs')           // by key, name or index
 chart.highlightIndex(2)               // as keyboard navigation does

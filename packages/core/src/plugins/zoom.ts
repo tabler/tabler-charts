@@ -1,9 +1,9 @@
-import { finite } from '../charts/clean.ts'
-import { categoryCount, viewRange, type Zoomable, type ZoomOptions } from '../charts/view.ts'
+import type { ZoomOptions } from '../charts/view.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { useContainer } from './container.ts'
 import { gestures } from './gestures.ts'
 import { type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
+import { configOf, countOf, isBrush, least, rangeOf, setRange } from './range.ts'
 
 /** One step of a button or a key. */
 const ZOOM_STEP = 2
@@ -40,17 +40,14 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
   const host = chart.element
   if (typeof host.addEventListener !== 'function') return {}
   const doc = host.ownerDocument
-  const config = () => chart.config as unknown as Zoomable & { data: never }
   // (A chart that is a brush shows everything: it is not zoomed itself.)
-  const on = () => TYPES.has(chart.config.type.name) && !!config().zoom && !config().brush
+  const on = () => TYPES.has(chart.config.type.name) && !!configOf(chart).zoom && !isBrush(chart)
   const options = (): ZoomOptions => {
-    const { zoom } = config()
+    const { zoom } = configOf(chart)
     return typeof zoom === 'object' ? zoom : {}
   }
-  const count = () => categoryCount(config().data)
-  const range = () => viewRange(config().view, count())
-  /** The fewest categories shown, less one: the smallest distance from start to end. */
-  const least = () => Math.max(0, Math.min(count(), Math.round(finite(options().min) ?? 2)) - 1)
+  const count = () => countOf(chart)
+  const range = () => rangeOf(chart)
   const { svg, plot, locate, onPlot } = plotTools(chart)
   /**
    * The range the chart was last drawn with. Its hits count from there,
@@ -76,22 +73,21 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
   /** Shows the categories from `a` to `b`, kept within the data and the smallest range. */
   const show = (a: number, b: number): boolean => {
     const last = Math.max(0, count() - 1)
-    const size = Math.min(last, Math.max(least(), b - a))
+    const size = Math.min(last, Math.max(least(chart), b - a))
     // A range that had to grow or shrink keeps its middle.
     a += (b - a - size) / 2
     a = Math.min(last - size, Math.max(0, a))
     b = a + size
     let start = Math.round(a)
     let end = Math.round(b)
-    if (end - start < least()) {
-      end = Math.min(last, start + least())
-      start = end - least()
+    if (end - start < least(chart)) {
+      end = Math.min(last, start + least(chart))
+      start = end - least(chart)
     }
     const [was, wasEnd] = range()
     fine = { a, b, start, end }
     if (start === was && end === wasEnd) return false
-    // Everything is no view at all, so data that grows later stays in sight.
-    chart.update({ view: start === 0 && end === last ? undefined : { start, end } } as never)
+    setRange(chart, [start, end])
     return true
   }
   /** Magnifies by a factor around a category, which stays where it is. */
@@ -260,7 +256,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
     controls.dir = chart.rtl ? 'rtl' : ''
     const [start, end] = range()
     const whole = start === 0 && end >= count() - 1
-    const disabled = { in: end - start <= least(), out: whole, reset: whole }
+    const disabled = { in: end - start <= least(chart), out: whole, reset: whole }
     const labels = options().labels
     for (const [i, button] of [...controls.querySelectorAll('button')].entries()) {
       const [value, name] = BUTTONS[i] as (typeof BUTTONS)[number]
