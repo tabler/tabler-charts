@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, type Page, test } from '@playwright/test'
+import { type Download, expect, type Page, test } from '@playwright/test'
 
 /**
  * Export through the playground's export demo: the downloaded SVG must look
@@ -13,13 +13,22 @@ async function open(page: Page, theme: 'light' | 'dark') {
   await page.evaluate(() => document.fonts.ready)
 }
 
+/**
+ * The name the file is saved under. WebKit on Linux turns spaces into
+ * underscores (libsoup, https://github.com/microsoft/playwright/issues/44130).
+ */
+function nameOf(file: Download): string {
+  const name = file.suggestedFilename()
+  return test.info().project.name === 'webkit' ? name.replaceAll('_', ' ') : name
+}
+
 async function download(page: Page, format: string): Promise<Buffer> {
   await page.locator('#export select').first().selectOption(format)
   const [file] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#export button', { hasText: 'Download' }).click(),
   ])
-  expect(file.suggestedFilename()).toBe(`Revenue and costs.${format === 'jpeg' ? 'jpg' : format}`)
+  expect(nameOf(file)).toBe(`Revenue and costs.${format === 'jpeg' ? 'jpg' : format}`)
   return readFile((await file.path()) as string)
 }
 
@@ -61,7 +70,7 @@ test('the download menu on the chart saves the chosen format', async ({ page }) 
     page.waitForEvent('download'),
     menu.getByRole('menuitem', { name: 'SVG' }).click(),
   ])
-  expect(file.suggestedFilename()).toBe('Revenue and costs.svg')
+  expect(nameOf(file)).toBe('Revenue and costs.svg')
   await expect(menu).toBeHidden()
   await expect(toggle).toBeFocused()
   // Escape closes it too.

@@ -10,6 +10,8 @@ import { installTextChecks } from './text-checks.ts'
  */
 
 async function findings(page: Page): Promise<string[]> {
+  // Over a hundred cards, one after another: Firefox needs more than 30 seconds.
+  test.slow()
   const out: string[] = []
   for (const card of await page.locator('[data-example]').all()) {
     await card.scrollIntoViewIfNeeded()
