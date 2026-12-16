@@ -250,10 +250,9 @@ export const bar: ChartType<BarOptions> = {
         }),
       )
 
-    const keys = labels.map(labelKey)
     const groups = series.map((s, index) => {
       // Past `dashFrom` the bars are a forecast: lighter.
-      const from = s.dashFrom == null ? -1 : keys.indexOf(labelKey(s.dashFrom))
+      const from = s.dashFrom == null ? Number.NaN : layout.place(s.dashFrom)
       return (
         slots.has(index) &&
         h(
@@ -284,7 +283,7 @@ export const bar: ChartType<BarOptions> = {
                 'tc-bar',
                 negative && 'tc-bar-negative',
                 horizontal && 'tc-bar-horizontal',
-                from >= 0 && i > from && 'tc-bar-forecast',
+                i > from && 'tc-bar-forecast',
               ],
               style: staggerStyle(i, labels.length),
               mask: gradient ? `url(#${fadeId}-${direction})` : undefined,

@@ -1,7 +1,6 @@
 import { estimateTextWidth, LINE_HEIGHT, type Rect, round } from '../layout.ts'
-import type { BandKey, BandScale } from '../scales/band.ts'
+import type { BandScale } from '../scales/band.ts'
 import { type ClassValue, h, type VNode } from '../vnode.ts'
-import { labelKey } from './cartesian.ts'
 import { finite, label, records, text } from './clean.ts'
 import { toMs } from './moment.ts'
 
@@ -70,24 +69,40 @@ export interface AnnotationScales {
   fontSize: number
   /** Pixel position of a value along the value axis. */
   value: (v: number) => number
-  /** The category scale, and the keys of its categories in order. */
+  /** The category scale, and where a label lies among its categories (see `categoryPlaces()`). */
   band: BandScale
-  keys: readonly BandKey[]
+  place: (label: AnnotationLabel) => number
   /** Pixel position of a date, when the category axis is a time axis. */
   time?: (((date: Date) => number) & { utc?: boolean }) | undefined
 }
 
-/** Pixel span of a category (or a date on a time axis), or `undefined` if it is not on the axis. */
+/**
+ * Pixel span of one label on the category axis, or of the categories from one
+ * to another; `undefined` when there is nothing to mark. One label takes the
+ * middle of its category, or of the gap between two for a date between them.
+ */
 function categorySpan(
-  scales: AnnotationScales,
-  label: AnnotationLabel,
+  { time, band, place }: AnnotationScales,
+  from: AnnotationLabel,
+  to?: AnnotationLabel,
 ): readonly [number, number] | undefined {
-  if (scales.time) {
-    const p = scales.time(new Date(toMs(label, scales.time.utc)))
-    return Number.isFinite(p) ? [p, p] : undefined
+  const pair = to !== undefined
+  if (time) {
+    const at = (label: AnnotationLabel) => time(new Date(toMs(label, time.utc)))
+    const a = at(from)
+    const b = pair ? at(to) : a
+    return Number.isFinite(a + b) ? [a, b] : undefined
   }
-  const i = scales.keys.indexOf(labelKey(label))
-  return i < 0 ? undefined : [scales.band.at(i), scales.band.at(i) + scales.band.bandwidth]
+  const a = place(from)
+  const b = pair ? place(to) : a
+  // A range covers the categories within it; a single label may stand between two.
+  const first = pair ? Math.ceil(Math.min(a, b)) : Math.floor(a)
+  const last = pair ? Math.floor(Math.max(a, b)) : Math.ceil(a)
+  if (!(first >= 0 && last < band.domain.length && (!pair || first <= last))) return undefined
+  const ends = [band.at(first), band.at(last)] as const
+  if (pair) return [Math.min(...ends), Math.max(...ends) + band.bandwidth]
+  const middle = (ends[0] + ends[1] + band.bandwidth) / 2
+  return [middle, middle]
 }
 
 /** A value or a [from, to] pair, cleaned by `f`; `null` when anything is off. */
@@ -180,14 +195,9 @@ export function annotationLayers(
       span = [scales.value(from), scales.value(to)]
       vertical = horizontal
     } else if (a.x !== undefined) {
-      const [from, to] = isPair(a.x) ? a.x : [a.x, a.x]
-      const start = categorySpan(scales, from)
-      const stop = categorySpan(scales, to)
-      if (!start || !stop) return undefined
-      // A single category: its center; a range: from the start of one to the end of the other.
-      span = isPair(a.x)
-        ? [Math.min(start[0], stop[0]), Math.max(start[1], stop[1])]
-        : [(start[0] + start[1]) / 2, (start[0] + start[1]) / 2]
+      const found = isPair(a.x) ? categorySpan(scales, ...a.x) : categorySpan(scales, a.x)
+      if (!found) return undefined
+      span = found
       vertical = !horizontal
     } else {
       return undefined
@@ -204,7 +214,7 @@ export function annotationLayers(
     const along = categorySpan(scales, a.x)
     const v = scales.value(a.y)
     if (!along || !Number.isFinite(v)) return undefined
-    const c = (along[0] + along[1]) / 2
+    const [c] = along
     const [px, py] = horizontal ? [v, c] : [c, v]
     return inside(px, x0, x1) && inside(py, y0, y1) ? [px, py] : undefined
   }

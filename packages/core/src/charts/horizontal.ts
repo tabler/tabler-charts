@@ -5,6 +5,7 @@ import {
   type CartesianLayout,
   type CartesianLayoutOptions,
   type CartesianOptions,
+  categoryPlaces,
   finishLayout,
   type Label,
   labelFormatter,
@@ -66,12 +67,15 @@ export function horizontalLayout(
     : []
 
   // The value axis runs along x here, categories along y.
-  return finishLayout(
-    options,
-    ctx,
-    side,
-    overhang,
-    { area, labels, x, y, horizontal: true, xTicks, yTicks, yFormat: value.format },
-    keys,
-  )
+  return finishLayout(options, ctx, side, overhang, {
+    area,
+    labels,
+    x,
+    place: categoryPlaces(options, labels),
+    y,
+    horizontal: true,
+    xTicks,
+    yTicks,
+    yFormat: value.format,
+  })
 }

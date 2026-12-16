@@ -259,6 +259,11 @@ const chart = new Chart('#sales', {
             they can follow the series while the status dot stays green.
           </p>
           <p>
+            With <code>x: { type: 'time' }</code> a date is found however it is written: text, a
+            <code>Date</code> or a timestamp. On bars and candles a date without a category of its own
+            (a Saturday among trading days) stands in the gap between its neighbours.
+          </p>
+          <p>
             <code>y</code> also takes <code>max</code>, <code>zero</code>, <code>nice</code>,
             <code>scale: 'log'</code>, <code>grid</code> and <code>show</code>;
             <code>x</code> takes <code>utc</code>, <code>grid</code>, <code>line</code>, <code>show</code> and
