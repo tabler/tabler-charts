@@ -187,6 +187,8 @@ export function useChart<O extends object>(
   watch(
     target,
     (element) => {
+      // (The ref is set on mount too, after which onMounted has made the chart.)
+      if (element && element === chart.value?.element) return
       chart.value?.destroy()
       chart.value = element ? new Chart(element, read()) : null
     },

@@ -87,9 +87,10 @@ export function countNode(props: Props, value: number, format: (value: number) =
 const counting = /* @__PURE__ */ new WeakMap<Element, { frame: number; now: number; to: number }>()
 
 /**
- * Count the text of `el` from `from` (0 when it has just come in) to the
- * number of `count`, frame by frame, as long as `--tc-duration` (half as
- * long again as it comes in, with the ring); at once without motion.
+ * Count the text of `el`, which shows the number of `count` already, to it
+ * from `from` (0 when it has just come in), frame by frame, as long as
+ * `--tc-duration` (half as long again as it comes in, with the ring); at once
+ * without motion.
  */
 function countTo(
   el: Element,
@@ -108,19 +109,34 @@ function countTo(
   // In-between numbers keep the decimals of the last one: no flicker of digits.
   const places = Math.min(6, (String(to).split('.')[1] ?? '').length)
   const state = { frame: 0, now: start, to }
+  const show = (value: number) => {
+    if (el.firstChild) el.firstChild.nodeValue = format(value)
+  }
+  // Zero for static charts and reduced motion.
+  const read = () => {
+    const value = getComputedStyle(el).getPropertyValue('--tc-duration').trim()
+    return Number.parseFloat(value) * (value.endsWith('ms') ? 1 : 1000) * (entering ? 1.5 : 1)
+  }
   let begin = -1
   let duration = 0
+  if (!entering) {
+    duration = read()
+    if (!(duration > 0)) {
+      counting.delete(el)
+      return
+    }
+    // At once: the new number must not be painted before the count to it.
+    show(Number(start.toFixed(places)))
+  }
   const step = (time: number) => {
     if (begin < 0) {
       begin = time
-      // Read once the text is in the page: zero for static charts and reduced motion.
-      const value = getComputedStyle(el).getPropertyValue('--tc-duration').trim()
-      duration = Number.parseFloat(value) * (value.endsWith('ms') ? 1 : 1000) * (entering ? 1.5 : 1)
+      // A text that comes in is in the page only now.
+      if (entering) duration = read()
     }
     const t = duration > 0 ? Math.min(1, (time - begin) / duration) : 1
     state.now = start + (to - start) * (1 - (1 - t) ** 3)
-    const text = el.firstChild
-    if (text) text.nodeValue = format(t < 1 ? Number(state.now.toFixed(places)) : to)
+    show(t < 1 ? Number(state.now.toFixed(places)) : to)
     if (t < 1) state.frame = requestAnimationFrame(step)
     else counting.delete(el)
   }
