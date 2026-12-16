@@ -101,8 +101,8 @@ function setup<O extends object>(fixedType: ChartType<O> | undefined) {
 
     onMounted(() => {
       // The chart takes the server-rendered svg over in place.
-      const created = new Chart(element.value as HTMLElement, config())
-      applied = created.config
+      applied = config()
+      const created = new Chart(element.value as HTMLElement, applied)
       for (const name of chartEvents) {
         created.on(name, (event) => (emit as (name: string, event: unknown) => void)(name, event))
       }

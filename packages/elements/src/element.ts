@@ -157,19 +157,20 @@ export function createChartElement(setup: ChartElementSetup): new () => ChartEle
         this.#chart = undefined
         return
       }
-      if (this.#chart && this.#chart.config.type === config.type) {
+      if (this.#chart) {
         this.#chart.setConfig(config)
         return
       }
-      this.#chart?.destroy()
       const target = setup.shadow?.mount(this) ?? this
       const chart = new setup.Chart(target, config, setup.plugins?.() ?? [])
-      const emit = (name: string, detail: unknown) =>
-        this.dispatchEvent(new CustomEvent(`tc-${name}`, { detail, bubbles: true, composed: true }))
-      for (const name of EVENTS) chart.on(name, (detail) => emit(name, detail))
+      for (const name of EVENTS) {
+        chart.on(name, (detail) => {
+          this.dispatchEvent(
+            new CustomEvent(`tc-${name}`, { detail, bubbles: true, composed: true }),
+          )
+        })
+      }
       this.#chart = chart
-      // The first render ran in the constructor, before anyone could listen.
-      emit('render', { size: chart.size })
     }
 
     /** The config from options, attributes and data; `undefined` without a type. */

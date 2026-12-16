@@ -66,6 +66,13 @@ describe('@tabler/charts-react', () => {
     expect(mount(chart).innerHTML).toContain('viewBox="0 0 400 16"')
   })
 
+  test('onRender tells of the first render too', async () => {
+    const onRender = vi.fn()
+    mount(<LineChart data={data} width={400} height={200} onRender={onRender} />)
+    await Promise.resolve()
+    expect(onRender.mock.calls).toEqual([[{ size: { width: 400, height: 200 } }]])
+  })
+
   test('hydrates without warnings, reusing the server svg nodes', () => {
     const tree = <LineChart data={data} width={400} height={200} locale="en-US" />
     host = document.createElement('div')

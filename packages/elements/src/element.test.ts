@@ -138,14 +138,14 @@ describe('<tabler-chart>', () => {
     expect(el.chart?.config).toMatchObject({ stacked: false })
   })
 
-  test('changing the type rebuilds the chart, removing it clears it', async () => {
+  test('changing the type keeps the chart, removing it clears it', async () => {
     const el = await mount(`<tabler-chart type="line" width="300" height="150"></tabler-chart>`)
     expect(el.chart).toBeUndefined()
     el.data = data
     const first = el.chart
     el.setAttribute('type', 'area')
     flush()
-    expect(el.chart).not.toBe(first)
+    expect(el.chart).toBe(first)
     expect(el.querySelector('svg')?.getAttribute('class')).toContain('tc-chart-area')
     el.removeAttribute('type')
     expect(el.chart).toBeUndefined()
@@ -165,10 +165,30 @@ describe('<tabler-chart>', () => {
         { name: 'B', values: [2, 1] },
       ],
     }
-    flush()
+    // The first render is told once the chart exists.
+    await Promise.resolve()
     el.chart?.toggleSeries('A')
     el.chart?.highlightIndex(0)
     expect(seen).toEqual(['tc-render', 'tc-legend-toggle', 'tc-hover'])
+  })
+
+  test('a type brings its own controls, and takes them away', async () => {
+    const square = {
+      width: 100,
+      height: 50,
+      projection: { type: 'miller', scale: 16, translate: [50, 25] },
+      regions: { A: { name: 'Aland', path: 'M10 10h20v20h-20z' } },
+    }
+    const el = await mount(`<tabler-chart type="line" width="300" height="150"></tabler-chart>`)
+    el.data = data
+    el.setAttribute('type', 'map')
+    el.options = { map: square, zoom: true }
+    flush()
+    expect(el.querySelectorAll('.tc-map-zoom')).toHaveLength(1)
+    el.options = {}
+    el.setAttribute('type', 'line')
+    flush()
+    expect(el.querySelector('.tc-map-zoom')).toBeNull()
   })
 
   test('re-reads inline data when a framework changes the script', async () => {

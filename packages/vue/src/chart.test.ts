@@ -185,6 +185,34 @@ describe('@tabler/charts-vue', () => {
     expect(update).not.toHaveBeenCalled()
   })
 
+  test('the render event tells of the first render too', async () => {
+    const onRender = vi.fn()
+    mount(() => h(LineChart, { data: data(), width: 400, height: 200, onRender }))
+    await nextTick()
+    expect(onRender.mock.calls).toEqual([[{ size: { width: 400, height: 200 } }]])
+  })
+
+  test('a new class alone does not update the chart', async () => {
+    const exposed = ref<{ chart: Chart<object> | null } | null>(null)
+    const tick = ref(0)
+    const fixed = data()
+    mount(() =>
+      h(LineChart, {
+        ref: exposed,
+        data: fixed,
+        width: 300,
+        height: 150,
+        class: `tick-${tick.value}`,
+      }),
+    )
+    const target = exposed.value?.chart as unknown as { setConfig: () => void }
+    const update = vi.spyOn(target, 'setConfig')
+    tick.value++
+    await nextTick()
+    expect(host.querySelector('.tick-1')).not.toBeNull()
+    expect(update).not.toHaveBeenCalled()
+  })
+
   test('emits chart events', () => {
     const exposed = ref<{ chart: Chart<object> | null } | null>(null)
     const onLegendToggle = vi.fn()
