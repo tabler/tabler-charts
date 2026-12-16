@@ -4,7 +4,8 @@ import { finite } from '../charts/clean.ts'
 import { categoryCount, type ViewWindow, viewRange, type Zoomable } from '../charts/view.ts'
 import { type InsetsInput, insets } from '../layout.ts'
 import type { ChartPlugin } from '../plugin.ts'
-import { DRAG_THRESHOLD, type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
+import { gestures } from './gestures.ts'
+import { type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
 
 type Range = [number, number]
 type Config = Zoomable & {
@@ -270,76 +271,55 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
   // -- Input ---------------------------------------------------------------------
 
   let press: Press | undefined
-  let pointer: number | undefined
-  /** Whether the pointer that is down has moved: the click that ends a drag is no click. */
-  let dragged = false
 
   const indexAt = ([x, y]: Point) => chart.interaction?.hitTest(x, y)?.index
-  const onPointerEnd = (event: PointerEvent) => {
-    if (event.pointerId !== pointer) return
-    press = undefined
-    pointer = undefined
-    doc.removeEventListener('pointerup', onPointerEnd)
-    doc.removeEventListener('pointercancel', onPointerEnd)
-  }
-  const onPointerDown = (event: PointerEvent) => {
-    if (!on() || press || !onPlot(event)) return
-    if (event.pointerType === 'mouse' && event.button !== 0) return
-    const at = locate(event.clientX, event.clientY)?.at
-    const index = at && indexAt(at)
-    if (!at || index === undefined) return
-    const target = event.target as Element
-    const mode =
-      target === nodes?.[2] ? 0 : target === nodes?.[3] ? 1 : target === nodes?.[1] ? 'move' : 'new'
-    press = { from: at, range: rangeOf(chart), mode, index }
-    pointer = event.pointerId
-    dragged = false
-    doc.addEventListener('pointerup', onPointerEnd)
-    doc.addEventListener('pointercancel', onPointerEnd)
-  }
-  const onPointerMove = (event: PointerEvent) => {
-    const p = plot()
-    const now = press && event.pointerId === pointer && locate(event.clientX, event.clientY)?.at
-    if (!press || !now || !p) return
-    const i = p.vertical ? 1 : 0
-    if (!dragged) {
-      // A press that barely moves is a click: it reaches the chart as one.
-      if (Math.abs(now[i] - press.from[i]) < DRAG_THRESHOLD) return
-      dragged = true
-      // The chart keeps getting the moves of this pointer when it leaves the
-      // plot. Capturing throws for a pointer made in a script.
-      try {
-        svg()?.setPointerCapture(event.pointerId)
-      } catch {
-        // The drag still works while the pointer stays over the chart.
+  const drags = gestures(chart, {
+    at: (event) => locate(event.clientX, event.clientY)?.at,
+    distance(a, b) {
+      const i = plot()?.vertical ? 1 : 0
+      return Math.abs(a[i] - b[i])
+    },
+    press(at, event) {
+      const index = on() && onPlot(event) ? indexAt(at) : undefined
+      if (index === undefined) return false
+      const { target } = event
+      const mode =
+        target === nodes?.[2]
+          ? 0
+          : target === nodes?.[3]
+            ? 1
+            : target === nodes?.[1]
+              ? 'move'
+              : 'new'
+      press = { from: at, range: rangeOf(chart), mode, index }
+      return true
+    },
+    drag(now) {
+      const p = plot()
+      if (!press || !p) return
+      const i = p.vertical ? 1 : 0
+      const [start, end] = press.range
+      const index = indexAt(now)
+      if (press.mode === 'move') {
+        const moved = (now[i] - press.from[i]) / p.step
+        const by = Math.round(p.reversed ? -moved : moved)
+        const last = Math.max(0, countOf(chart) - 1)
+        const shift = Math.min(last - end, Math.max(-start, by))
+        mark(start + shift, end + shift)
+      } else if (index === undefined) {
+        return
+      } else if (press.mode === 'new') {
+        mark(Math.min(press.index, index), Math.max(press.index, index))
+      } else if (press.mode === 0) {
+        mark(Math.min(index, end - least()), end)
+      } else {
+        mark(start, Math.max(index, start + least()))
       }
-    }
-    // The highlight and the tooltip stay out of a drag.
-    event.stopPropagation()
-    chart.clearHighlight()
-    const [start, end] = press.range
-    const index = indexAt(now)
-    if (press.mode === 'move') {
-      const moved = (now[i] - press.from[i]) / p.step
-      const by = Math.round(p.reversed ? -moved : moved)
-      const last = Math.max(0, countOf(chart) - 1)
-      const shift = Math.min(last - end, Math.max(-start, by))
-      mark(start + shift, end + shift)
-    } else if (index === undefined) {
-      return
-    } else if (press.mode === 'new') {
-      mark(Math.min(press.index, index), Math.max(press.index, index))
-    } else if (press.mode === 0) {
-      mark(Math.min(index, end - least()), end)
-    } else {
-      mark(start, Math.max(index, start + least()))
-    }
-  }
-  /** The click that ends a drag is not a click on the chart. */
-  const onClickCapture = (event: MouseEvent) => {
-    if (dragged) event.stopPropagation()
-    dragged = false
-  }
+    },
+    end() {
+      press = undefined
+    },
+  })
   const onDoubleClick = (event: MouseEvent) => {
     if (on() && onPlot(event)) mark(0, countOf(chart) - 1)
   }
@@ -360,11 +340,8 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     event.preventDefault()
   }
 
-  // Moves and keys are taken on their way down, like the zoom's.
-  host.addEventListener('pointermove', onPointerMove, true)
-  host.addEventListener('click', onClickCapture, true)
+  // Keys are taken on their way down, like the zoom's.
   host.addEventListener('keydown', onKey, true)
-  host.addEventListener('pointerdown', onPointerDown)
   host.addEventListener('dblclick', onDoubleClick)
 
   return {
@@ -376,13 +353,9 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       for (const other of group ?? [chart]) aligners.get(other)?.(other === chart)
     },
     destroy() {
-      host.removeEventListener('pointermove', onPointerMove, true)
-      host.removeEventListener('click', onClickCapture, true)
+      drags.destroy()
       host.removeEventListener('keydown', onKey, true)
-      host.removeEventListener('pointerdown', onPointerDown)
       host.removeEventListener('dblclick', onDoubleClick)
-      doc.removeEventListener('pointerup', onPointerEnd)
-      doc.removeEventListener('pointercancel', onPointerEnd)
       clearMark()
       const rest = group
       leave()

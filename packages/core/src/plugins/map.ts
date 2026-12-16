@@ -3,8 +3,8 @@ import { fitView, type MapView } from '../charts/map-view.ts'
 import { toChartPoint } from '../interaction.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { useContainer } from './container.ts'
-
-type Point = [number, number]
+import { gestures } from './gestures.ts'
+import type { Point } from './plot.ts'
 
 /** One step of a button, a key or a double click. */
 const ZOOM_STEP = 2
@@ -15,8 +15,6 @@ const ZOOM_DURATION = 200
  */
 const WHEEL_SPEED = 0.002
 const WHEEL_SPEED_PINCH = 0.01
-/** How far a pointer has to move, in pixels, before a press becomes a drag and stops being a click. */
-const DRAG_THRESHOLD = 4
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const ICONS = ['M12 5v14M5 12h14', 'M5 12h14']
 
@@ -45,10 +43,6 @@ export function mapInteraction(): ChartPlugin {
         (event.target as Element | null)?.closest?.('svg.tc-chart') === svg() && !!svg()
 
       let frame = 0
-      /** Pointers that are down on the map, with where each was last seen. */
-      const pointers = new Map<number, Point>()
-      /** Whether the pointers that are down have moved the map: the click that ends a drag selects nothing. */
-      let dragged = false
       let controls: HTMLElement | undefined
       let release: (() => void) | undefined
 
@@ -152,67 +146,30 @@ export function mapInteraction(): ChartPlugin {
         o.onSelect?.(next, code)
       }
 
-      const onPointerEnd = (event: PointerEvent) => {
-        pointers.delete(event.pointerId)
-        if (pointers.size === 0) {
-          doc.removeEventListener('pointerup', onPointerEnd)
-          doc.removeEventListener('pointercancel', onPointerEnd)
-          // The cursor of a drag goes with the next render.
-          if (dragged) chart.update({})
-        }
-      }
-      const onPointerDown = (event: PointerEvent) => {
-        if (!zoomOn() || !onMap(event) || (event.pointerType === 'mouse' && event.button !== 0))
-          return
-        if (pointers.size === 0) dragged = false
-        pointers.set(event.pointerId, [event.clientX, event.clientY])
-        stop()
-        doc.addEventListener('pointerup', onPointerEnd)
-        doc.addEventListener('pointercancel', onPointerEnd)
-      }
-      /** One pointer drags the map, two pinch it. */
-      const onPointerMove = (event: PointerEvent) => {
-        const previous = pointers.get(event.pointerId)
-        const view = current()
-        const l = layout()
-        if (!previous || !view || !l) return
-        const now: Point = [event.clientX, event.clientY]
-        // A press that barely moves is a click, not a drag: until the pointer
-        // has moved far enough the map stays put, and the click reaches the region.
-        if (!dragged) {
-          if (
-            pointers.size === 1 &&
-            Math.hypot(now[0] - previous[0], now[1] - previous[1]) < DRAG_THRESHOLD
-          )
-            return
-          dragged = true
-          // The map keeps getting the moves of this pointer when it leaves the
-          // map. Capturing throws for a pointer the browser does not know,
-          // which is what an event made in a script has.
-          try {
-            svg()?.setPointerCapture(event.pointerId)
-          } catch {
-            // The drag still works while the pointer stays over the map.
-          }
-        }
-        // The highlight and the tooltip stay out of a drag.
-        event.stopPropagation()
-        chart.clearHighlight()
-        pointers.set(event.pointerId, now)
-        if (pointers.size === 1) {
+      /** One pointer drags the map, two pinch it, in pixels of the screen. */
+      const drags = gestures(chart, {
+        at: (event) => (layout() ? [event.clientX, event.clientY] : undefined),
+        distance: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+        press(_, event) {
+          if (!zoomOn() || !onMap(event)) return false
+          stop()
+          return true
+        },
+        drag(now, previous) {
+          const view = current()
+          const l = layout()
+          if (!view || !l) return
           const unit = l.k * view.scale
           const [x0, y0] = toChart(previous[0], previous[1])
           const [x1, y1] = toChart(now[0], now[1])
           setView({ x: view.x - (x1 - x0) / unit, y: view.y - (y1 - y0) / unit, scale: view.scale })
-          return
-        }
-        const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1]
-        if (!other) return
-        const before = Math.hypot(previous[0] - other[0], previous[1] - other[1])
-        const after = Math.hypot(now[0] - other[0], now[1] - other[1])
-        if (before > 0 && after > 0)
-          zoomBy(after / before, toMapPoint((now[0] + other[0]) / 2, (now[1] + other[1]) / 2))
-      }
+        },
+        pinch: (factor, middle) => zoomBy(factor, toMapPoint(...middle)),
+        end(dragged) {
+          // The cursor of a drag goes with the next render.
+          if (dragged) chart.update({})
+        },
+      })
       const onWheel = (event: WheelEvent) => {
         const { zoom } = options()
         if (!zoomOn() || (typeof zoom === 'object' && zoom.wheel === false) || !onMap(event)) return
@@ -226,11 +183,6 @@ export function mapInteraction(): ChartPlugin {
       const onDoubleClick = (event: MouseEvent) => {
         if (zoomOn() && onMap(event))
           zoomBy(ZOOM_STEP, toMapPoint(event.clientX, event.clientY), true)
-      }
-      /** The click that ends a drag is not a click on the map. */
-      const onClickCapture = (event: MouseEvent) => {
-        if (dragged) event.stopPropagation()
-        dragged = false
       }
       const onKey = (event: KeyboardEvent) => {
         if (event.target !== svg() || !isMap()) return
@@ -248,10 +200,6 @@ export function mapInteraction(): ChartPlugin {
         if (button) zoomBy(button.value === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP, null, true)
       }
 
-      // Moves are taken on their way down, so a drag never reaches the highlight.
-      host.addEventListener('pointermove', onPointerMove, true)
-      host.addEventListener('click', onClickCapture, true)
-      host.addEventListener('pointerdown', onPointerDown)
       // (Not passive: the wheel must be kept from scrolling the page.)
       host.addEventListener('wheel', onWheel, { passive: false })
       host.addEventListener('dblclick', onDoubleClick)
@@ -309,20 +257,15 @@ export function mapInteraction(): ChartPlugin {
       return {
         // The stylesheet takes drags and pinches for a map that can be
         // magnified, so the page does not scroll or zoom under the finger.
-        svgAttrs: () =>
-          zoomOn() ? { 'data-zoom': dragged && pointers.size ? 'drag' : '' } : undefined,
+        svgAttrs: () => (zoomOn() ? { 'data-zoom': drags.active() ? 'drag' : '' } : undefined),
         afterRender: renderControls,
         destroy() {
           stop()
           off()
-          host.removeEventListener('pointermove', onPointerMove, true)
-          host.removeEventListener('click', onClickCapture, true)
-          host.removeEventListener('pointerdown', onPointerDown)
+          drags.destroy()
           host.removeEventListener('wheel', onWheel)
           host.removeEventListener('dblclick', onDoubleClick)
           host.removeEventListener('keydown', onKey)
-          doc.removeEventListener('pointerup', onPointerEnd)
-          doc.removeEventListener('pointercancel', onPointerEnd)
           removeControls()
         },
       }
