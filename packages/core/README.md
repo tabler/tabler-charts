@@ -165,6 +165,8 @@ annotations: [
 ]
 ```
 
+With `x: { type: 'time' }` a date is found however it is written: text, a `Date` or a timestamp. This goes for annotations, `dashFrom` and `highlightLabel()`. On bars and candles a date without a category of its own (a Saturday among trading days) stands in the gap between its neighbours, and a band covers the categories within it. `dashFrom` starts at the next category, and `highlightLabel()` finds none.
+
 An annotation also takes `color`, `position` (`'start'` or `'end'`, where the label sits), `dash` (the dashes of its line: a length in pixels or a `stroke-dasharray` such as `'6 3'`, `0` for a solid line) and `labelBackground: true`, which draws the label on a box in the surface color so it reads where it crosses lines and points (style it with `.tc-annotation-label-bg`).
 
 ### Maps

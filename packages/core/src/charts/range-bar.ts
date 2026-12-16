@@ -13,6 +13,7 @@ import { type ClassValue, h } from '../vnode.ts'
 import type { Annotation } from './annotations.ts'
 import {
   type CartesianOptions,
+  categoryPlaces,
   domainOf,
   finishLayout,
   TICK_SPACING_X,
@@ -305,22 +306,16 @@ function renderRangeBar(model: RangeBarModel, ctx: RenderContext): RenderResult 
     y: { show: showValues, grid: xOptions.grid !== false, title: xOptions.title },
     annotations,
   }
-  const layout = finishLayout(
-    cartesian,
-    ctx,
-    side,
-    0,
-    {
-      area,
-      labels: rows,
-      x: across,
-      y: along,
-      horizontal: true,
-      xTicks: rowTicks,
-      yTicks: valueTicks,
-    },
-    rows,
-  )
+  const layout = finishLayout(cartesian, ctx, side, 0, {
+    area,
+    labels: rows,
+    x: across,
+    place: categoryPlaces(cartesian, rows),
+    y: along,
+    horizontal: true,
+    xTicks: rowTicks,
+    yTicks: valueTicks,
+  })
 
   const thickness = Math.max(1, Math.min(maxBarWidth, across.bandwidth))
   const top = (bar: Bar) => across.at(bar.row) + (across.bandwidth - thickness) / 2

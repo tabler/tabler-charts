@@ -200,6 +200,8 @@ export interface CartesianLayout {
   labels: readonly Label[]
   /** Category scale (along x, or along y when `horizontal`). */
   x: BandScale
+  /** Where a label lies among the categories (see `categoryPlaces()`). */
+  place: (label: Label) => number
   /** Value scale (along y, or along x when `horizontal`). */
   y: LinearScale
   /** Scale of the second value axis, when a series uses it. */
@@ -291,6 +293,34 @@ export function plottable(
  */
 export const isTimeAxis = (options: CartesianOptions): boolean =>
   options.x?.type === 'time' && resolveLabels(options.data).every((l) => Number.isFinite(toMs(l)))
+
+/**
+ * Where a label lies among the categories: the index of its category, or
+ * halfway between two for a date that falls between them (`4.5`), before the
+ * first (`-0.5`) or after the last; `NaN` for what is not on the axis. On a
+ * time axis the time counts, not how it is written; elsewhere labels are
+ * names, the same or not.
+ */
+export function categoryPlaces(
+  options: CartesianOptions,
+  labels: readonly Label[] = resolveLabels(options.data),
+): (label: Label) => number {
+  let timed = false
+  let keys: (string | number)[] | undefined
+  const keyOfLabel = (label: Label) => (timed ? toMs(label, options.x?.utc) : labelKey(label))
+  return (label) => {
+    if (!keys) {
+      timed = isTimeAxis(options)
+      keys = labels.map(keyOfLabel)
+    }
+    const key = keyOfLabel(label)
+    const index = keys.indexOf(key)
+    if (index >= 0) return index
+    if (!timed || Number.isNaN(key)) return Number.NaN
+    const next = keys.findIndex((other) => other > key)
+    return (next < 0 ? keys.length : next) - 0.5
+  }
+}
 
 /** Formatter for category labels in tooltips and tables. */
 export function labelFormatter(
@@ -497,7 +527,6 @@ export function finishLayout(
   side: PlotFrame['side'],
   overhang: number,
   plot: Omit<CartesianLayout, 'background' | 'foreground' | 'clip'>,
-  keys: readonly BandKey[],
   time?: (date: Date) => number,
 ): CartesianLayout {
   const { area, x, y, xTicks, yTicks, y2Ticks, horizontal: flip } = plot
@@ -512,7 +541,7 @@ export function finishLayout(
     fontSize: ctx.fontSize,
     value: y,
     band: x,
-    keys,
+    place: plot.place,
     time,
   })
   const values = options.y?.show !== false && [
@@ -652,6 +681,7 @@ export function cartesianLayout(
     area,
     labels,
     x,
+    place: categoryPlaces(options, labels),
     y,
     horizontal: false,
     xTicks,
@@ -663,7 +693,7 @@ export function cartesianLayout(
     plot.y2Ticks = thinTicks(value2.ticks(y2), 'right', fontSize, 4)
   }
 
-  return finishLayout(options, ctx, side, overhang, plot, keys, xAxis.time)
+  return finishLayout(options, ctx, side, overhang, plot, xAxis.time)
 }
 
 /** Clip path around the plot area, a little larger so strokes and dots are not cut. */
@@ -823,6 +853,10 @@ export function categoryInteraction(
   return {
     count: labels.length,
     reversed: x.range[1] < x.range[0],
+    indexOf(label) {
+      const at = layout.place(label)
+      return Number.isInteger(at) ? at : -1
+    },
     hitTest(px, py) {
       if (labels.length === 0) return null
       if (

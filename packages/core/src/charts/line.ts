@@ -8,7 +8,6 @@ import {
   type CartesianOptions,
   cartesianLayout,
   categoryInteraction,
-  labelKey,
   markerShape,
   plottable,
   pointMark,
@@ -248,11 +247,10 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     ]
   }
 
-  const keys = labels.map(labelKey)
-  /** Index of the label a series turns dashed at, or -1 (not at either end). */
+  /** Index of the category a series turns dashed at (the next one, for a date between two), or -1 (not at either end). */
   const cutAt = (s: Series) => {
-    const from = s.dashFrom == null ? -1 : keys.indexOf(labelKey(s.dashFrom))
-    return from > 0 && from < keys.length - 1 ? from : -1
+    const from = s.dashFrom == null ? -1 : Math.ceil(layout.place(s.dashFrom))
+    return from > 0 && from < labels.length - 1 ? from : -1
   }
   const drawIn = options.entrance === 'draw'
 

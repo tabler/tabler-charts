@@ -765,7 +765,7 @@ export class Chart<O extends object = object> {
 
   /**
    * Highlight a category by its label (and optionally one series in it). On
-   * a time axis a `Date` finds the category at that time, however it is written.
+   * a time axis the category at that time is found, however either is written.
    * Returns the hit, or `null` when the chart does not show the category
    * now: it is highlighted once it does, e.g. after a zoom or new data.
    */

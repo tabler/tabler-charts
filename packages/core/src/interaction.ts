@@ -96,6 +96,8 @@ export interface Interaction {
   hitIndex(index: number, seriesIndex?: number): Hit | null
   /** Number of categories. */
   count: number
+  /** The index of the category with a label (at that time, on a time axis), or `-1`. Left out, the labels of the hits are compared. */
+  indexOf?(label: string | number): number
   /**
    * Categories fill a grid column by column, this many to a column (the days
    * of a calendar in weeks): left and right move by a column, up and down by one.
@@ -114,6 +116,10 @@ export const isAt = (hit: Hit | null, label: string | number): boolean =>
 
 /** The index of the (first) category with `label`, or at that time, in a rendered chart, if it has one. */
 export function indexOfLabel(interaction: Interaction, label: string | number): number | undefined {
+  if (interaction.indexOf) {
+    const found = interaction.indexOf(label)
+    return found < 0 ? undefined : found
+  }
   let index = indexes.get(interaction)
   if (!index) {
     index = new Map()
