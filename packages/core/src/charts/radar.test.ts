@@ -31,6 +31,9 @@ const center = (node: VNode) => {
   return [Number(spoke?.attrs.x1), Number(spoke?.attrs.y1)] as const
 }
 
+/** Half of a character that takes two places in a string, such as an emoji. */
+const HALF = /\p{Surrogate}/u
+
 describe('radar', () => {
   test('draws one spoke per label and a closed polygon per series', () => {
     const node = render()
@@ -184,6 +187,16 @@ describe('radar', () => {
     // Tooltips keep the name.
     const hit = renderChart({ ...base, data: { ...data, labels } }, size, 'r').interaction
     expect(hit?.hitIndex(1)?.title).toBe(labels[1])
+  })
+
+  test('a label is never cut inside a character', () => {
+    const labels = data.labels.map((l) => `${'😀🚀🎉🌍'.repeat(5)}${l}`)
+    for (let width = 120; width < 400; width += 5) {
+      const node = buildChart({ ...base, data: { ...data, labels } }, { width, height: 200 }, 'r')
+      for (const label of findByClass(node, 'tc-radar-label')) {
+        expect(label.children.filter((c) => typeof c === 'string').join('')).not.toMatch(HALF)
+      }
+    }
   })
 
   test('hidden series are left out of the polygons and the domain', () => {

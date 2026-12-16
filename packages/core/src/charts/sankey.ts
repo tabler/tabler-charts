@@ -15,6 +15,7 @@ import {
 import type { LegendItem } from '../legend.ts'
 import { h } from '../vnode.ts'
 import { cleanData, finite, isRecord, named, records, text } from './clean.ts'
+import { fit } from './fit.ts'
 
 /** A node of the flow; nodes left out are made from the links. */
 export interface SankeyNode {
@@ -107,14 +108,6 @@ const LABEL_GAP = 8
 const MAX_LABEL_SHARE = 0.3
 /** Pixels around a node that still count as hovering it. */
 const HOVER_SLOP = 2
-
-/** `text`, cut short with an ellipsis to fit `width` pixels. */
-function truncate(text: string, width: number, fontSize: number): string {
-  if (estimateTextWidth(text, fontSize) <= width) return text
-  let end = text.length
-  while (end > 0 && estimateTextWidth(`${text.slice(0, end)}…`, fontSize) > width) end--
-  return end > 0 ? `${text.slice(0, end).trimEnd()}…` : ''
-}
 
 /** The color of a node for hover and tooltip swatches. */
 const colorOf = (node: Node): string => node.data.color ?? `var(--tc-color-${node.slot})`
@@ -300,8 +293,8 @@ function layout(options: SankeyOptions, ctx: RenderContext): Layout {
     const showValue = spacing >= fontSize * (1 + LINE_HEIGHT)
     return {
       side,
-      name: truncate(name, room, fontSize),
-      value: showValue ? truncate(value, room, fontSize) : '',
+      name: fit(name, room, fontSize),
+      value: showValue ? fit(value, room, fontSize) : '',
     }
   })
   if (rtl) plot.x = width - plot.x - plot.width
