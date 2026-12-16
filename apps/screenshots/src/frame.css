@@ -91,9 +91,15 @@
   /* biome-ignore lint/complexity/noImportantStyles: it has to win over every chart style */
   transition: none !important;
   /* biome-ignore lint/complexity/noImportantStyles: it has to win over every chart style */
-  animation: none !important;
-  /* biome-ignore lint/complexity/noImportantStyles: it has to win over every chart style */
   caret-color: transparent !important;
+}
+
+/* Nor of an animation, except on a page that is recorded as a GIF (shot.ts steps it). */
+:not([data-recorded] *),
+:not([data-recorded] *)::before,
+:not([data-recorded] *)::after {
+  /* biome-ignore lint/complexity/noImportantStyles: it has to win over every chart style */
+  animation: none !important;
 }
 
 body {
@@ -284,6 +290,11 @@ body {
 .panel-title {
   margin-bottom: 8px;
   font-weight: 500;
+}
+
+/* Bullet charts in the rows of a table: the chart takes the room. */
+.goals.table :is(th, td):last-child {
+  width: 50%;
 }
 
 /* Charts stacked in one card, each under its own small heading. */

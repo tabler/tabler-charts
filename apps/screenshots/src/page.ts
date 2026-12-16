@@ -30,6 +30,12 @@ export interface ScreenshotPage {
    * (the first by default).
    */
   hover?: { x: number; y: number; chart?: number }
+  /**
+   * Record the chart of `config` moving, as a GIF instead of the PNG files: the
+   * stretch between two times, in milliseconds after the chart came in. The
+   * last frame stays for `hold` milliseconds before the loop starts again.
+   */
+  gif?: { from?: number; to: number; hold?: number }
   /** The Tabler Charts logo under the card. Defaults to `true`. */
   logo?: boolean
 }
