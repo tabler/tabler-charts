@@ -13,6 +13,7 @@
  */
 import { type Chart, chartModel } from './chart.ts'
 import { round } from './layout.ts'
+import { swatchSVG } from './swatch.ts'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -125,7 +126,7 @@ function inline(live: Element, copy: Element): boolean {
 
 /**
  * The legend as the page lays it out: every entry at its place relative to
- * the legend box, with a swatch (hollow when hidden) and its name.
+ * the legend box, with its swatch and its name.
  */
 function legendLayer(container: Element): { svg: Element; box: DOMRect } | undefined {
   const legend = container.querySelector(':scope > .tc-legend')
@@ -136,28 +137,14 @@ function legendLayer(container: Element): { svg: Element; box: DOMRect } | undef
   const box = legend.getBoundingClientRect()
   const g = doc.createElementNS(SVG_NS, 'g')
   for (const item of items) {
-    const swatch = item.querySelector('.tc-legend-swatch')
     const name = item.querySelector('.tc-legend-name')
-    if (!swatch || !name) continue
-    const s = swatch.getBoundingClientRect()
+    if (!name) continue
     const n = name.getBoundingClientRect()
-    const color = getComputedStyle(swatch).getPropertyValue('--tc-series-color').trim()
     // A chart that wears its patterns has them in the copied svg: the swatch takes its slot's.
     const slot = /\btc-series-([1-8])\b/.exec(item.getAttribute('class') ?? '')?.[1] ?? 'other'
-    const fill = patterned
+    const pattern = patterned
       ? getComputedStyle(patterned).getPropertyValue(`--tc-pattern-${slot}`).trim()
       : ''
-    const hidden = item.classList.contains('tc-legend-item-hidden')
-    const dot = doc.createElementNS(SVG_NS, 'circle')
-    dot.setAttribute('cx', String(round(s.left - box.left + s.width / 2)))
-    dot.setAttribute('cy', String(round(s.top - box.top + s.height / 2)))
-    dot.setAttribute('r', String(round(s.width / 2 - (hidden ? 0.75 : 0))))
-    dot.setAttribute(
-      'style',
-      hidden
-        ? `fill:none;stroke:${color};stroke-width:1.5px`
-        : `fill:${fill.startsWith('url(') ? fill : color}`,
-    )
     const text = getComputedStyle(name)
     const label = doc.createElementNS(SVG_NS, 'text')
     label.setAttribute('x', String(round(n.left - box.left)))
@@ -168,7 +155,7 @@ function legendLayer(container: Element): { svg: Element; box: DOMRect } | undef
       `fill:${text.color};font-family:${text.fontFamily};font-size:${text.fontSize};font-weight:${text.fontWeight}`,
     )
     label.textContent = name.textContent
-    g.append(dot, label)
+    g.append(...swatchSVG(item, box, pattern), label)
   }
   return { svg: g, box }
 }
