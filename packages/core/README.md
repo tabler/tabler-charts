@@ -71,11 +71,15 @@ Chart types have their own entries (`@tabler/charts/line`, `/bar`, `/pie` …). 
 | `@tabler/charts/annotations` | `annotations` on line, area, bar, candlestick and range bar charts |
 | `@tabler/charts/end-labels` | `endLabels` on line and area charts: each line named at its end |
 | `@tabler/charts/slice-labels` | `labels` on pie and donut charts: each slice named beside the chart |
+| `@tabler/charts/value-labels` | `valueLabels`: values written on the marks |
+| `@tabler/charts/point-shapes` | `shapes`: a point shape per series in line, radar and scatter charts |
+| `@tabler/charts/patterns` | `patterns`: pattern fills, so series do not depend on color |
+| `@tabler/charts/morph` | Moving paths to new data in Safari, where CSS cannot |
 | `@tabler/charts/hydrate` | Taking over server-rendered markup node by node (otherwise it is replaced) |
 | `@tabler/charts/export` | `exportSVG()`, `exportImage()`, `exportCSV()`, `downloadChart()`, and the `download` menu option (also with the default `Chart`) |
-| `@tabler/charts/zoom` | `zoom: true` and `view` on line, area, bar and candlestick charts (also with the default `Chart`) |
+| `@tabler/charts/zoom` | `zoom: true`, `brush: true` and `view` on line, area, bar and candlestick charts (also with the default `Chart`) |
 
-A feature you use but did not import throws an error that names the import.
+A feature you use but did not import throws an error that names the import. Only `valueLabels` and `shapes` are left out without one.
 
 ## Chart types
 
@@ -334,6 +338,7 @@ An option that is `NaN` or infinite (a `radius`, a `startAngle`, a `width`, a si
 | `patterns` | `'auto'` | Pattern fills: `true` always, `'auto'` in forced colors only, `false` never |
 | `valueLabels` | `false` | Values on the marks: `true`, or `{ points: 'all', overMarks, format }` (see below) |
 | `sync` | | A group name: charts of the same group share the hover (see below) |
+| `download` | | `true` adds a menu in the corner that saves the chart as a file (see below) |
 | `shapes` | with `patterns: true` | A point shape per series in line, radar and scatter charts |
 | `class` | | Extra classes on the `<svg>` |
 | `plugins` | | Extra plugins |

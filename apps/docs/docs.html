@@ -202,9 +202,13 @@ const chart = new Chart('#sales', {
             <table>
               <thead><tr><th>Option</th><th>Default</th><th></th></tr></thead>
               <tbody>
+                <tr><td><code>width</code>, <code>height</code></td><td>container width, width / <code>aspectRatio</code></td><td>Size in pixels</td></tr>
                 <tr><td><code>aspectRatio</code></td><td><code>2</code></td><td>Width to height; <code>height: 'container'</code> follows the container instead</td></tr>
                 <tr><td><code>title</code>, <code>description</code></td><td></td><td>Accessible name and description of the chart</td></tr>
                 <tr><td><code>locale</code></td><td>runtime default</td><td>For number and date formatting; set it for server rendering</td></tr>
+                <tr><td><code>rtl</code></td><td><code>false</code></td><td>Mirrors the chart for right-to-left pages; <code>'auto'</code> follows the page</td></tr>
+                <tr><td><code>fontSize</code></td><td><code>--tc-font-size</code></td><td>Used to lay out labels; set it for server rendering</td></tr>
+                <tr><td><code>id</code></td><td>generated</td><td>Prefix of the ids inside the SVG; set it for server rendering</td></tr>
                 <tr><td><code>legend</code></td><td>for 2+ series</td><td><code>false</code>, <code>true</code> or <code>{ position, withinHeight }</code>: <code>'top'</code>, <code>'bottom'</code>, <code>'left'</code>, <code>'right'</code> (beside the chart) or <code>'auto'</code> (on the right when there is room, else below; <code>'auto-left'</code> for the left); <code>withinHeight: true</code> keeps the legend inside a <code>height</code> in pixels instead of adding to it</td></tr>
                 <tr><td><code>tooltip</code></td><td><code>true</code></td><td><code>false</code>, or <code>{ theme, format, footer }</code>: <code>theme: 'light'</code> for a white tooltip instead of the dark one, <code>format</code> and <code>footer</code> for custom content</td></tr>
                 <tr><td><code>crosshair</code></td><td><code>true</code></td><td><code>{ value: true }</code> also draws a line through the pointer, with the value under it on the value axis (line, area, bar and candlestick charts)</td></tr>
@@ -215,8 +219,12 @@ const chart = new Chart('#sales', {
                 <tr><td><code>animate</code></td><td><code>true</code></td><td>Transitions between data; off under <code>prefers-reduced-motion</code></td></tr>
                 <tr><td><code>sync</code></td><td></td><td>A group name: charts of one group share the hover</td></tr>
                 <tr><td><code>patterns</code></td><td><code>'auto'</code></td><td>Pattern fills so series do not depend on color; <code>'auto'</code> is forced colors only</td></tr>
+                <tr><td><code>shapes</code></td><td>with <code>patterns: true</code></td><td>A point shape per series in line, radar and scatter charts</td></tr>
+                <tr><td><code>table</code></td><td><code>true</code></td><td>Hidden data table for screen readers; <code>'visible'</code> shows it</td></tr>
+                <tr><td><code>keyboard</code></td><td><code>true</code></td><td>Arrow keys walk the data; sparklines opt out</td></tr>
                 <tr><td><code>download</code></td><td></td><td><code>true</code> adds a PNG/SVG menu in the corner</td></tr>
                 <tr><td><code>class</code></td><td></td><td>Extra classes on the <code>&lt;svg&gt;</code>, for your CSS</td></tr>
+                <tr><td><code>plugins</code></td><td></td><td>Extra plugins</td></tr>
               </tbody>
             </table>
           </div>
@@ -388,8 +396,11 @@ new Chart('#el', { type: line, data, plugins: [highlight(), tooltip()] })</code>
           <p>
             Optional features register themselves when imported: <code>/time</code>, <code>/log</code>,
             <code>/decimate</code>, <code>/annotations</code>, <code>/value-labels</code>, <code>/end-labels</code>, <code>/slice-labels</code>,
-            <code>/patterns</code>, <code>/hydrate</code>, <code>/export</code>. A feature you use but
-            did not import throws an error that names the import.
+            <code>/patterns</code>, <code>/point-shapes</code>, <code>/morph</code>, <code>/hydrate</code>,
+            <code>/export</code>, <code>/zoom</code>. The last two are needed with
+            <code>@tabler/charts</code> too. A feature you use but did not import throws an error
+            that names the import; only <code>valueLabels</code> and <code>shapes</code> are left out
+            without one.
           </p>
         </section>
 

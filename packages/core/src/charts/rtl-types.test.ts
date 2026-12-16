@@ -3,7 +3,11 @@ import { type ChartConfig, renderChart } from '../chart.ts'
 import type { Interaction } from '../interaction.ts'
 import { findByClass } from '../test-utils.ts'
 import type { VNode } from '../vnode.ts'
+import { area } from './area.ts'
+import { bar } from './bar.ts'
+import { candlestick } from './candlestick.ts'
 import { type HeatmapOptions, heatmap } from './heatmap.ts'
+import { line } from './line.ts'
 import { type SankeyOptions, sankey } from './sankey.ts'
 import { type ScatterOptions, scatter } from './scatter.ts'
 import { type SparklineOptions, sparkline } from './sparkline.ts'
@@ -25,6 +29,22 @@ const tickXs = (node: VNode, axis: string): number[] =>
   findByClass(findByClass(node, axis)[0] as VNode, 'tc-tick').map((tick) =>
     Number(String(tick.attrs.style).match(/translate\((-?[\d.]+)px/)?.[1]),
   )
+
+describe('rtl, the types whose categories run from the right', () => {
+  const series = { labels: ['a', 'b'], series: [{ name: 'A', values: [1, 2] }] }
+  const candles = ['a', 'b'].map((x) => ({ x, open: 1, high: 4, low: 0, close: 3 }))
+  // The keys, the wheel and the brush follow the screen by it.
+  test.each([
+    ['line', line, series],
+    ['area', area, series],
+    ['bar', bar, series],
+    ['candlestick', candlestick, candles],
+  ])('%s says so', (_, type, data) => {
+    const { ltr, rtl } = both({ type, data } as unknown as ChartConfig<object>)
+    expect(ltr.interaction.reversed).toBe(false)
+    expect(rtl.interaction.reversed).toBe(true)
+  })
+})
 
 describe('rtl, scatter', () => {
   const config: ChartConfig<ScatterOptions> = {

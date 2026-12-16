@@ -21,9 +21,10 @@ import type { ChildInput } from './vnode.ts'
 
 /**
  * Optional features that chart types look up at render time. Each lives in
- * its own module (`@tabler/charts/time`, `/log`, `/decimate`, `/line`, `/annotations`, `/end-labels`, `/slice-labels`, `/zoom`) and registers
- * itself when imported; `@tabler/charts` registers all of them, while
- * `@tabler/charts/core` starts empty so unused code never ships.
+ * its own module (`@tabler/charts/time`…, all listed in the README) and
+ * registers itself when imported; `@tabler/charts` registers all but `/export`
+ * and `/zoom`, while `@tabler/charts/core` starts empty so unused code never
+ * ships.
  */
 export interface Features {
   /** Time scale (and the point scale over it) behind `x: { type: 'time' }`. */

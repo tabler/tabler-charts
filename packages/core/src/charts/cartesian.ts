@@ -218,10 +218,11 @@ export interface CartesianLayout {
 
 /**
  * The options a chart type draws: the ones given, or only the categories of
- * their `view` (`prepare()` of the chart types that can be zoomed).
+ * their `view` (`prepare()` of the chart types that can be zoomed). A brush asks
+ * for the feature too: without it there would be no brush, and no error.
  */
 export const windowed = <O extends Zoomable>(options: O): O =>
-  options.view || options.zoom ? feature('zoom').window(options) : options
+  options.view || options.zoom || options.brush ? feature('zoom').window(options) : options
 
 export const TICK_SPACING = 60
 /** Horizontal value axes need more room per label. */
