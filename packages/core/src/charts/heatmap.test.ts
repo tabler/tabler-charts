@@ -234,5 +234,41 @@ describe('heatmap', () => {
       expect(rows.map((r) => r.key)).toEqual(['Tue'])
       expect(rows[0]?.attrs.class).toContain('tc-series-2')
     })
+
+    describe('with the first row hidden', () => {
+      const config: ChartConfig<HeatmapOptions> = {
+        ...base,
+        colorBy: 'series',
+        data: {
+          labels: ['x', 'y', 'z'],
+          series: [
+            { name: 'A', values: [1, 2, 3], hidden: true },
+            { name: 'B', values: [4, 5, 6] },
+            { name: 'C', values: [7, 8, 9] },
+          ],
+        },
+      }
+
+      test('hits carry the index of the series in the data', () => {
+        const interaction = interactionOf(config)
+        const hit = interaction.hitIndex(0, 2)
+        expect(hit?.items.map((i) => [i.name, i.seriesIndex])).toEqual([
+          ['B', 1],
+          ['C', 2],
+        ])
+        expect(hit?.seriesIndex).toBe(2)
+        expect(interaction.hitIndex(0, 1)?.seriesIndex).toBe(1)
+        // No series picked, or a hidden one: the first visible row.
+        expect(interaction.hitIndex(0)?.seriesIndex).toBe(1)
+        expect(interaction.hitIndex(0, 0)?.seriesIndex).toBe(1)
+
+        // The pointer over each cell of the first column.
+        const cells = findByClass(buildChart(config, size, 'h'), 'tc-cell')
+        const under = [cells[0], cells[3]].map((c) =>
+          interaction.hitTest(Number(c?.attrs.x) + 1, Number(c?.attrs.y) + 1),
+        )
+        expect(under.map((h) => h?.seriesIndex)).toEqual([1, 2])
+      })
+    })
   })
 })

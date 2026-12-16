@@ -202,6 +202,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   }
 
   // One hit per column; every row is an item, the hovered row is active.
+  // `row` is a place among the visible rows; the hit has the index in the data.
   const hitAt = (i: number, row = 0): Hit | null => {
     if (i < 0 || i >= labels.length || rows.length === 0) return null
     const j = Math.max(0, Math.min(rows.length - 1, row))
@@ -210,7 +211,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
       const range = ranges && v !== null ? ranges[rangeOf(ranges, v)] : undefined
       return {
         name: s.name,
-        seriesIndex: r,
+        seriesIndex: slot(s),
         value: v,
         // With ranges, the band's name says what the value means.
         text: v === null ? '–' : range?.name ? `${value(v)} · ${range.name}` : value(v),
@@ -227,7 +228,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
       x: cellX(i) + cellW / 2,
       area,
       items,
-      seriesIndex: j,
+      seriesIndex: slot(rows[j] as Series),
       // A ring just outside the hovered cell.
       highlight: {
         kind: 'halo',
@@ -239,7 +240,9 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   const interaction: Interaction = {
     count: labels.length,
     reversed: rtl === true,
-    hitIndex: (i, row) => hitAt(i, row),
+    // A hidden or missing series falls back to the first visible row.
+    hitIndex: (i, seriesIndex) =>
+      hitAt(i, rows.indexOf(options.data.series[seriesIndex ?? 0] as Series)),
     hitTest(px, py) {
       if (px < area.x || px > area.x + area.width || py < area.y || py > area.y + area.height) {
         return null
