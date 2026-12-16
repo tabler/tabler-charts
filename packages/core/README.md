@@ -138,6 +138,14 @@ y: { format: { notation: 'compact', compactSymbols: true } }            // 1K, 1
 y: { format: { notation: 'compact', compactSymbols: ['k', 'M', 'G'] } } // 1k, 1.1M, 2.5G
 ```
 
+`prefix` and `suffix` put text around the number without scaling it, so charts declared in JSON or markup need no function. Write the space yourself where you want one; a minus sign stays in front of the prefix:
+
+```js
+y: { format: { suffix: 'K' } }   // 12 → 12K, for data already in thousands
+y: { format: { suffix: ' kW' } } // 1234.5 → 1,234.5 kW
+y: { format: { style: 'currency', currency: 'USD', maximumFractionDigits: 0, suffix: ' / mo' } } // $12 / mo
+```
+
 They also share `annotations`:
 
 ```js

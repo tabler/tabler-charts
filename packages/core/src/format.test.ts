@@ -197,3 +197,39 @@ describe('compactSymbols', () => {
     expect(formatNumber({ compactSymbols: false }, 'en-US')(1500)).toBe('1,500')
   })
 })
+
+describe('prefix and suffix', () => {
+  test('go around the number, which keeps its value and locale', () => {
+    expect(formatNumber({ suffix: 'K' }, 'en-US')(12)).toBe('12K')
+    expect(formatNumber({ suffix: '%' }, 'en-US')(58)).toBe('58%')
+    expect(formatNumber({ suffix: ' kW' }, 'de-DE')(1234.5)).toBe('1.234,5 kW')
+    expect(formatNumber({ prefix: '$', suffix: ' / mo' }, 'en-US')(12)).toBe('$12 / mo')
+  })
+
+  test('the sign stays in front of the prefix', () => {
+    const prefix = { prefix: '$' }
+    expect(formatNumber(prefix, 'en-US')(-12)).toBe('-$12')
+    expect(formatNumber(prefix, 'en-US')(-0)).toBe('$0')
+    expect(formatNumber(prefix, 'sv-SE')(-12)).toBe('\u2212$12')
+    expect(formatNumber(prefix, 'he-IL')(-12)).toBe('\u200e-$12')
+    expect(formatNumber({ ...prefix, signDisplay: 'always' }, 'en-US')(12)).toBe('+$12')
+  })
+
+  test('are written as they are', () => {
+    expect(formatNumber({ prefix: '$&', suffix: '$1' }, 'en-US')(5)).toBe('$&5$1')
+  })
+
+  test('work with currencies and compact notation', () => {
+    const usd = { style: 'currency', currency: 'USD', suffix: ' / mo' } as const
+    expect(formatNumber({ ...usd, maximumFractionDigits: 0 }, 'en-US')(-12)).toBe('-$12 / mo')
+    expect(formatNumber({ compactSymbols: true, prefix: '~', suffix: ' km' }, 'en-US')(1500)).toBe(
+      '~1.5K km',
+    )
+    expect(formatDetail({ notation: 'compact', suffix: ' km' }, 'en-US')(24_812)).toBe('24.8K km')
+  })
+
+  test('ticks keep the digits of their step', () => {
+    const ticks = formatTicks(0.5, { suffix: ' s' }, 'en-US')
+    expect([0, 0.5, 1].map(ticks)).toEqual(['0.0 s', '0.5 s', '1.0 s'])
+  })
+})
