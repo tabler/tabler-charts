@@ -196,9 +196,29 @@ test('the DOM patcher counts a text up as it comes in, and to new numbers', () =
   expect(value()).toBe('0')
   tick(600)
   expect(value()).toBe('40')
+  // The new number is never shown before the count to it starts.
   render(container, tree(80))
+  expect(value()).toBe('40')
   tick(600)
+  expect(value()).toBe('40')
+  tick(800)
+  expect(value()).toBe('75')
   tick(1000)
   expect(value()).toBe('80')
+  // Interrupted, it goes on from the number shown.
+  render(container, tree(0))
+  tick(1000)
+  tick(1200)
+  expect(value()).toBe('10')
+  render(container, tree(100))
+  expect(value()).toBe('10')
+  tick(1200)
+  tick(1600)
+  expect(value()).toBe('100')
+  // Without motion the new number is there at once, with no frame to wait for.
+  duration = '0s'
+  render(container, tree(7))
+  expect(value()).toBe('7')
+  expect(frames).toHaveLength(0)
   features.sweep = installed
 })

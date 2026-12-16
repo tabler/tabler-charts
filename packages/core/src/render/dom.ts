@@ -125,8 +125,12 @@ function patchElement(el: Element, next: VNode): void {
   if (prev === next) return
   // An arc sweeps to its new angles, setting its `d` itself on the way: the
   // sweep feature then says what is left to patch.
-  patchAttrs(el, prev.attrs, features.sweep?.(el, prev, next) ?? next.attrs, true)
+  const { count } = next
+  const left = count ? undefined : features.sweep?.(el, prev, next)
+  patchAttrs(el, prev.attrs, left ?? next.attrs, true)
   patchChildren(el, next.children)
+  // A number starts to count from its new text.
+  if (count) features.sweep?.(el, prev, next)
   rendered.set(el, next)
 }
 

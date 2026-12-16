@@ -82,7 +82,8 @@ export function download(): ChartPlugin {
       const isOpen = () => menu()?.hidden === false
 
       const onOutside = (event: Event) => {
-        if (!el?.contains(event.target as Node)) setOpen(false)
+        // (In a shadow root the target is only its host here; the path has the rest.)
+        if (el && !event.composedPath().includes(el)) setOpen(false)
       }
 
       const onClick = (event: Event) => {
@@ -109,7 +110,7 @@ export function download(): ChartPlugin {
         const list = items()
         if (!list.length) return false
         if (!isOpen()) setOpen(true)
-        const at = list.indexOf(doc.activeElement as HTMLElement)
+        const at = list.findIndex((item) => item.matches(':focus'))
         const step = key === 'ArrowDown' ? 1 : -1
         list[(at + step + list.length) % list.length]?.focus()
         return true

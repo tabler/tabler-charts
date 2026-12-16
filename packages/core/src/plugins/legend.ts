@@ -63,7 +63,7 @@ export function legend(): ChartPlugin {
       const onPointerOver = (event: PointerEvent) => {
         if (event.pointerType !== 'touch') setFocus(item(event))
       }
-      const onPointerLeave = () => setFocus(el?.contains(document.activeElement) ? focus : null)
+      const onPointerLeave = () => setFocus(el?.querySelector(':focus') ? focus : null)
       const onFocusIn = (event: FocusEvent) => {
         const button = item(event)
         if (button?.matches(':focus-visible')) setFocus(button)

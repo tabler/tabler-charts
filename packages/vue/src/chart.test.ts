@@ -8,6 +8,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  onMounted,
   reactive,
   ref,
   shallowRef,
@@ -274,6 +275,34 @@ describe('@tabler/charts-vue', () => {
     app?.unmount()
     app = undefined
     expect(host.innerHTML).toBe('')
+  })
+
+  test('useChart makes one chart per element, there from onMounted on', async () => {
+    const which = ref('section')
+    const seen: (Chart<object> | null)[] = []
+    const onRender = vi.fn()
+    let bound: { value: Chart<object> | null } = { value: null }
+    const Custom = defineComponent(() => {
+      const el = ref<HTMLElement | null>(null)
+      bound = useChart(el, { type: line, data: data(), width: 300, height: 150 }) as typeof bound
+      onMounted(() => {
+        seen.push(bound.value)
+        bound.value?.on('render', onRender)
+      })
+      return () => h(which.value, { ref: el })
+    })
+    mount(Custom)
+    await nextTick()
+    expect(seen[0]).not.toBeNull()
+    expect(bound.value).toBe(seen[0])
+    bound.value?.update({ title: 'New' })
+    flush()
+    expect(onRender).toHaveBeenCalled()
+    // Another element gets a chart of its own.
+    which.value = 'article'
+    await nextTick()
+    expect(bound.value).not.toBe(seen[0])
+    expect(host.querySelectorAll('article > svg.tc-chart')).toHaveLength(1)
   })
 
   test('useChart binds a chart to your own element and follows the config deeply', async () => {
