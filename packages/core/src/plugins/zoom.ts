@@ -2,7 +2,8 @@ import { finite } from '../charts/clean.ts'
 import { categoryCount, viewRange, type Zoomable, type ZoomOptions } from '../charts/view.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { useContainer } from './container.ts'
-import { DRAG_THRESHOLD, type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
+import { gestures } from './gestures.ts'
+import { type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
 
 /** One step of a button or a key. */
 const ZOOM_STEP = 2
@@ -109,11 +110,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
   }
   const reset = () => show(0, count() - 1)
 
-  /** Pointers that are down on the plot, with where each was last seen. */
-  const pointers = new Map<number, Point>()
   let press: Press | undefined
-  /** Whether the pointers that are down have moved: the click that ends a drag is no click. */
-  let dragged = false
   let selection: SVGRectElement | undefined
   let controls: HTMLElement | undefined
   let release: (() => void) | undefined
@@ -141,79 +138,47 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
     for (const [name, value] of Object.entries(box)) selection.setAttribute(name, `${value}`)
   }
 
-  const onPointerEnd = (event: PointerEvent) => {
-    const last = pointers.get(event.pointerId)
-    pointers.delete(event.pointerId)
-    if (press && !press.pan && dragged && last && event.type === 'pointerup') {
-      const from = indexAt(press.from)
-      const to = indexAt(last)
-      if (from !== undefined && to !== undefined && from !== to)
-        show(Math.min(from, to), Math.max(from, to))
-    }
-    if (pointers.size === 0) {
-      press = undefined
-      clearSelection()
-      doc.removeEventListener('pointerup', onPointerEnd)
-      doc.removeEventListener('pointercancel', onPointerEnd)
-    }
-  }
-  const onPointerDown = (event: PointerEvent) => {
-    if (!on() || !onPlot(event) || (event.pointerType === 'mouse' && event.button !== 0)) return
-    const at = locate(event.clientX, event.clientY)?.at
-    if (!at) return
-    if (pointers.size === 0) {
-      dragged = false
-      press = { from: at, range: drawn, pan: event.shiftKey }
-    } else {
-      // A second finger: a pinch, not a range.
-      press = undefined
-      clearSelection()
-    }
-    pointers.set(event.pointerId, at)
-    doc.addEventListener('pointerup', onPointerEnd)
-    doc.addEventListener('pointercancel', onPointerEnd)
-  }
   /** One pointer picks a range (or moves it, with Shift), two pinch. */
-  const onPointerMove = (event: PointerEvent) => {
-    const previous = pointers.get(event.pointerId)
-    const now = locate(event.clientX, event.clientY)?.at
-    const p = plot()
-    if (!previous || !now || !p) return
-    const i = p.vertical ? 1 : 0
-    if (!dragged) {
-      // A press that barely moves is a click: it reaches the chart as one.
-      if (pointers.size === 1 && Math.abs(now[i] - previous[i]) < DRAG_THRESHOLD) return
-      dragged = true
-      // The chart keeps getting the moves of this pointer when it leaves
-      // the plot. Capturing throws for a pointer made in a script.
-      try {
-        svg()?.setPointerCapture(event.pointerId)
-      } catch {
-        // The drag still works while the pointer stays over the chart.
+  const drags = gestures(chart, {
+    at: (event) => locate(event.clientX, event.clientY)?.at,
+    distance(a, b) {
+      const i = plot()?.vertical ? 1 : 0
+      return Math.abs(a[i] - b[i])
+    },
+    press(at, event, first) {
+      if (!on() || !onPlot(event)) return false
+      press = first ? { from: at, range: drawn, pan: event.shiftKey } : undefined
+      clearSelection()
+      return true
+    },
+    drag(now) {
+      const p = plot()
+      if (!press || !p) return
+      if (!press.pan) {
+        drawSelection(press.from, now)
+        return
       }
-    }
-    // The highlight and the tooltip stay out of a drag.
-    event.stopPropagation()
-    chart.clearHighlight()
-    pointers.set(event.pointerId, now)
-    if (pointers.size > 1) {
-      const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1]
-      if (!other) return
-      const before = Math.abs(previous[i] - other[i])
-      const after = Math.abs(now[i] - other[i])
-      if (before > 0 && after > 0)
-        zoomBy(after / before, indexAt([(now[0] + other[0]) / 2, (now[1] + other[1]) / 2]))
-    } else if (press?.pan) {
+      const i = p.vertical ? 1 : 0
       const [start, end] = press.range
       const moved = (now[i] - press.from[i]) / p.step
       const by = Math.round(p.reversed ? moved : -moved)
       const last = Math.max(0, count() - 1)
       const shift = Math.min(last - end, Math.max(-start, by))
       show(start + shift, end + shift)
-    } else if (press) {
-      drawSelection(press.from, now)
-    }
-  }
+    },
+    pinch: (factor, middle) => zoomBy(factor, indexAt(middle)),
+    drop(at) {
+      if (!press || press.pan) return
+      const from = indexAt(press.from)
+      const to = indexAt(at)
+      if (from !== undefined && to !== undefined && from !== to)
+        show(Math.min(from, to), Math.max(from, to))
+    },
+    end() {
+      press = undefined
+      clearSelection()
+    },
+  })
   const onWheel = (event: WheelEvent) => {
     if (!on() || options().wheel === false || !onPlot(event)) return
     const p = plot()
@@ -231,11 +196,6 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
   }
   const onDoubleClick = (event: MouseEvent) => {
     if (on() && onPlot(event)) reset()
-  }
-  /** The click that ends a drag is not a click on the chart. */
-  const onClickCapture = (event: MouseEvent) => {
-    if (dragged) event.stopPropagation()
-    dragged = false
   }
   const onKey = (event: KeyboardEvent) => {
     if (event.target !== svg() || !on()) return
@@ -256,12 +216,8 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
     else if (value) zoomBy(value === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP)
   }
 
-  // Moves and keys are taken on their way down, so a drag never reaches
-  // the highlight and Shift with an arrow never moves it.
-  host.addEventListener('pointermove', onPointerMove, true)
-  host.addEventListener('click', onClickCapture, true)
+  // Keys are taken on their way down, so Shift with an arrow never moves the highlight.
   host.addEventListener('keydown', onKey, true)
-  host.addEventListener('pointerdown', onPointerDown)
   // (Not passive: the wheel must be kept from scrolling the page.)
   host.addEventListener('wheel', onWheel, { passive: false })
   host.addEventListener('dblclick', onDoubleClick)
@@ -325,14 +281,10 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
       renderControls()
     },
     destroy() {
-      host.removeEventListener('pointermove', onPointerMove, true)
-      host.removeEventListener('click', onClickCapture, true)
+      drags.destroy()
       host.removeEventListener('keydown', onKey, true)
-      host.removeEventListener('pointerdown', onPointerDown)
       host.removeEventListener('wheel', onWheel)
       host.removeEventListener('dblclick', onDoubleClick)
-      doc.removeEventListener('pointerup', onPointerEnd)
-      doc.removeEventListener('pointercancel', onPointerEnd)
       clearSelection()
       removeControls()
     },

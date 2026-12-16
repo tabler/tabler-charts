@@ -7,8 +7,6 @@ export type Point = [number, number]
 /** The chart types whose categories can be zoomed and brushed. */
 export const TYPES: ReadonlySet<string> = new Set(['line', 'area', 'bar', 'candlestick'])
 
-/** How far a pointer has to move, in pixels, before a press becomes a drag and stops being a click. */
-export const DRAG_THRESHOLD = 4
 export const SVG_NS = 'http://www.w3.org/2000/svg'
 
 /** The plot of a chart: its area and how its categories run, in chart pixels. */
