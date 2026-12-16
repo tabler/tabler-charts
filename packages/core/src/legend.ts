@@ -1,4 +1,5 @@
 import type { SwatchShape } from './features.ts'
+import { type SwatchLine, swatch } from './swatch.ts'
 import { h, type VNode } from './vnode.ts'
 
 /** One legend entry: a series (or a slice, for part-to-whole charts). */
@@ -16,7 +17,7 @@ export interface LegendItem {
    * Show a short line instead of the dot: dashed with `dash` (a
    * `stroke-dasharray`), with the dot on it when `point` is set.
    */
-  line?: { dash?: string | undefined; point?: boolean }
+  line?: SwatchLine
 }
 
 export interface LegendOptions {
@@ -72,14 +73,7 @@ export function legendContent(
           'aria-pressed': off ? 'false' : 'true',
           'data-key': item.key,
         },
-        item.line
-          ? h(
-              'span',
-              { class: 'tc-legend-line', 'aria-hidden': 'true' },
-              h('svg', { viewBox: '0 0 16 2' }, h('line', { x1: 0, y1: 1, x2: 16, y2: 1 })),
-              item.line.point && h('span', { class: 'tc-legend-swatch' }),
-            )
-          : h('span', { class: 'tc-legend-swatch', 'aria-hidden': 'true' }),
+        swatch('legend', item.line),
         h('span', { class: 'tc-legend-name' }, item.name),
       )
     }),

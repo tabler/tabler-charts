@@ -1483,21 +1483,20 @@
   height: 8px;
 }
 
-.tc-legend-line svg {
+.tc-legend-line::before {
+  content: "";
   position: absolute;
   inset: 3px 0;
-  width: 16px;
-  height: 2px;
-  overflow: visible;
+  /* Dashes are a gradient, set on the line with the dash of its series. */
+  background: var(--tc-swatch-line, var(--tc-series-color));
 }
 
-.tc-legend-line line {
-  stroke: var(--tc-series-color);
-  stroke-width: 2px;
-  stroke-dasharray: var(--tc-series-dash, none);
+/* The dot lies on the line. */
+.tc-legend-line .tc-legend-swatch {
+  position: relative;
 }
 
-.tc-legend-item-hidden .tc-legend-line svg {
+.tc-legend-item-hidden .tc-legend-line::before {
   opacity: 0.4;
 }
 
@@ -1727,8 +1726,12 @@
   .tc-legend-swatch {
     background: CanvasText;
   }
-  .tc-legend-line line {
-    stroke: CanvasText;
+  .tc-legend-line {
+    --tc-series-color: CanvasText;
+  }
+  /* Its dashes are a gradient, which forced colors would leave out. */
+  .tc-legend-line::before {
+    forced-color-adjust: none;
   }
   .tc-legend-item-hidden .tc-legend-swatch {
     background: transparent;
