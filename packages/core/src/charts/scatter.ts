@@ -1,17 +1,10 @@
 import type { DataTable } from '../a11y.ts'
 import type { ChartType, RenderContext } from '../chart.ts'
-import {
-  axis,
-  axisSize,
-  axisTitle,
-  axisTitleSize,
-  type Tick,
-  thinTicks,
-} from '../components/axis.ts'
+import { axis, axisTitle, type Tick, thinTicks } from '../components/axis.ts'
 import { grid } from '../components/grid.ts'
 import { formatDetail, formatNumber } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
-import { estimateTextWidth, type InsetsInput, LINE_HEIGHT, plotFrame, round } from '../layout.ts'
+import { type InsetsInput, round } from '../layout.ts'
 import { extent } from '../scales/extent.ts'
 import type { LinearScale } from '../scales/linear.ts'
 import { circlePath } from '../shapes/circle.ts'
@@ -27,6 +20,7 @@ import {
   valueTicks,
 } from './cartesian.ts'
 import { cleanData, finite, isRecord, named, records, text } from './clean.ts'
+import { axisFrame } from './frame.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
 /** A point of a scatter or bubble chart. */
@@ -92,7 +86,6 @@ export interface ScatterOptions {
 
 /** Pointer distance (in pixels, beyond the radius) that still hits a point. */
 const HIT_RADIUS = 24
-const EDGE = 8
 
 interface Placed {
   seriesIndex: number
@@ -170,39 +163,18 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
   const probeX: Tick[] = labels
     ? labels.map((label) => ({ value: label, position: 0, label }))
     : ticksOf(valueScale(xDomain, [0, 1], xOptions), xOptions, countX)
-  // What an edge label needs beside the plot: half of it on a value axis, where
-  // it is centered on the edge; over categories it has half a band of room first.
-  const half = (tick: Tick | undefined, halfBand = 0) =>
-    showX && tick
-      ? Math.max(0, Math.ceil(estimateTextWidth(tick.label, fontSize) / 2 - halfBand))
-      : 0
   const reverse = xOptions.reverse ?? ctx.rtl === true
-  // The x tick on the start side of the plot, and the one on the end side.
-  const near = reverse === (ctx.rtl === true) ? 0 : probeX.length - 1
-  const valueWidth =
-    (showY ? axisSize('left', probeY, fontSize) : 0) + axisTitleSize(yOptions.title, fontSize)
-  const halfLine = showY ? Math.ceil((fontSize * LINE_HEIGHT) / 2) : 0
-  const { area, side, range } = plotFrame(ctx, options.padding, (pad) => {
-    const sides = (halfBand: number) => ({
-      start: pad.start + Math.max(valueWidth, half(probeX[near], halfBand), overhang),
-      end: pad.end + Math.max(half(probeX[probeX.length - 1 - near], halfBand), overhang, EDGE),
-    })
-    let both = sides(0)
-    // The band depends on the margins, so they are worked out twice.
-    if (labels?.length) both = sides((width - both.start - both.end) / (labels.length * 2))
-    return {
-      top: pad.top + Math.max(halfLine, overhang, EDGE / 2),
-      bottom:
-        pad.bottom +
-        Math.max(
-          // Without an x axis, the lowest value label still needs half a line.
-          (showX ? axisSize('bottom', probeX, fontSize) : halfLine) +
-            axisTitleSize(xOptions.title, fontSize),
-          overhang,
-          EDGE / 2,
-        ),
-      ...both,
-    }
+  const { area, side, range } = axisFrame(ctx, {
+    padding: options.padding,
+    start: { ticks: showY ? probeY : [], title: yOptions.title },
+    corners: true,
+    below: {
+      ticks: showX ? probeX : [],
+      title: xOptions.title,
+      backwards: reverse !== (ctx.rtl === true),
+      bands: labels?.length || undefined,
+    },
+    overhang,
   })
   const y = valueScale(yDomain, [area.y + area.height, area.y], yOptions)
   // Pixel of an `x`, and the ticks of its axis: a point stands in the middle of its category.

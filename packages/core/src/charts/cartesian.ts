@@ -1,9 +1,7 @@
 import type { DataTable, LegendItem, RenderContext, TableContext } from '../chart.ts'
 import {
   axis,
-  axisSize,
   axisTitle,
-  axisTitleSize,
   bandTicks,
   linearTicks,
   type Tick,
@@ -13,14 +11,7 @@ import { grid } from '../components/grid.ts'
 import { type Features, feature, features } from '../features.ts'
 import { formatDetail, formatTicks, type NumberFormat } from '../format.ts'
 import type { Hit, HitCursor, HitItem, Interaction } from '../interaction.ts'
-import {
-  estimateTextWidth,
-  type InsetsInput,
-  LINE_HEIGHT,
-  type PlotFrame,
-  plotFrame,
-  type Rect,
-} from '../layout.ts'
+import { type InsetsInput, LINE_HEIGHT, type PlotFrame, type Rect } from '../layout.ts'
 import { type BandKey, type BandScale, band, point } from '../scales/band.ts'
 import { extent } from '../scales/extent.ts'
 import { type LinearScale, linear } from '../scales/linear.ts'
@@ -28,6 +19,7 @@ import { niceDomain } from '../scales/ticks.ts'
 import { type ClassValue, h, type Props, type StyleValue, type VNode } from '../vnode.ts'
 import type { Annotation } from './annotations.ts'
 import { finite } from './clean.ts'
+import { axisFrame } from './frame.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 import type { Zoomable } from './view.ts'
 
@@ -234,8 +226,6 @@ export const windowed = <O extends Zoomable>(options: O): O =>
 export const TICK_SPACING = 60
 /** Horizontal value axes need more room per label. */
 export const TICK_SPACING_X = 80
-/** Minimal margin around the plot, in pixels. */
-export const EDGE = 8
 
 /** Stable key of a series: its `id`, or its name. */
 export const seriesKey: (series: Series) => string = keyOf
@@ -571,6 +561,9 @@ export function finishLayout(
   }
 }
 
+/** A label to measure. */
+const asTick = (label: string): Tick => ({ value: label, position: 0, label })
+
 /** Whether the category labels are turned 90° (`x.rotate`), when the axis can take it. */
 const turned = (options: CartesianOptions, able: boolean): boolean =>
   able && options.x?.rotate === true
@@ -622,70 +615,22 @@ export function cartesianLayout(
   const edgeLabels = xAxis.edges
   const rotate = turned(options, showX && !timed)
   // Every label, to measure the longest when they are turned.
-  const allX: Tick[] = rotate
-    ? labels.map((_, i) => ({ value: i, position: 0, label: labelAt(i) }))
-    : []
+  const allX: Tick[] = rotate ? labels.map((_, i) => asTick(labelAt(i))) : []
 
-  // Margins: labels outside the plot, half a line above the top tick,
-  // half of the first/last x label for point scales.
-  const halfLine = Math.ceil((fontSize * LINE_HEIGHT) / 2)
-  // The label at the value axis' end of the plot, and the one at the other end.
-  const edgeWidth = (last: boolean) =>
-    rotate
-      ? fontSize * LINE_HEIGHT
-      : showX
-        ? estimateTextWidth(edgeLabels[last ? edgeLabels.length - 1 : 0] ?? '', fontSize)
-        : 0
-  const firstLabel = edgeWidth(reverse !== rtl)
-  const lastLabel = edgeWidth(reverse === rtl)
-  const edgeX = layout.scale === 'point'
-  // On bands a label is centered half a step from the edge: only what is wider
-  // than that needs margin (long labels on narrow bands, e.g. dates on candles).
-  // The step depends on the margins, so they are worked out twice.
-  const valueWidth =
-    (showY ? axisSize('left', probeY, fontSize) : 0) + axisTitleSize(yOptions.title, fontSize)
-  // The second axis takes the end side (measured as the right, then mirrored).
-  const value2Width = value2
-    ? (showY2 ? axisSize('right', value2.probe, fontSize) : 0) +
-      axisTitleSize(y2Options.title, fontSize)
-    : 0
-  const { area, side, range } = plotFrame(ctx, options.padding, (pad) => {
-    const sides = (halfStep: number) => {
-      const overflow = (label: number) =>
-        edgeX ? Math.ceil(label / 2) : Math.max(0, Math.ceil(label / 2 - halfStep))
-      return {
-        start: pad.start + Math.max(valueWidth, overflow(firstLabel), overhang, showY ? 0 : EDGE),
-        end: pad.end + Math.max(value2Width, overflow(lastLabel), overhang, EDGE),
-      }
-    }
-    const steps = Math.max(1, labels.length) * 2
-    let both = sides((width - pad.start - pad.end - valueWidth - value2Width) / steps)
-    if (!edgeX) both = sides((width - both.start - both.end) / steps)
-    return {
-      top:
-        pad.top +
-        Math.max(
-          showY || showY2 ? halfLine : 0,
-          overhang,
-          EDGE / 2,
-          notesFeature(options)?.head(options.annotations, false, fontSize) ?? 0,
-        ),
-      bottom:
-        pad.bottom +
-        Math.max(
-          // Without an x axis, the lowest value label still needs half a line.
-          (rotate
-            ? axisSize('bottom', allX, fontSize, { rotate })
-            : showX
-              ? axisSize('bottom', [probeY[0] as Tick], fontSize)
-              : showY
-                ? halfLine
-                : 0) + axisTitleSize(xOptions.title, fontSize),
-          overhang,
-          EDGE / 2,
-        ),
-      ...both,
-    }
+  const { area, side, range } = axisFrame(ctx, {
+    padding: options.padding,
+    start: { ticks: showY ? probeY : [], title: yOptions.title },
+    end: value2 && { ticks: showY2 ? value2.probe : [], title: y2Options.title },
+    corners: true,
+    below: {
+      ticks: rotate ? allX : showX ? edgeLabels.map(asTick) : [],
+      title: xOptions.title,
+      rotate,
+      backwards: reverse !== rtl,
+      bands: layout.scale === 'point' ? undefined : labels.length,
+    },
+    overhang,
+    above: notesFeature(options)?.head(options.annotations, false, fontSize),
   })
 
   const x = xAxis.scale(range(reverse))
