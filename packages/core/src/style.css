@@ -1255,7 +1255,7 @@
 /* -- Hover ------------------------------------------------------------------ */
 
 /* Positioning context for the tooltip; zero specificity so page styles win. */
-:where(.tc-container) {
+:where(.tc-container, [data-tabler-overlay]) {
   position: relative;
 }
 
@@ -1397,10 +1397,10 @@
  * the legend's as wide as its entries, up to 16em or a third of the container
  * (less the gap and a pixel of rounding: the share `position: 'auto'` allows),
  * whichever is more. Anything else spans both. The legend
- * plugin marks the container (a class, not :has(), which the browser would
+ * plugin marks the container (an attribute, not :has(), which the browser would
  * check again on every change to the page).
  */
-:where(.tc-legend-beside) {
+:where([data-tabler-legend]) {
   --tc-legend-column: fit-content(max(var(--tc-font-size) * 16, 100% / 3 - 17px));
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--tc-legend-column);
@@ -1408,11 +1408,11 @@
   column-gap: 16px;
 }
 
-:where(.tc-legend-beside.tc-legend-start) {
+:where([data-tabler-legend="start"]) {
   grid-template-columns: var(--tc-legend-column) minmax(0, 1fr);
 }
 
-:where(.tc-legend-beside) > :not(.tc-legend, svg.tc-chart) {
+:where([data-tabler-legend]) > :not(.tc-legend, svg.tc-chart) {
   grid-column: 1 / -1;
 }
 

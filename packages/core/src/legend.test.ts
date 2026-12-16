@@ -338,20 +338,23 @@ describe('legend beside the chart', () => {
   })
 
   test('marks its container while beside the chart, and only then', () => {
-    const marks = () => [...el.classList].filter((name) => name.startsWith('tc-legend-'))
+    const mark = () => el.getAttribute('data-tabler-legend')
     chart = new Chart(el, { ...base, legend: { position: 'right' } })
-    expect(marks()).toEqual(['tc-legend-beside'])
+    expect(mark()).toBe('end')
+    // The class is the page's: setting it changes nothing.
+    el.className = 'card'
+    expect(mark()).toBe('end')
     chart.update({ legend: { position: 'left' } })
     flush()
-    expect(marks()).toEqual(['tc-legend-beside', 'tc-legend-start'])
+    expect(mark()).toBe('start')
     chart.update({ legend: { position: 'top' } })
     flush()
-    expect(marks()).toEqual([])
+    expect(mark()).toBeNull()
     chart.update({ legend: { position: 'right' } })
     flush()
     chart.destroy()
     chart = undefined
-    expect(marks()).toEqual([])
+    expect(mark()).toBeNull()
   })
 
   test('sides swap in a right-to-left chart', () => {

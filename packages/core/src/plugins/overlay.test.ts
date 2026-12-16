@@ -78,8 +78,8 @@ describe('the pointer', () => {
   })
 })
 
-describe('the container class', () => {
-  const positioned = () => el.classList.contains('tc-container')
+describe('the mark on the container', () => {
+  const positioned = () => el.hasAttribute('data-tabler-overlay')
 
   test('stays until the last plugin gives it up', () => {
     const one = useContainer(el)
@@ -90,10 +90,14 @@ describe('the container class', () => {
     expect(positioned()).toBe(false)
   })
 
-  test('of the page is never taken away', () => {
-    el.className = 'tc-container'
-    useContainer(el)()
+  test('leaves the class to the page, and stays when the page sets it', () => {
+    el.className = 'tc-container card'
+    const release = useContainer(el)
+    expect(el.className).toBe('tc-container card')
+    el.className = 'card active'
     expect(positioned()).toBe(true)
+    release()
+    expect(el.className).toBe('card active')
   })
 
   test.each([

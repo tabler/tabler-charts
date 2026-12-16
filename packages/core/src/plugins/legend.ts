@@ -2,19 +2,10 @@ import { swatchShape } from '../features.ts'
 import { legendContent } from '../legend.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { render } from '../render/dom.ts'
+import { legendBeside } from './container.ts'
 
 /** The side a legend beside the chart takes in a right-to-left chart. */
 const MIRROR: Record<string, string | undefined> = { left: 'right', right: 'left' }
-
-/**
- * Classes on the container of a legend beside the chart, and of one before
- * it. A class rather than `:has()` in the stylesheet: a selector such as
- * `:where(:has(> .tc-legend…))` matches any element, so the browser checks it
- * again on every change to the page (a hover, a tooltip), which stalls a page
- * of charts.
- */
-const BESIDE = 'tc-legend-beside'
-const START = 'tc-legend-start'
 
 /**
  * An HTML legend (`.tc-legend`) with toggle buttons, above, below or beside the SVG.
@@ -93,7 +84,7 @@ export function legend(): ChartPlugin {
         setFocus(null)
         el.remove()
         el = undefined
-        host.classList.remove(BESIDE, START)
+        legendBeside(host, null)
       }
 
       /** Whether the legend follows the SVG in the container (below it, or beside it at the end). */
@@ -127,8 +118,7 @@ export function legend(): ChartPlugin {
           (side() && (position === 'right') !== (getComputedStyle(host).direction === 'rtl'))
         place()
         // The container lays a legend beside the chart out in two columns (style.css).
-        host.classList.toggle(BESIDE, side())
-        host.classList.toggle(START, side() && !after)
+        legendBeside(host, side() ? (after ? 'end' : 'start') : null)
       }
 
       /** Space between the chart and a legend beside it. */

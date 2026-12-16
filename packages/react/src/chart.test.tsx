@@ -227,6 +227,18 @@ describe('@tabler/charts-react', () => {
     expect(ref.current).toBeNull()
   })
 
+  test('a new className alone leaves a legend beside the chart in its place', () => {
+    const legend = { position: 'right' as const }
+    const chart = (className: string) => (
+      <LineChart data={data} legend={legend} width={300} className={className} />
+    )
+    const el = mount(chart('card'))
+    act(() => root?.render(chart('card active')))
+    const box = el.firstElementChild
+    expect(box?.getAttribute('class')).toBe('tc-container card active')
+    expect(box?.getAttribute('data-tabler-legend')).toBe('end')
+  })
+
   test('useChart binds a chart to your own element', () => {
     let chart: Chart<object> | null = null
     function Custom() {
