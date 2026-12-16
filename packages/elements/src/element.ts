@@ -230,10 +230,12 @@ export function createChartElement(setup: ChartElementSetup): new () => ChartEle
 /**
  * Give custom elements, which are inline by default, a block box (zero
  * specificity), in a constructable stylesheet: a strict CSP blocks <style>.
+ * It comes after the chart stylesheet, so it leaves out an element that is a
+ * grid there: one with a legend beside its chart.
  */
 function addBaseStyle(doc: Document, tag: string): void {
   const sheet = new CSSStyleSheet()
-  sheet.replaceSync(`:where(${tag}){display:block}`)
+  sheet.replaceSync(`:where(${tag}:not([data-tabler-legend])){display:block}`)
   doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]
 }
 

@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test'
+
+/**
+ * A chart's element belongs to the page, which may set its class at any time.
+ * What the library lays beside and over the chart keeps its place, so this
+ * measures the layout in a real browser.
+ */
+test('a legend beside the chart and the tooltip stay when the page sets the class', async ({
+  page,
+}) => {
+  await page.goto('/sandbox.html')
+  await page.locator('body[data-ready]').waitFor({ state: 'attached' })
+  await page.evaluate(() => {
+    const el = document.createElement('tabler-chart') as HTMLElement & { options: object }
+    el.id = 'mine'
+    el.style.cssText = 'width: 500px; margin: 120px 40px'
+    el.setAttribute('type', 'line')
+    el.options = {
+      data: {
+        labels: ['Mon', 'Tue', 'Wed'],
+        series: [
+          { name: 'North', values: [3, 5, 4] },
+          { name: 'South', values: [2, 3, 5] },
+        ],
+      },
+      height: 200,
+      animate: false,
+      legend: { position: 'right' },
+    }
+    document.body.prepend(el)
+  })
+  const svg = page.locator('#mine svg.tc-chart')
+  const box = async (selector: string) => {
+    const found = await page.locator(`#mine ${selector}`).boundingBox()
+    if (!found) throw new Error(`no ${selector}`)
+    return found
+  }
+  const check = async () => {
+    const chart = await box('svg.tc-chart')
+    const legend = await box('.tc-legend')
+    expect(legend.x).toBeGreaterThanOrEqual(chart.x + chart.width)
+    expect(legend.y).toBeLessThan(chart.y + chart.height)
+    await page.mouse.move(5, 5)
+    await svg.hover()
+    await expect(page.locator('#mine .tc-tooltip')).toHaveAttribute('data-visible')
+    // (It may still glide to its place.)
+    await expect
+      .poll(async () => Math.abs((await box('.tc-tooltip')).y - chart.y))
+      .toBeLessThan(chart.height)
+  }
+  await check()
+  // The element that holds the chart, whatever it is.
+  await svg.evaluate((node) => {
+    ;(node.parentElement as HTMLElement).className = 'card active'
+  })
+  await check()
+})
