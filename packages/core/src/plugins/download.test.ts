@@ -39,7 +39,7 @@ describe('download()', () => {
   test('shows nothing without the option', () => {
     chart = new Chart(el, { ...base, plugins: [download()] })
     expect(el.querySelector('.tc-download')).toBeNull()
-    expect(el.classList.contains('tc-container')).toBe(false)
+    expect(el.hasAttribute('data-tabler-overlay')).toBe(false)
   })
 
   test('marks a right-to-left chart, so the menu takes the left corner', () => {
@@ -52,7 +52,7 @@ describe('download()', () => {
 
   test('a menu with PNG and SVG, in the positioned container', () => {
     chart = new Chart(el, { ...base, plugins: [download()], download: true })
-    expect(el.classList.contains('tc-container')).toBe(true)
+    expect(el.hasAttribute('data-tabler-overlay')).toBe(true)
     expect(toggle().getAttribute('aria-label')).toBe('Download')
     expect(toggle().getAttribute('aria-haspopup')).toBe('menu')
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
@@ -150,7 +150,7 @@ describe('download()', () => {
     chart.setConfig({ ...base, download: false })
     flush()
     expect(el.querySelector('.tc-download')).toBeNull()
-    expect(el.classList.contains('tc-container')).toBe(false)
+    expect(el.hasAttribute('data-tabler-overlay')).toBe(false)
   })
 
   test('hovering the menu clears the highlight, so no tooltip covers it', () => {

@@ -197,12 +197,14 @@ describe('@tabler/charts-vue', () => {
     const exposed = ref<{ chart: Chart<object> | null } | null>(null)
     const tick = ref(0)
     const fixed = data()
+    const legend = { position: 'right' as const }
     mount(() =>
       h(LineChart, {
         ref: exposed,
         data: fixed,
         width: 300,
         height: 150,
+        legend,
         class: `tick-${tick.value}`,
       }),
     )
@@ -210,7 +212,8 @@ describe('@tabler/charts-vue', () => {
     const update = vi.spyOn(target, 'setConfig')
     tick.value++
     await nextTick()
-    expect(host.querySelector('.tick-1')).not.toBeNull()
+    // Nor does it move a legend beside the chart.
+    expect(host.querySelector('.tick-1')?.getAttribute('data-tabler-legend')).toBe('end')
     expect(update).not.toHaveBeenCalled()
   })
 

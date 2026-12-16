@@ -200,7 +200,7 @@ describe('map zoom', () => {
     node.dispatchEvent(wheel)
     expect(wheel.defaultPrevented).toBe(false)
     expect(el.querySelector('.tc-map-zoom')).toBeNull()
-    expect(el.classList.contains('tc-container')).toBe(false)
+    expect(el.hasAttribute('data-tabler-overlay')).toBe(false)
   })
 })
 

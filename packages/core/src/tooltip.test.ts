@@ -167,9 +167,9 @@ describe('Chart hover rendering', () => {
 
   test('marks the container as the tooltip positioning context', () => {
     mount()
-    expect(el.classList.contains('tc-container')).toBe(true)
+    expect(el.hasAttribute('data-tabler-overlay')).toBe(true)
     chart.destroy()
-    expect(el.classList.contains('tc-container')).toBe(false)
+    expect(el.hasAttribute('data-tabler-overlay')).toBe(false)
   })
 
   test('activePoints: false keeps the crosshair and the tooltip, without the dot', () => {

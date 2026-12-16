@@ -298,6 +298,6 @@ describe('zoom', () => {
     create()
     chart.destroy()
     expect(el.querySelector('.tc-zoom')).toBeNull()
-    expect(el.classList.contains('tc-container')).toBe(false)
+    expect(el.hasAttribute('data-tabler-overlay')).toBe(false)
   })
 })

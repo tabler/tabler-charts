@@ -261,7 +261,7 @@ describe('<tabler-chart>', () => {
     const rules = document.adoptedStyleSheets.flatMap((sheet) =>
       Array.from(sheet.cssRules, (rule) => rule.cssText.replace(/\s/g, '')),
     )
-    expect(rules.filter((rule) => rule === ':where(tabler-chart){display:block;}')).toHaveLength(1)
+    expect(rules.filter((rule) => rule.startsWith(':where(tabler-chart:not('))).toHaveLength(1)
   })
 
   test('the core entry registers only the given types, under its own tag', () => {

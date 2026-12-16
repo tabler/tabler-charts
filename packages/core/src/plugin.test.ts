@@ -86,7 +86,7 @@ describe('core Chart', () => {
     expect(el.children).toHaveLength(1)
     expect(el.querySelector('svg')?.hasAttribute('tabindex')).toBe(false)
     expect(el.querySelector('.tc-crosshair')).toBeNull()
-    expect(el.classList.contains('tc-container')).toBe(false)
+    expect(el.hasAttribute('data-tabler-overlay')).toBe(false)
     // Without plugins nothing listens to the pointer.
     expect(chart.active).toBeNull()
   })
