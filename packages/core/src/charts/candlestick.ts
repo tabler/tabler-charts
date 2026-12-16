@@ -135,7 +135,7 @@ export const candlestick: ChartType<CandlestickOptions> = {
       return { ...hit, items: hit.items.map((item) => ({ ...item, color })) }
     }
     const interaction: Interaction = {
-      count: base.count,
+      ...base,
       hitIndex: (i, s) => paint(base.hitIndex(i, s)),
       hitTest: (px, py) => paint(base.hitTest(px, py)),
     }
