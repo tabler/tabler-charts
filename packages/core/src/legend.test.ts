@@ -49,11 +49,9 @@ describe('legendContent()', () => {
         new Set(),
       ),
     )
-    expect(html).toContain(
-      '<span class="tc-legend-line" aria-hidden="true"><svg viewBox="0 0 16 2"><line x1="0" y1="1" x2="16" y2="1"/></svg><span class="tc-legend-swatch"></span></span>',
-    )
-    expect(html).toContain('style="--tc-series-dash:4px"')
+    expect(html.match(/tc-legend-line/g)).toHaveLength(2)
     expect(html.match(/tc-legend-swatch/g)).toHaveLength(1)
+    expect(html).toContain('style="--tc-series-dash:4px"')
   })
 
   test('defaultHidden() collects entries hidden by default', () => {

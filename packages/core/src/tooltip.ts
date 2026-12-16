@@ -1,5 +1,6 @@
 import type { SwatchShape } from './features.ts'
 import type { Hit } from './interaction.ts'
+import { swatch } from './swatch.ts'
 import { type ChildInput, h, type VNode } from './vnode.ts'
 
 /**
@@ -52,7 +53,7 @@ export function tooltipContent(hit: Hit, options: TooltipOptions = {}, shape?: S
               ],
               style: { '--tc-series-color': item.color, ...shape?.(item.seriesIndex) },
             },
-            h('span', { class: 'tc-tooltip-swatch' }),
+            swatch('tooltip'),
             h('span', { class: 'tc-tooltip-name' }, item.name),
             h('span', { class: 'tc-tooltip-value' }, item.text),
           ),
