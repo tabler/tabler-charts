@@ -402,14 +402,15 @@ describe('brush and the charts of its sync group', () => {
     test('stays through setConfig(), in one render', () => {
       const { main, brush } = pair()
       flush()
-      const config = { ...brush.config }
       let renders = 0
       const seen: number[][] = []
       brush.on('render', () => {
         renders++
         seen.push(bounds(brush))
       })
-      brush.setConfig({ ...config, data: big(2) as never })
+      // As the page wrote it, which knows nothing of the space added.
+      const options = { sync: 'g', brush: true, y: { show: false } }
+      brush.setConfig({ ...base, ...options, data: big(2) as never })
       flush()
       flush()
       expect(renders).toBe(1)
