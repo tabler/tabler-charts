@@ -114,6 +114,8 @@ Cartesian charts share two axes:
 - `y`: `min`, `max`, `zero`, `nice`, `ticks`, `format`, `scale: 'log'`, `grid`, `show`, `title`.
 - `y2`: the same as `y`, for series with `axis: 'y2'`.
 
+A value past `min` or `max` is cut at the edge of the plot. Its tooltip points at that edge and shows the real value, and a bar that is cut keeps its value label inside. In the hits of `hover` and `click` such an item has `outside: true`.
+
 Dates can be a `Date`, a timestamp or text. Text without a time zone is read on the clock of the chart: local time, or UTC with `utc: true`. So `'2026-01-01'` is the first of January in every time zone, with and without `utc`. A `Date`, a timestamp and text with a zone (`'2026-01-01T12:00Z'`) are moments: `utc` decides which day they show as. Set `utc: true` for moments that are rendered on a server.
 
 An axis `title` names the axis (a unit, for example): `y.title` is turned 90° beside the value axis — on the right in an `rtl` chart — and `x.title` sits below the categories. Style both with `.tc-axis-title`.

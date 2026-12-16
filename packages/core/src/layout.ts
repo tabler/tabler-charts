@@ -14,6 +14,22 @@ export interface Insets {
   left: number
 }
 
+/**
+ * Where a position along an axis is in sight: itself, or the nearest edge of
+ * the axis (`from` to `to`) for a value past its `min` or `max`, which is
+ * `outside`. Marks are cut at the edges by the clip of the plot; whatever is
+ * drawn over them asks here.
+ */
+export function inSight(
+  position: number,
+  from: number,
+  to: number,
+): { at: number; outside: boolean } {
+  const at = Math.min(Math.max(position, Math.min(from, to)), Math.max(from, to))
+  // (Rounding in a scale may put the last value a hair past its edge.)
+  return { at, outside: Math.abs(at - position) > 0.5 }
+}
+
 /** Insets given as one number for all sides or per side. */
 export type InsetsInput = number | Partial<Insets>
 

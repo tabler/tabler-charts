@@ -6,7 +6,7 @@
  */
 import type { RenderContext } from '../chart.ts'
 import { formatDetail, formatNumber, type NumberFormat } from '../format.ts'
-import { estimateTextWidth, insets, LINE_HEIGHT, type Rect, round } from '../layout.ts'
+import { estimateTextWidth, inSight, insets, LINE_HEIGHT, type Rect, round } from '../layout.ts'
 import type { Point } from '../shapes/path.ts'
 import { h, type VNode } from '../vnode.ts'
 import { type CartesianOptions, plottable, seriesAxes, seriesKey } from './cartesian.ts'
@@ -104,8 +104,13 @@ function endLabelLayer(
 ): VNode | null {
   const step = Math.ceil(fontSize * LINE_HEIGHT)
   const placed = labels
-    .flatMap((label) => (label.point ? { ...label, point: label.point, y: label.point[1] } : []))
+    .flatMap((label) => (label.point ? { ...label, point: label.point } : []))
     .sort((a, b) => a.point[1] - b.point[1])
+    .map((label) => {
+      // A line that ends past the axis is named where it left the plot.
+      const y = inSight(label.point[1], area.y, area.y + area.height).at
+      return { ...label, point: [label.point[0], y] as const, y }
+    })
   if (!placed.length) return null
   // Top to bottom, each a line below the one before; then back up from the bottom of the plot.
   let floor = area.y

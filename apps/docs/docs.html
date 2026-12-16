@@ -265,6 +265,10 @@ const chart = new Chart('#sales', {
             <code>rotate</code> (labels turned 90°, so that many or long categories all keep theirs).
           </p>
           <p>
+            A value past <code>min</code> or <code>max</code> is cut at the edge of the plot. Its
+            tooltip points at that edge and shows the real value.
+          </p>
+          <p>
             Text without a time zone is read on the clock of the chart: local time, or UTC with
             <code>utc: true</code>. So <code>'2026-01-01'</code> is the first of January in every
             time zone. A <code>Date</code>, a timestamp and text with a zone are moments, and
