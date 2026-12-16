@@ -31,7 +31,7 @@ describe('Bootstrap CDN build', () => {
     const TablerCharts = run() as Record<string, unknown>
     // Charts are created after the script has run, so the first tc-render finds the global.
     expect(ready).toHaveLength(0)
-    await Promise.resolve()
+    await new Promise((resolve) => setTimeout(resolve))
     expect(ready).toHaveLength(1)
     expect(ready[0]).toBeInstanceOf(TablerCharts.Chart as new () => object)
     const style = document.getElementById('tc-styles')

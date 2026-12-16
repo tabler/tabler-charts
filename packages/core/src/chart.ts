@@ -108,7 +108,7 @@ export interface ChartType<
   }
   /**
    * Plugins the chart type brings along (the zoom of a map), installed after
-   * the default ones when a chart is created with this type.
+   * the default ones while a chart has this type.
    */
   readonly plugins?: readonly ChartPlugin[]
 }
@@ -514,7 +514,10 @@ export function chartToString<O extends object>(config: ChartConfig<O>, size: Si
 export interface ChartEvents {
   /** A legend entry was toggled (by the user or `toggleSeries()`). */
   'legend-toggle': { key: string; name: string; index: number; hidden: boolean }
-  /** After the chart content rendered into the DOM (not on hover-only updates). */
+  /**
+   * After the chart content rendered into the DOM (not on hover-only updates).
+   * The first one comes right after the code that creates the chart.
+   */
   render: { size: Size }
   /**
    * The highlighted category (or mark) changed, or its data changed while
@@ -606,6 +609,10 @@ export class Chart<O extends object = object> {
   readonly #handlers = new Map() as Handlers
   #unobserve: () => void
   readonly #plugins: PluginInstance[] = []
+  /** The chart type's own plugins, where they start among `#plugins` and how many they are. */
+  #own: { list?: readonly ChartPlugin[]; at: number; count: number } = { at: 0, count: 0 }
+  /** Whether a `render` event was sent (`undefined` before the first render). */
+  #told: boolean | undefined
   #destroyed = false
   #current: Interaction | undefined
   #source: Source | undefined
@@ -644,13 +651,10 @@ export class Chart<O extends object = object> {
     this.#measure()
     this.#unobserve = observeResize(element, this.#onResize)
     try {
-      for (const plugin of [
-        ...defaultPlugins,
-        ...(config.type.plugins ?? []),
-        ...(config.plugins ?? []),
-      ]) {
-        this.#plugins.push(plugin.install(this))
-      }
+      for (const plugin of defaultPlugins) this.#plugins.push(plugin.install(this))
+      this.#own.at = this.#plugins.length
+      this.#installOwn()
+      for (const plugin of config.plugins ?? []) this.#plugins.push(plugin.install(this))
       this.render()
     } catch (error) {
       // Nobody gets this chart to destroy it: leave the element as it was found.
@@ -831,6 +835,7 @@ export class Chart<O extends object = object> {
     const cfg = this.#cfg
     const config: ChartConfig<object> = cfg
     assertType(config)
+    this.#installOwn()
     const legend = resolveLegend(cfg)
     const hidden = this.#hiddenSet(legend.items)
     for (const plugin of this.#plugins) plugin.beforeRender?.({ config, legend, hidden })
@@ -847,8 +852,42 @@ export class Chart<O extends object = object> {
 
     for (const plugin of this.#plugins)
       plugin.afterRender?.({ config, legend, hidden, size, stale, changed })
-    if (stale) this.emit('render', { size })
+    if (stale) this.#announce(size)
     return this
+  }
+
+  /**
+   * Install the plugins the chart type brings along, in place of those of the
+   * type before it. The ones from the config are installed once, for good.
+   */
+  #installOwn(): void {
+    const own = this.#own
+    const list = this.#cfg.type?.plugins
+    if (list === own.list) return
+    for (const plugin of this.#plugins.splice(own.at, own.count)) plugin.destroy?.()
+    own.list = list
+    own.count = 0
+    for (const plugin of list ?? []) {
+      this.#plugins.splice(own.at + own.count, 0, plugin.install(this))
+      own.count++
+    }
+  }
+
+  /**
+   * Emit `render`. The first render runs in the constructor, before anyone
+   * can listen, so its event waits for the code that creates the chart to
+   * finish (and is dropped when a newer render was told by then).
+   */
+  #announce(size: Size): void {
+    if (this.#told === undefined) {
+      this.#told = false
+      queueMicrotask(() => {
+        if (!this.#told) this.#announce(size)
+      })
+      return
+    }
+    this.#told = true
+    this.emit('render', { size })
   }
 
   /**

@@ -70,7 +70,7 @@ el.options = { stacked: true }     // merged under the attributes
 el.chart                            // the Chart instance, while connected
 ```
 
-Changing an attribute, the property or the script's text updates the chart; changing `type` rebuilds it.
+Changing an attribute, the property or the script's text updates the chart, and so does changing `type`.
 
 ## Events
 

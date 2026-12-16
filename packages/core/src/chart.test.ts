@@ -258,6 +258,33 @@ describe('Chart', () => {
     expect(c.id).toBe('mine')
   })
 
+  describe('the render event of the first render', () => {
+    const create = () => {
+      const chart = new Chart(el, { type: dots, data: [1], width: 100 })
+      const spy = vi.fn()
+      chart.on('render', spy)
+      return { chart, spy }
+    }
+
+    test('reaches who listens right after creating the chart, once', async () => {
+      const { spy } = create()
+      expect(spy).not.toHaveBeenCalled()
+      await Promise.resolve()
+      expect(spy.mock.calls).toEqual([[{ size: { width: 100, height: 50 } }]])
+    })
+
+    test('is dropped when a newer render was told, or the chart is gone', async () => {
+      const { chart, spy } = create()
+      chart.update({ width: 120 }).render()
+      await Promise.resolve()
+      expect(spy.mock.calls).toEqual([[{ size: { width: 120, height: 60 } }]])
+      const gone = create()
+      gone.chart.destroy()
+      await Promise.resolve()
+      expect(gone.spy).not.toHaveBeenCalled()
+    })
+  })
+
   test('batches updates into one render per frame', () => {
     const chart = new Chart(el, { type: dots, data: [1], width: 100 })
     const spy = vi.fn()

@@ -38,6 +38,48 @@ const hover = (x = 200) => {
 }
 
 describe('core Chart', () => {
+  describe('the plugins of a chart type', () => {
+    const log: string[] = []
+    const logged = (name: string): ChartPlugin => ({
+      name,
+      install: () => {
+        log.push(`+${name}`)
+        return { beforeRender: () => log.push(name), destroy: () => log.push(`-${name}`) }
+      },
+    })
+    const one = { ...line, name: 'one', plugins: [logged('a'), logged('b')] }
+    const two = { ...line, name: 'two', plugins: [logged('c')] }
+    const create = (type: object) => {
+      log.length = 0
+      const config = { ...base, type, plugins: [logged('mine')] } as ChartConfig<object>
+      chart = new Chart(el, config, [logged('default')])
+      return config
+    }
+    const logOf = (change: () => void) => {
+      log.length = 0
+      change()
+      flush()
+      return log.join(' ')
+    }
+
+    test('are replaced in place when the type changes', () => {
+      const config = create(one)
+      expect(log.join(' ')).toBe('+default +a +b +mine default a b mine')
+      expect(logOf(() => chart.setConfig({ ...config, type: two } as never))).toBe(
+        '-a -b +c default c mine',
+      )
+      expect(logOf(() => chart.update({ type: line } as never))).toBe('-c default mine')
+      expect(logOf(() => chart.update({ type: one } as never))).toBe('+a +b default a b mine')
+      expect(logOf(() => chart.destroy())).toBe('-default -a -b -mine')
+    })
+
+    test('stay while the type does', () => {
+      const config = create(one)
+      const plugins = [logged('other')]
+      expect(logOf(() => chart.setConfig({ ...config, plugins }))).toBe('default a b mine')
+    })
+  })
+
   test('renders only the chart without plugins', () => {
     chart = new Chart(el, base)
     hover()

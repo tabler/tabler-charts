@@ -82,8 +82,6 @@ function create(element: HTMLElement, type: ChartType<object>, data: unknown): C
   const chart = new Chart(element, config)
   for (const name of chartEvents) chart.on(name, (detail) => emit(element, name, detail))
   charts.set(element, chart)
-  // The first render ran in the constructor, before anyone could listen.
-  emit(element, 'render', { size: chart.size })
   return chart
 }
 
