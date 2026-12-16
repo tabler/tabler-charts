@@ -5,6 +5,7 @@ import { categoryCount, type ViewWindow, viewRange, type Zoomable } from '../cha
 import { type InsetsInput, insets } from '../layout.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { gestures } from './gestures.ts'
+import { chartGroups } from './groups.ts'
 import { type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
 
 type Range = [number, number]
@@ -15,7 +16,7 @@ type Config = Zoomable & {
 }
 
 /** The charts of each `sync` group that can pass a range on. */
-const groups = /* @__PURE__ */ new Map<string, Set<Chart<object>>>()
+const groups = /* @__PURE__ */ chartGroups()
 
 const configOf = (chart: Chart<object>) => chart.config as unknown as Config
 const isBrush = (chart: Chart<object>) => !!configOf(chart).brush
@@ -133,33 +134,18 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
 
   // -- The group: ranges passed between a brush and the charts it drives -------
 
-  let group: Set<Chart<object>> | undefined
-  let joined: string | undefined
-  const leave = () => {
-    group?.delete(chart)
-    if (joined && group?.size === 0 && groups.get(joined) === group) groups.delete(joined)
-    group = undefined
-  }
-  const join = () => {
-    const name = cartesian() ? configOf(chart).sync : undefined
-    if (name === joined && group) return
-    leave()
-    joined = name
-    if (!name) return
-    group = groups.get(name) ?? new Set()
-    group.add(chart)
-    groups.set(name, group)
-  }
+  const group = groups(chart)
   /** Gives a range that changed to the other side: a brush to the charts, a chart to the brushes. */
   const pass = () => {
-    join()
-    if (!group) return
+    group.join(cartesian() ? configOf(chart).sync : undefined)
+    const members = group.charts()
+    if (!members.length) return
     const range = rangeOf(chart)
     const key = rangeText(chart)
     const first = !passed.has(chart)
     if (key === passed.get(chart)) return
     passed.set(chart, key)
-    const others = [...group].filter((other) => isBrush(other) !== isBrush(chart))
+    const others = members.filter((other) => isBrush(other) !== isBrush(chart))
     if (first && whole(chart, range)) {
       // A chart that starts with everything has nothing to say: it takes the
       // range the other side already has.
@@ -197,9 +183,9 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     const added = extra.get(chart) ?? [0, 0]
     const vertical = aligns(chart) ? plot()?.vertical : undefined
     let next = [0, 0]
-    if (vertical !== undefined && group) {
+    if (vertical !== undefined) {
       // The widest space of the group on each side, as long as it has a brush.
-      const all = [...group].filter((other) => aligns(other) && flow(other) === vertical)
+      const all = group.charts().filter((other) => aligns(other) && flow(other) === vertical)
       const mine = natural(chart, vertical)
       if (mine && all.some(isBrush)) {
         const spaces = all.map((other) => natural(other, vertical))
@@ -350,17 +336,18 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       drawMark()
       pass()
       // The plots of the group follow each other, whichever chart was drawn.
-      for (const other of group ?? [chart]) aligners.get(other)?.(other === chart)
+      const members = group.charts()
+      for (const other of members.length ? members : [chart]) aligners.get(other)?.(other === chart)
     },
     destroy() {
       drags.destroy()
       host.removeEventListener('keydown', onKey, true)
       host.removeEventListener('dblclick', onDoubleClick)
       clearMark()
-      const rest = group
-      leave()
+      const rest = group.charts().filter((other) => other !== chart)
+      group.leave()
       // Without this chart the others may have nothing left to line up with.
-      for (const other of rest ?? []) aligners.get(other)?.()
+      for (const other of rest) aligners.get(other)?.()
     },
   }
 }

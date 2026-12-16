@@ -98,6 +98,23 @@ export interface Interaction {
   reversed?: boolean
 }
 
+/** The index of each category label, per render of a chart. */
+const indexes = /* @__PURE__ */ new WeakMap<Interaction, Map<string | number, number>>()
+
+/** The index of the (first) category with `label` in a rendered chart, if it has one. */
+export function indexOfLabel(interaction: Interaction, label: string | number): number | undefined {
+  let index = indexes.get(interaction)
+  if (!index) {
+    index = new Map()
+    for (let i = 0; i < interaction.count; i++) {
+      const hit = interaction.hitIndex(i)
+      if (hit && !index.has(hit.label)) index.set(hit.label, i)
+    }
+    indexes.set(interaction, index)
+  }
+  return index.get(label)
+}
+
 /** Identity of a hit, used to emit hover changes only when it changes. */
 export function hitKey(hit: Hit | null): string {
   return hit ? `${hit.index}:${hit.seriesIndex ?? ''}` : ''

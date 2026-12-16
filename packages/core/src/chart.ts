@@ -2,7 +2,7 @@ import type { DataTable } from './a11y.ts'
 import type { ValueLabelOptions } from './charts/value-labels.ts'
 import { type Features, feature, features } from './features.ts'
 import type { Locale, NumberFormat } from './format.ts'
-import { type Hit, hitKey, type Interaction } from './interaction.ts'
+import { type Hit, hitKey, type Interaction, indexOfLabel } from './interaction.ts'
 import { defaultHidden, type LegendItem, type LegendOptions } from './legend.ts'
 import type { ChartPlugin, PluginInstance } from './plugin.ts'
 import type { DownloadOption } from './plugins/download.ts'
@@ -547,7 +547,8 @@ interface Handlers extends Map<keyof ChartEvents, Set<Handler<never>>> {
 /** Where the current highlight came from. */
 type Source =
   | { kind: 'pointer'; x: number; y: number }
-  | { kind: 'index'; index: number; seriesIndex?: number }
+  /** A category, kept by its label; `index` is where it was last (`-1` for not seen yet). */
+  | { kind: 'index'; index: number; label: string | number; seriesIndex: number | undefined }
 
 /** The output of a chart type, with what it was built for. */
 interface Content<O extends object> {
@@ -732,7 +733,7 @@ export class Chart<O extends object = object> {
     return this.#hit && source?.kind === 'pointer' ? { x: source.x, y: source.y } : undefined
   }
 
-  /** Whether the highlight comes from the pointer or from `highlightIndex()` (keyboard). */
+  /** Whether the highlight comes from the pointer or from `highlightIndex()` or `highlightLabel()` (keyboard, `sync`). */
   get highlightSource(): 'pointer' | 'index' | undefined {
     return this.#hit ? this.#source?.kind : undefined
   }
@@ -744,7 +745,20 @@ export class Chart<O extends object = object> {
   highlightIndex(index: number, seriesIndex?: number): Hit | null {
     const hit = this.#current?.hitIndex(index, seriesIndex) ?? null
     if (!hit) return null
-    this.#source = { kind: 'index', index, seriesIndex }
+    this.#source = { kind: 'index', index, label: hit.label, seriesIndex }
+    this.#setHover(hit)
+    return hit
+  }
+
+  /**
+   * Highlight a category by its label (and optionally one series in it).
+   * Returns the hit, or `null` when the chart does not show the category
+   * now: it is highlighted once it does, e.g. after a zoom or new data.
+   */
+  highlightLabel(label: string | number | Date, seriesIndex?: number): Hit | null {
+    const key = label instanceof Date ? label.getTime() : label
+    this.#source = { kind: 'index', index: -1, label: key, seriesIndex }
+    const hit = this.#sourceHit()
     this.#setHover(hit)
     return hit
   }
@@ -936,13 +950,26 @@ export class Chart<O extends object = object> {
 
   /** Keep the highlight (and its consumers, like tooltips) in sync with new data or layout. */
   #refreshHighlight(): void {
+    if (this.#source) this.#setHover(this.#sourceHit(), undefined, true, false)
+  }
+
+  /**
+   * What the highlight is on in the current render: what lies under the
+   * pointer, or the category with the same label, wherever it is now.
+   */
+  #sourceHit(): Hit | null {
     const source = this.#source
-    if (!source) return
-    const next =
-      source.kind === 'pointer'
-        ? this.hitTest(source.x, source.y)
-        : (this.#current?.hitIndex(source.index, source.seriesIndex) ?? null)
-    this.#setHover(next, undefined, true, false)
+    const current = this.#current
+    if (!source || !current) return null
+    if (source.kind === 'pointer') return current.hitTest(source.x, source.y)
+    const { index, label, seriesIndex } = source
+    // The same place first: labels can repeat (points without a name).
+    const same = index < 0 ? null : current.hitIndex(index, seriesIndex)
+    if (same?.label === label) return same
+    const found = indexOfLabel(current, label)
+    if (found === undefined) return null
+    source.index = found
+    return current.hitIndex(found, seriesIndex)
   }
 
   /** The root svg: the content, with the plugins' hover layers and attributes. */

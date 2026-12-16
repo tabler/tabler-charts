@@ -86,9 +86,9 @@ export function keyboard(): ChartPlugin {
             return true
           }
           case 'Escape':
-            if (!current) return false
-            chart.clearHighlight()
-            return true
+            // (Also a category that is out of view now, so it does not come back.)
+            if (chart.highlightSource !== 'pointer') chart.clearHighlight()
+            return !!current
           default:
             return false
         }
@@ -102,7 +102,7 @@ export function keyboard(): ChartPlugin {
         if (handle(key)) event.preventDefault()
       }
       const onBlur = (event: Event) => {
-        if (isChart(event.target) && chart.highlightSource === 'index') chart.clearHighlight()
+        if (isChart(event.target) && chart.highlightSource !== 'pointer') chart.clearHighlight()
       }
       const onFocus = (event: Event) => {
         if (enabled(chart.config) && isChart(event.target)) region()
