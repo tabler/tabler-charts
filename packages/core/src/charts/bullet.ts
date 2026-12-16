@@ -208,28 +208,20 @@ function bulletTable(options: BulletOptions, ctx: TableContext): DataTable {
  */
 export const bullet: ChartType<BulletOptions> = {
   name: 'bullet',
-  // (The options come with the whole config: its size is defaulted here.)
   clean: (options) => {
-    const config = options as BulletOptions & { height?: unknown; aspectRatio?: unknown }
-    const raw = config.data as unknown
+    const raw = options.data as unknown
     const data = cleanItems(
       typeof raw === 'number' ? [{ name: '', value: raw }] : isRecord(raw) ? [raw] : raw,
     ) as BulletBar[]
     // Targets that are not finite numbers are left out.
     const bars = data.map((bar) => ({ ...bar, target: finite(bar.target) ?? undefined }))
-    const thickness = finite(config.thickness) ?? 8
-    const rows = Math.max(1, bars.length)
-    return {
-      ...config,
-      data: bars,
-      height:
-        config.height ??
-        (config.aspectRatio
-          ? undefined
-          : rows * (thickness + OVER * 2) + (rows - 1) * (finite(config.gap) ?? 12)),
-    }
+    return { ...options, data: bars }
   },
   render: renderBullet,
+  height: ({ data, thickness, gap }) => {
+    const rows = Math.max(1, barsOf(data).length)
+    return rows * ((finite(thickness) ?? 8) + OVER * 2) + (rows - 1) * (finite(gap) ?? 12)
+  },
   legend: (options) => legendItems(barsOf(options.data)),
   table: bulletTable,
 }

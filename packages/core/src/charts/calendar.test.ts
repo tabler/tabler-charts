@@ -197,21 +197,17 @@ describe('calendar', () => {
   })
 
   test('the proportions follow the range unless they are set', () => {
-    const clean = (config: object) =>
-      calendar.clean?.({ ...base, ...config } as never) as { aspectRatio?: number }
+    const ratio = (config: object) => {
+      const { width, height } = resolveSize({ ...base, ...config }, { width: 1200 })
+      return width / height
+    }
     // A year: a low strip of 53 columns.
-    const year = clean({ data: [], from: '2026-01-01', to: '2026-12-31' })
-    expect(year.aspectRatio).toBeCloseTo(5.37, 1)
+    expect(ratio({ data: [], from: '2026-01-01', to: '2026-12-31' })).toBeCloseTo(5.37, 1)
     // Two bands are twice as tall; a few weeks are not taller than the usual chart.
-    expect(clean({ data: [], from: '2025-01-01', to: '2026-12-31' }).aspectRatio).toBeCloseTo(
-      2.8,
-      1,
-    )
-    expect(clean({}).aspectRatio).toBe(2)
-    // Your own ratio is kept; the one set here follows the range as it changes.
-    expect(clean({ aspectRatio: 3 }).aspectRatio).toBe(3)
-    expect(clean({ ...year, data: base.data, from: undefined, to: undefined }).aspectRatio).toBe(2)
-    expect(clean({ data: [] }).aspectRatio).toBeUndefined()
+    expect(ratio({ data: [], from: '2025-01-01', to: '2026-12-31' })).toBeCloseTo(2.8, 1)
+    expect(ratio({})).toBe(2)
+    expect(ratio({ aspectRatio: 3 })).toBe(3)
+    expect(ratio({ data: [] })).toBe(2)
   })
 
   test('a year on a phone keeps room for its days', () => {

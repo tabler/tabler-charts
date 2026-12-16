@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { buildChart, type ChartConfig, chartToString, renderChart } from '../chart.ts'
+import { buildChart, type ChartConfig, chartToString, renderChart, resolveSize } from '../chart.ts'
 import type { Interaction } from '../interaction.ts'
 import { world } from '../maps/world.ts'
 import { chartInteraction, findByClass, highlightOf, tableOf } from '../test-utils.ts'
@@ -212,13 +212,14 @@ describe('map', () => {
   })
 
   test('follows the proportions of the map unless a ratio is set', () => {
-    const clean = (config: Partial<ChartConfig<MapOptions>> = {}) =>
-      map.clean?.({ ...base, ...config } as never) as { aspectRatio?: number }
-    expect(clean().aspectRatio).toBe(2)
-    expect(clean({ scale: true }).aspectRatio).toBeCloseTo(1.86, 2)
-    expect(clean({ aspectRatio: 3 }).aspectRatio).toBe(3)
-    // Cleaning again keeps following the map.
-    expect(clean({ ...clean(), map: { ...tiny, height: 100 } }).aspectRatio).toBe(1)
+    const ratio = (config: Partial<ChartConfig<MapOptions>> = {}) => {
+      const { width, height } = resolveSize({ ...base, ...config }, { width: 1200 })
+      return width / height
+    }
+    expect(ratio()).toBe(2)
+    expect(ratio({ scale: true })).toBeCloseTo(1.86, 2)
+    expect(ratio({ aspectRatio: 3 })).toBe(3)
+    expect(ratio({ map: { ...tiny, height: 100 } })).toBe(1)
   })
 
   test('draws nothing from junk', () => {

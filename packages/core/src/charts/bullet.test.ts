@@ -63,12 +63,11 @@ describe('bullet', () => {
   })
 
   test('is as tall as its bars unless a height or an aspect ratio is set', () => {
-    const cleaned = (config: object) =>
-      bullet.clean?.({ ...base, ...config }) as { height?: number }
-    expect(resolveSize(cleaned({}), { width: 400 })).toEqual({ width: 400, height: 16 })
-    expect(resolveSize(cleaned({ thickness: 12 }), { width: 400 }).height).toBe(20)
-    expect(resolveSize(cleaned({ height: 40 }), { width: 400 }).height).toBe(40)
-    expect(resolveSize(cleaned({ aspectRatio: 10 }), { width: 400 }).height).toBe(40)
+    const sized = (config: object) => resolveSize({ ...base, ...config }, { width: 400 })
+    expect(sized({})).toEqual({ width: 400, height: 16 })
+    expect(sized({ thickness: 12 }).height).toBe(20)
+    expect(sized({ height: 40 }).height).toBe(40)
+    expect(sized({ aspectRatio: 10 }).height).toBe(40)
   })
 
   test('hovering a bar shows its value and its target', () => {
