@@ -213,6 +213,27 @@ describe('@tabler/charts-vue', () => {
     expect(update).not.toHaveBeenCalled()
   })
 
+  test('an attribute without a value turns its option on, as templates write it', async () => {
+    // Compiled by Vue, as users write it: h() would pass a value.
+    const draw = async (options: string) => {
+      mount({
+        components: { BarChart },
+        data: () => ({ data: data() }),
+        template: `<BarChart id="x" :data="data" :width="300" :height="150" ${options} />`,
+      })
+      await nextTick()
+      const html = host.innerHTML
+      app?.unmount()
+      return html
+    }
+    const plain = await draw('')
+    const on = await draw(':stacked="true" :value-labels="true"')
+    expect(on).not.toBe(plain)
+    expect(await draw('stacked value-labels')).toBe(on)
+    // Text stays text: no title named "true".
+    expect(await draw('title="" description=""')).toBe(plain)
+  })
+
   test('emits chart events', () => {
     const exposed = ref<{ chart: Chart<object> | null } | null>(null)
     const onLegendToggle = vi.fn()

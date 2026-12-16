@@ -1,6 +1,6 @@
 import type { Chart, ChartConfig, ChartEvents, ChartPlugin, ChartType } from '@tabler/charts/core'
 // No entry of the core, so it is built in here.
-import { readJson, readOption } from '../../core/src/markup.ts'
+import { readJson, readOption, sharedOptions } from '../../core/src/markup.ts'
 
 /** How the element builds its charts: the `Chart` class, the known types and extra plugins. */
 export interface ChartElementSetup {
@@ -46,36 +46,21 @@ const EVENTS = Object.keys({
   render: 0,
 } satisfies Record<keyof ChartEvents, 0>) as (keyof ChartEvents)[]
 
-/** Attributes read into the config; everything else goes through `options`. */
-const ATTRIBUTES = [
-  'type',
-  'width',
-  'height',
-  'aspect-ratio',
-  'label',
-  'description',
-  'locale',
-  'rtl',
-  'legend',
-  'tooltip',
-  'animate',
-  'keyboard',
-  'table',
-  'patterns',
-  'value-labels',
-  'sync',
-  'shapes',
-  'download',
-  'options',
-] as const
-
 const TAG = '<tabler-chart>'
 
-/** The option an attribute sets: `aspect-ratio` is `aspectRatio`, and `label` the `title`. */
-const optionOf = (attribute: string): string =>
-  attribute === 'label'
-    ? 'title'
-    : attribute.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase())
+/** Options whose name is an attribute of every HTML element: `title` is set by `label`. */
+const HTML = ['id', 'class', 'title']
+
+/** The option each attribute sets: `aspect-ratio` the `aspectRatio`. Others go through `options`. */
+const OPTIONS: ReadonlyMap<string, string> = /* @__PURE__ */ new Map([
+  ['label', 'title'],
+  ...sharedOptions()
+    .filter((name) => !HTML.includes(name))
+    .map((name): [string, string] => [
+      name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+      name,
+    ]),
+])
 
 /**
  * Create the `<tabler-chart>` element class for a setup. The class is built
@@ -84,7 +69,7 @@ const optionOf = (attribute: string): string =>
  */
 export function createChartElement(setup: ChartElementSetup): new () => ChartElement {
   return class TablerChartElement extends HTMLElement implements ChartElement {
-    static readonly observedAttributes: readonly string[] = ATTRIBUTES
+    static readonly observedAttributes: readonly string[] = ['type', 'options', ...OPTIONS.keys()]
 
     #chart: Chart<object> | undefined
     #data: unknown
@@ -190,11 +175,9 @@ export function createChartElement(setup: ChartElementSetup): new () => ChartEle
       const set = (key: string, value: unknown) => {
         if (value !== undefined) config[key] = value
       }
-      for (const attribute of ATTRIBUTES) {
+      for (const [attribute, option] of OPTIONS) {
         const text = this.getAttribute(attribute)
-        if (text === null || attribute === 'type' || attribute === 'options') continue
-        const option = optionOf(attribute)
-        set(option, readOption(option, text, TAG, attribute))
+        if (text !== null) set(option, readOption(option, text, TAG, attribute))
       }
       set('data', this.#data ?? this.#scriptData())
       // Nothing to draw yet: the chart is created once data arrives.

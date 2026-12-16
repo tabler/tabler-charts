@@ -49,6 +49,7 @@ There is one component per chart type: `LineChart`, `AreaChart`, `BarChart`, `Pi
 
 Every chart option is an attribute, in kebab-case or camelCase: `:data`, `title`, `locale`, `:aspect-ratio`, `:legend`, and the type's own options (`stacked`, `curve` …).
 
+- An attribute without a value turns its option on: `stacked` is `:stacked="true"`. Turn one off with `:legend="false"`.
 - `class` and `style` go to the container `<div>`, as usual in Vue.
 - `data` is watched deeply, so changing it in place (`data.series[0].values.push(…)`) updates the chart, and new data animates from the old.
 - For SSR, pass `locale` so the server and browser format numbers the same. Ids come from `useId()`, so hydration lines up.
