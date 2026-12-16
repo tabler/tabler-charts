@@ -39,8 +39,8 @@ function fail(message: string): void {
  * pointer on it: a screenshot has no mouse cursor of its own. The capture
  * script reads the point and moves the real mouse there, which opens the tooltip.
  */
-function placePointer(hover: { x: number; y: number }): void {
-  const chart = body.querySelector('svg.tc-chart')
+function placePointer(hover: NonNullable<ScreenshotPage['hover']>): void {
+  const chart = body.querySelectorAll('svg.tc-chart')[hover.chart ?? 0]
   if (!chart) return
   const box = chart.getBoundingClientRect()
   const x = Math.round(box.left + box.width * hover.x)
