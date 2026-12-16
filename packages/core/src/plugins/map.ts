@@ -2,6 +2,7 @@ import type { MapHit, MapInteraction, MapOptions } from '../charts/map.ts'
 import { fitView, type MapView } from '../charts/map-view.ts'
 import { toChartPoint } from '../interaction.ts'
 import type { ChartPlugin } from '../plugin.ts'
+import { useContainer } from './container.ts'
 
 type Point = [number, number]
 
@@ -49,7 +50,7 @@ export function mapInteraction(): ChartPlugin {
       /** Whether the pointers that are down have moved the map: the click that ends a drag selects nothing. */
       let dragged = false
       let controls: HTMLElement | undefined
-      const addedClass = !host.classList.contains('tc-container')
+      let release: (() => void) | undefined
 
       const stop = () => win?.cancelAnimationFrame(frame)
       const current = (): MapView | undefined => {
@@ -257,11 +258,16 @@ export function mapInteraction(): ChartPlugin {
       host.addEventListener('keydown', onKey)
       const off = chart.on('click', ({ hit }) => select(hit))
 
+      const removeControls = () => {
+        if (!controls) return
+        controls.remove()
+        controls = undefined
+        release?.()
+      }
       /** The zoom buttons, laid over a corner of the map. */
       const renderControls = () => {
         if (!zoomOn()) {
-          controls?.remove()
-          controls = undefined
+          removeControls()
           return
         }
         if (!controls) {
@@ -284,7 +290,7 @@ export function mapInteraction(): ChartPlugin {
             controls.append(button)
           }
           controls.addEventListener('click', onControl)
-          host.classList.add('tc-container')
+          release = useContainer(host)
         }
         if (!controls.isConnected) host.append(controls)
         const { zoom } = options()
@@ -317,8 +323,7 @@ export function mapInteraction(): ChartPlugin {
           host.removeEventListener('keydown', onKey)
           doc.removeEventListener('pointerup', onPointerEnd)
           doc.removeEventListener('pointercancel', onPointerEnd)
-          controls?.remove()
-          if (controls && addedClass) host.classList.remove('tc-container')
+          removeControls()
         },
       }
     },

@@ -1,6 +1,7 @@
 import { finite } from '../charts/clean.ts'
 import { categoryCount, viewRange, type Zoomable, type ZoomOptions } from '../charts/view.ts'
 import type { ChartPlugin } from '../plugin.ts'
+import { useContainer } from './container.ts'
 import { DRAG_THRESHOLD, type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
 
 /** One step of a button or a key. */
@@ -115,7 +116,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
   let dragged = false
   let selection: SVGRectElement | undefined
   let controls: HTMLElement | undefined
-  const addedClass = !host.classList.contains('tc-container')
+  let release: (() => void) | undefined
 
   const clearSelection = () => {
     selection?.remove()
@@ -265,11 +266,16 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
   host.addEventListener('wheel', onWheel, { passive: false })
   host.addEventListener('dblclick', onDoubleClick)
 
+  const removeControls = () => {
+    if (!controls) return
+    controls.remove()
+    controls = undefined
+    release?.()
+  }
   /** The zoom buttons, laid over a corner of the chart. */
   const renderControls = () => {
     if (!on() || options().controls === false) {
-      controls?.remove()
-      controls = undefined
+      removeControls()
       return
     }
     if (!controls) {
@@ -292,7 +298,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
         controls.append(button)
       }
       controls.addEventListener('click', onControl)
-      host.classList.add('tc-container')
+      release = useContainer(host)
     }
     if (!controls.isConnected) host.append(controls)
     controls.dir = chart.rtl ? 'rtl' : ''
@@ -328,8 +334,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
       doc.removeEventListener('pointerup', onPointerEnd)
       doc.removeEventListener('pointercancel', onPointerEnd)
       clearSelection()
-      controls?.remove()
-      if (controls && addedClass) host.classList.remove('tc-container')
+      removeControls()
     },
   }
 }

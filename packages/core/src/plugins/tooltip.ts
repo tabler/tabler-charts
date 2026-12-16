@@ -3,6 +3,7 @@ import type { ChartPlugin } from '../plugin.ts'
 import { render } from '../render/dom.ts'
 import { schedule } from '../scheduler.ts'
 import { hitAnchor, placeTooltip, tooltipContent } from '../tooltip.ts'
+import { useContainer } from './container.ts'
 import { listenPointer } from './pointer.ts'
 
 /**
@@ -55,8 +56,7 @@ export function tooltip(): ChartPlugin {
       const stop = listenPointer(chart)
       const el = chart.element
       // Positioning context for the tooltip (zero specificity in CSS, so page styles win).
-      const addedClass = !el.classList.contains('tc-container')
-      el.classList.add('tc-container')
+      const release = useContainer(el)
       let tip: HTMLElement | undefined
       /** Counts the renders, so a placement still waiting knows when it is out of date. */
       let turns = 0
@@ -144,7 +144,7 @@ export function tooltip(): ChartPlugin {
             render(tip, null)
             tip.remove()
           }
-          if (addedClass) el.classList.remove('tc-container')
+          release()
           stop?.()
         },
       }

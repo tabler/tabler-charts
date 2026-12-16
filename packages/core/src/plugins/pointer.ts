@@ -19,10 +19,11 @@ export function listenPointer(chart: Chart<object>): (() => void) | undefined {
     const { width, height } = chart.size
     return toChartPoint(svg, event.clientX, event.clientY, width, height)
   }
-  // Controls laid over the chart (the download menu, the zoom of a map) are not
-  // the chart: hovering them clears the highlight, so the tooltip never covers them.
-  const overControl = (event: Event) =>
-    !!(event.target as Element | null)?.closest?.('.tc-download,.tc-map-zoom')
+  // What lies over or beside the svg (zoom buttons, a menu, the legend) is not
+  // the chart: hovering it clears the highlight, so the tooltip never covers it.
+  const offChart = ({ target }: Event) =>
+    target !== el &&
+    (target as Element | null)?.closest?.('svg.tc-chart') !== el.querySelector('svg.tc-chart')
   const onLeave = (event: PointerEvent) => {
     // On touch, keep the last highlight after the finger lifts.
     if (event.pointerType !== 'touch' && chart.highlightSource === 'pointer') {
@@ -30,7 +31,7 @@ export function listenPointer(chart: Chart<object>): (() => void) | undefined {
     }
   }
   const onMove = (event: PointerEvent) => {
-    if (overControl(event)) {
+    if (offChart(event)) {
       onLeave(event)
       return
     }
@@ -38,7 +39,7 @@ export function listenPointer(chart: Chart<object>): (() => void) | undefined {
     if (point) chart.highlightAt(point.x, point.y, event)
   }
   const onClick = (event: MouseEvent) => {
-    if (overControl(event)) return
+    if (offChart(event)) return
     const point = local(event)
     const hit = point ? chart.hitTest(point.x, point.y) : null
     if (hit) chart.emit('click', { hit, event })
