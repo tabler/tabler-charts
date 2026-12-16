@@ -3,6 +3,7 @@ import type { ValueLabelOptions } from './charts/value-labels.ts'
 import { type Features, feature, features } from './features.ts'
 import type { Locale, NumberFormat } from './format.ts'
 import { type Hit, hitKey, type Interaction, indexOfLabel, isAt } from './interaction.ts'
+import { addInsets, type Insets, insets } from './layout.ts'
 import { defaultHidden, type LegendItem, type LegendOptions } from './legend.ts'
 import type { ChartPlugin, PluginInstance } from './plugin.ts'
 import type { DownloadOption } from './plugins/download.ts'
@@ -26,6 +27,8 @@ export interface RenderContext {
   hidden: ReadonlySet<string>
   /** Lay the chart out right to left (the `rtl` option, resolved). */
   rtl?: boolean
+  /** Space plugins add around the plot, on top of the `padding` option. */
+  margin?: Insets | undefined
 }
 
 /** What a chart type's `table()` sees: no size, since a table has none. */
@@ -329,12 +332,14 @@ export interface ContextOptions {
   fontSize?: number
   /** The resolved `rtl` option; by default `rtl: true` in the config. */
   rtl?: boolean
+  /** Space plugins add around the plot. */
+  margin?: Insets | undefined
 }
 
 /** Render context for a config and size. */
 export function renderContext<O extends object>(
   config: ChartConfig<O>,
-  { size, id, hidden, fontSize, rtl = config.rtl === true }: ContextOptions,
+  { size, id, hidden, fontSize, rtl = config.rtl === true, margin }: ContextOptions,
 ): RenderContext {
   return {
     rtl,
@@ -344,6 +349,7 @@ export function renderContext<O extends object>(
     locale: config.locale,
     id,
     hidden,
+    margin,
   }
 }
 
@@ -558,6 +564,7 @@ interface Content<O extends object> {
   hidden: string
   fontSize: number | undefined
   rtl: boolean
+  margin: Insets
   content: ChildInput
   /** Whether the content renders without transitions. */
   still: boolean
@@ -955,6 +962,11 @@ export class Chart<O extends object = object> {
     const hiddenKey = [...hidden].sort().join('\u0000')
     const rtl = this.rtl
     const fontSize = cfg.fontSize ?? this.#font
+    const margin = insets(0)
+    for (const plugin of this.#plugins) {
+      const more = plugin.margin?.()
+      if (more) addInsets(margin, more)
+    }
 
     let cache = this.#cache
     const changed = !cache || cache.cfg !== cfg || cache.hidden !== hiddenKey
@@ -963,12 +975,13 @@ export class Chart<O extends object = object> {
       cache?.width !== size.width ||
       cache.height !== size.height ||
       cache.fontSize !== fontSize ||
-      cache.rtl !== rtl
+      cache.rtl !== rtl ||
+      JSON.stringify(cache.margin) !== JSON.stringify(margin)
     if (!cache || stale) {
       if (cfg.type.sweep) features.sweep = cfg.type.sweep
       const { content, interaction } = renderContent(
         cfg,
-        renderContext(cfg, { size, id: this.id, hidden, fontSize, rtl }),
+        renderContext(cfg, { size, id: this.id, hidden, fontSize, rtl, margin }),
       )
       this.#current = interaction
       cache = {
@@ -978,6 +991,7 @@ export class Chart<O extends object = object> {
         hidden: hiddenKey,
         fontSize,
         rtl,
+        margin,
         content,
         still: isStatic(cfg, content),
       }

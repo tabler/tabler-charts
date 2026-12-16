@@ -326,7 +326,7 @@ describe('brush and the charts of its sync group', () => {
 
   test('the plot of a brush starts and ends where the plot of its chart does', () => {
     const area = (chart: Chart<LineOptions>) =>
-      chart.interaction?.hitIndex(0)?.area as { x: number; width: number }
+      chart.interaction?.hitIndex(0)?.area as { x: number; y: number; width: number }
     const main = create({ sync: 'g', padding: { left: 30 } })
     const brush = create({
       sync: 'g',
@@ -341,7 +341,8 @@ describe('brush and the charts of its sync group', () => {
     expect(area(brush).width).toBeCloseTo(area(main).width)
     expect(area(free).x).toBeLessThan(area(main).x)
     // Its own padding stays under what is added.
-    expect((brush.config.padding as { top: number }).top).toBe(4)
+    expect(area(brush).y).toBeGreaterThanOrEqual(4)
+    expect(brush.config.padding).toEqual({ top: 4, left: 2 })
     // It follows the chart when that one changes.
     main.update({ padding: { left: 60, right: 20 } })
     settle()
@@ -361,6 +362,81 @@ describe('brush and the charts of its sync group', () => {
     settle()
     expect(brush.config.padding).toEqual({ top: 4, left: 2 })
     expect(main.config.padding).toEqual({ left: 60, right: 20 })
+  })
+
+  describe('lining up', () => {
+    const bounds = (chart: Chart<LineOptions>) => {
+      const area = chart.interaction?.hitIndex(0)?.area as { x: number; width: number }
+      return [area.x, area.x + area.width].map(Math.round)
+    }
+    const big = (k: number) => ({
+      ...base.data,
+      series: [{ name: 'A', values: labels.map((_, i) => (i + 1) * k) }],
+    })
+    const pair = () => {
+      const main = create({ sync: 'g', data: big(1e6) as never })
+      const brush = create({ sync: 'g', brush: true, y: { show: false } })
+      return { main, brush }
+    }
+
+    test('is done by the end of the script that creates the charts', async () => {
+      const { main, brush } = pair()
+      expect(bounds(brush)).not.toEqual(bounds(main))
+      await Promise.resolve()
+      expect(bounds(brush)).toEqual(bounds(main))
+    })
+
+    test('leaves the padding option to the page', () => {
+      const { main, brush } = pair()
+      flush()
+      expect(bounds(brush)).toEqual(bounds(main))
+      expect('padding' in brush.config).toBe(false)
+      // A copy of the config holds nothing of it either.
+      brush.setConfig({ ...brush.config, padding: structuredClone(brush.config.padding) })
+      main.update({ data: big(1) as never })
+      flush()
+      expect(bounds(brush)).toEqual(bounds(main))
+      expect(bounds(brush)[0]).toBeLessThan(40)
+    })
+
+    test('stays through setConfig(), in one render', () => {
+      const { main, brush } = pair()
+      flush()
+      let renders = 0
+      const seen: number[][] = []
+      brush.on('render', () => {
+        renders++
+        seen.push(bounds(brush))
+      })
+      // As the page wrote it, which knows nothing of the space added.
+      const options = { sync: 'g', brush: true, y: { show: false } }
+      brush.setConfig({ ...base, ...options, data: big(2) as never })
+      flush()
+      flush()
+      expect(renders).toBe(1)
+      expect(seen).toEqual([bounds(main)])
+    })
+
+    test('new data that needs more room moves every chart in the same frame', () => {
+      const { main, brush } = pair()
+      flush()
+      const before = bounds(brush)
+      main.update({ data: big(1e9) as never, y: { format: { minimumFractionDigits: 2 } } })
+      flush()
+      expect(bounds(brush)).toEqual(bounds(main))
+      expect(bounds(brush)).not.toEqual(before)
+    })
+
+    test('ends with the group', () => {
+      const { main, brush } = pair()
+      const alone = create({ brush: true, y: { show: false } })
+      flush()
+      expect(bounds(brush)).not.toEqual(bounds(alone))
+      main.destroy()
+      charts.splice(charts.indexOf(main), 1)
+      flush()
+      expect(bounds(brush)).toEqual(bounds(alone))
+    })
   })
 
   test('a destroyed chart leaves the group', () => {

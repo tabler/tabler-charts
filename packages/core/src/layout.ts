@@ -43,6 +43,11 @@ export function insets(value: InsetsInput | undefined, fallback = 0): Insets {
   return { top: side('top'), right: side('right'), bottom: side('bottom'), left: side('left') }
 }
 
+/** Adds the sides of `more` to `sides`. */
+export function addInsets(sides: Insets, more: Insets): void {
+  for (const side of ['top', 'right', 'bottom', 'left'] as const) sides[side] += more[side]
+}
+
 /** Swap the left and right of `sides` in a right-to-left chart. */
 export const mirrorSides = <T extends { left: number; right: number }>(
   sides: T,
@@ -83,15 +88,17 @@ export interface PlotFrame {
 /**
  * Place the plot area of a chart with axes. `margins` gets the padding by
  * reading direction and returns the space each side needs, so a chart type
- * works its margins out once, whichever way the chart is read.
+ * works its margins out once, whichever way the chart is read. What plugins
+ * add around the plot (`size.margin`) comes on top of the padding.
  */
 export function plotFrame(
-  size: { width: number; height: number; rtl?: boolean },
+  size: { width: number; height: number; rtl?: boolean; margin?: Insets | undefined },
   padding: InsetsInput | undefined,
   margins: (padding: FrameInsets) => FrameInsets,
 ): PlotFrame {
-  const { width, height, rtl } = size
+  const { width, height, rtl, margin } = size
   const pad = insets(padding)
+  if (margin) addInsets(pad, margin)
   const m = margins({
     ...pad,
     start: rtl ? pad.right : pad.left,

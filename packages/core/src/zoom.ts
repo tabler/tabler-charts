@@ -22,6 +22,7 @@ const install: ChartPlugin['install'] = (chart) => {
   const parts = [installZoom(chart), installBrush(chart)]
   return {
     beforeRender: () => followRange(chart),
+    margin: () => parts[1]?.margin?.(),
     svgAttrs: (config) => parts[0]?.svgAttrs?.(config) ?? parts[1]?.svgAttrs?.(config),
     afterRender(state) {
       for (const part of parts) part.afterRender?.(state)
