@@ -218,13 +218,15 @@ const data = {
 new Chart('#el', { type: bar, data }) // only the line is labelled
 ```
 
+The shares on the slices of a `pie` or `donut` are white with a dark halo in both themes. Over a palette of pale slices, set `--tc-slice-value-color` and `--tc-slice-value-halo`.
+
 A chart type of your own gets labels from its hits like the built-in ones. Its `valueLabels` says what its marks are, when not bars or points (`{ marks: 'slice' }` for shares inside slices, `{ marks: 'cell' }` for values in the middle of cells), and where its number format is (`{ format: (options) => options.format }`).
 
 ### Right to left
 
 `rtl` mirrors line, area, bar, range bar, candlestick, scatter, heatmap, sparkline, sankey and percentage bar charts for right-to-left pages: the value axis on the right, categories from the right, flows running to the left, the arrow keys following the screen. The legend, the tooltip and the download menu follow the chart: they read right to left (the menu in the left corner) even on a left-to-right page.
 
-`legend: { position: 'left' }` or `'right'` puts the legend beside the chart, its entries stacked, and the chart takes the remaining width (sides swap with `rtl`). `'auto'` puts it on the right when the chart keeps two thirds of the container that way and below it otherwise, so a card is not taller on a wide screen and not cramped on a phone. The legend's `data-position` says where it ended up, for styling.
+`legend: { position: 'left' }` or `'right'` puts the legend beside the chart, its entries stacked, and the chart takes the remaining width (sides swap with `rtl`). `'auto'` puts it on the right when the chart keeps two thirds of the container that way and below it otherwise, so a card is not taller on a wide screen and not cramped on a phone; `'auto-left'` does the same on the left, clear of the download button. The legend's `data-position` says where it ended up, for styling.
 
 ```ts
 // <html dir="rtl">

@@ -41,8 +41,8 @@ module.exports = {
     { path: '.size/everything.js', maxSize: '61.75KB' },
     // Shipped as they are.
     { path: 'packages/core/dist/style.css', maxSize: '5.5KB' },
-    { path: 'packages/elements/dist/tabler-charts.min.js', maxSize: '72.5KB' },
-    { path: 'packages/bootstrap/dist/tabler-charts-bootstrap.min.js', maxSize: '72.5KB' },
+    { path: 'packages/elements/dist/tabler-charts.min.js', maxSize: '72.75KB' },
+    { path: 'packages/bootstrap/dist/tabler-charts-bootstrap.min.js', maxSize: '72.75KB' },
     { path: 'packages/bootstrap/dist/bootstrap.css', maxSize: '600B' },
     { path: 'packages/bootstrap/dist/tabler.css', maxSize: '600B' },
   ],
