@@ -2,7 +2,8 @@ import type { Tick } from '../components/axis.ts'
 import type { Locale } from '../format.ts'
 import type { BandKey } from '../scales/band.ts'
 import { type TimeScale, timePointScale } from '../scales/time.ts'
-import { type CategoryAxis, type CategoryAxisOptions, type Label, toMs } from './cartesian.ts'
+import type { CategoryAxis, CategoryAxisOptions, Label } from './cartesian.ts'
+import { toMs } from './moment.ts'
 
 /**
  * A time category axis: points at their real distance in time, ticks on
@@ -15,7 +16,7 @@ export function timeAxis(
   count: number,
   locale: Locale,
 ): CategoryAxis {
-  const stamps = labels.map(toMs)
+  const stamps = labels.map((label) => toMs(label, options.utc))
   const points = (range: readonly [number, number]) =>
     timePointScale(stamps, keys, range, options.utc === true)
   const probe = points([0, 1]).time

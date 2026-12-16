@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest'
 import '../annotations.ts'
 import { chartToString } from '../chart.ts'
 import { bar } from './bar.ts'
-import { toMs } from './cartesian.ts'
 import { cleanSeries, finite, numbers } from './clean.ts'
 import { gauge } from './gauge.ts'
 import { line } from './line.ts'
+import { toMs } from './moment.ts'
 import '../log.ts'
 import { pie } from './pie.ts'
 import { scatter } from './scatter.ts'
@@ -121,6 +121,6 @@ describe('clean data', () => {
   test('timestamps out of the Date range are not dates', () => {
     expect(toMs(1e300)).toBeNaN()
     expect(toMs(0)).toBe(0)
-    expect(toMs('2026-01-01')).toBe(Date.UTC(2026, 0, 1))
+    expect(toMs('2026-01-01', true)).toBe(Date.UTC(2026, 0, 1))
   })
 })

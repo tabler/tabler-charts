@@ -17,10 +17,10 @@ import {
   finishLayout,
   TICK_SPACING_X,
   tickCount,
-  toMs,
 } from './cartesian.ts'
 import { cleanData, finite, isRecord, label, list, named, records } from './clean.ts'
 import { axisFrame } from './frame.ts'
+import { toMs } from './moment.ts'
 
 /** Where a range starts or ends: a number, or a date (a `Date`, a timestamp, an ISO string) on a time axis. */
 export type RangeValue = number | string | Date
@@ -138,9 +138,9 @@ const HOVER_SLOP = 8
 const DAY = 24 * 60 * 60 * 1000
 
 /** A value in axis units (milliseconds on a time axis), or `null` when it has no place there. */
-const position = (value: unknown, timed: boolean): number | null => {
-  if (!timed) return finite(value)
-  const ms = toMs(value as RangeValue)
+const position = (value: unknown, { x }: RangeBarOptions): number | null => {
+  if (x?.type !== 'time') return finite(value)
+  const ms = toMs(value as RangeValue, x.utc)
   return Number.isFinite(ms) ? ms : null
 }
 
@@ -151,8 +151,8 @@ function prepare(options: RangeBarOptions): RangeBarModel {
   const seen = new Map<string, number>()
   const bars: Bar[] = []
   for (const item of options.data) {
-    const a = position(item.from, timed)
-    const b = position(item.to, timed)
+    const a = position(item.from, options)
+    const b = position(item.to, options)
     if (a === null || b === null) continue
     let row = index.get(item.name)
     if (row === undefined) {
@@ -191,7 +191,7 @@ function valueFormat(model: RangeBarModel, locale: Locale): (value: number) => s
  * `y` names rows.
  */
 function annotationsOf(model: RangeBarModel): Annotation[] {
-  const at = (v: unknown) => position(v, model.timed)
+  const at = (v: unknown) => position(v, model)
   return list(model.annotations)
     .filter(isRecord)
     .flatMap((a) => {
@@ -221,8 +221,8 @@ function rangeAxis(
   const options = model.x ?? {}
   const count = tickCount(options, Math.max(2, Math.round(ctx.width / TICK_SPACING_X)))
   const values = [...model.bars.flatMap((bar) => [bar.from, bar.to]), ...extra]
-  const min = position(options.min, model.timed)
-  const max = position(options.max, model.timed)
+  const min = position(options.min, model)
+  const max = position(options.max, model)
   if (!model.timed) {
     const { format } = options
     const bounds = { ...(min === null ? {} : { min }), ...(max === null ? {} : { max }) }

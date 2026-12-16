@@ -1,6 +1,7 @@
 import type { Locale } from '../format.ts'
 import { formatDate } from '../format.ts'
-import { type Label, toMs } from './cartesian.ts'
+import type { Label } from './cartesian.ts'
+import { toMs } from './moment.ts'
 
 /**
  * Formatter for date labels on a time axis (tooltips, tables, band axes):
@@ -13,7 +14,8 @@ export function dateLabels(
 ): (label: Label) => string {
   const first = labels[0]
   const last = labels[labels.length - 1]
-  const span = first !== undefined && last !== undefined ? Math.abs(toMs(last) - toMs(first)) : 0
+  const span =
+    first !== undefined && last !== undefined ? Math.abs(toMs(last, utc) - toMs(first, utc)) : 0
   const withTime = span > 0 && span < 3 * 24 * 60 * 60 * 1000
   const fmt = formatDate(
     {
@@ -25,5 +27,8 @@ export function dateLabels(
     },
     locale,
   )
-  return (label) => (Number.isFinite(toMs(label)) ? fmt(toMs(label)) : String(label))
+  return (label) => {
+    const ms = toMs(label, utc)
+    return Number.isFinite(ms) ? fmt(ms) : String(label)
+  }
 }

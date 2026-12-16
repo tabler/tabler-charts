@@ -13,11 +13,12 @@ import {
 import { rectPath } from '../shapes/rect.ts'
 import { type ClassValue, h, type StyleValue, type VNode } from '../vnode.ts'
 import { cleanData, finite, isRecord, named, records } from './clean.ts'
+import { toMs } from './moment.ts'
 import { keyOf, legendItems } from './named.ts'
 
 /** One day's value. Several entries on the same day add up. */
 export interface CalendarEntry {
-  /** The day: a `Date`, a timestamp, or anything `new Date()` reads (`'2026-10-26'`). */
+  /** The day: a `Date`, a timestamp, or text that `Date` reads (`'2026-10-26'`). */
   date: Date | string | number
   /** `null` leaves the day empty (drawn faded, like a day without data). */
   value: number | null
@@ -55,7 +56,7 @@ export interface CalendarOptions {
   weeks?: number
   /** First day of the week: `0` Sunday … `6` Saturday. Defaults to `1` (Monday). */
   weekStart?: number
-  /** Read the dates in UTC instead of local time. */
+  /** The days of timestamps and `Date`s in UTC instead of local time. */
   utc?: boolean
   /** Value shown as empty. Defaults to the smaller of `0` and the data minimum. */
   min?: number
@@ -103,9 +104,9 @@ const MONDAY = 1
 const MAX_DAYS = 3660
 
 /** A timestamp from a date value, or `null` for anything that is not a date. */
-const stamp = (v: unknown): number | null =>
+const stamp = (v: unknown, utc: boolean): number | null =>
   typeof v === 'string' || typeof v === 'number' || v instanceof Date
-    ? finite(new Date(v as string | number | Date).getTime())
+    ? finite(toMs(v as string | number | Date, utc))
     : null
 
 /** Days since the epoch of the calendar day `ms` falls in, in UTC or local time. */
@@ -137,9 +138,11 @@ const cleanCalendar = (data: unknown): unknown => {
     ...d,
     series: records(d.series, (s) => ({
       ...named(s),
-      values: records(s.values, (e) => ({ date: stamp(e.date), value: finite(e.value) })).filter(
-        (e) => e.date !== null,
-      ),
+      values: records(s.values, (e) => ({
+        // (As it was given: which day text means depends on `utc`.)
+        date: stamp(e.date, false) === null ? null : e.date,
+        value: finite(e.value),
+      })).filter((e) => e.date !== null),
     })),
   }
 }
@@ -180,19 +183,19 @@ function rangeOf(options: CalendarOptions): Range {
   let last = Number.NEGATIVE_INFINITY
   for (const s of seriesOf(options.data))
     for (const e of s.values) {
-      const ms = stamp(e.date)
+      const ms = stamp(e.date, utc)
       if (ms === null) continue
       const day = dayOf(ms, utc)
       if (day < first) first = day
       if (day > last) last = day
     }
-  const toMs = stamp(options.to)
-  const fromMs = stamp(options.from)
-  const to = toMs !== null ? dayOf(toMs, utc) : last
+  const toStamp = stamp(options.to, utc)
+  const fromStamp = stamp(options.from, utc)
+  const to = toStamp !== null ? dayOf(toStamp, utc) : last
   const weeks = finite(options.weeks)
   let from =
-    fromMs !== null
-      ? dayOf(fromMs, utc)
+    fromStamp !== null
+      ? dayOf(fromStamp, utc)
       : weeks !== null && weeks > 0 && Number.isFinite(to)
         ? to - row(to) - (Math.min(MAX_DAYS / 7, Math.floor(weeks)) - 1) * 7
         : first
@@ -252,7 +255,7 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
   const byDay = visible.map((s) => {
     const days = new Map<number, number | null>()
     for (const e of s.values) {
-      const ms = stamp(e.date)
+      const ms = stamp(e.date, utc)
       if (ms === null) continue
       const day = dayOf(ms, utc)
       const v = finite(e.value)
@@ -601,7 +604,7 @@ function calendarTable(options: CalendarOptions, ctx: RenderContext, limit: numb
   const days = new Map<number, (number | null)[]>()
   series.forEach((s, k) => {
     for (const e of s.values) {
-      const ms = stamp(e.date)
+      const ms = stamp(e.date, utc)
       if (ms === null) continue
       const day = dayOf(ms, utc)
       const rowValues = days.get(day) ?? series.map(() => null)

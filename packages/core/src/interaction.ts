@@ -24,6 +24,8 @@ export interface Hit {
   index: number
   /** Category label. */
   label: string | number
+  /** The category as a timestamp, on a time axis (`x: { type: 'time' }`). */
+  time?: number
   /** Label formatted for display (tooltips). */
   title: string
   /** Anchor x of the category in chart pixels (for crosshairs and tooltips); the plot center for horizontal bars. */
@@ -98,17 +100,23 @@ export interface Interaction {
   reversed?: boolean
 }
 
-/** The index of each category label, per render of a chart. */
+/** The index of each category label (and of its time), per render of a chart. */
 const indexes = /* @__PURE__ */ new WeakMap<Interaction, Map<string | number, number>>()
 
-/** The index of the (first) category with `label` in a rendered chart, if it has one. */
+/** Whether a hit is the category with a label, or with a timestamp on a time axis. */
+export const isAt = (hit: Hit | null, label: string | number): boolean =>
+  hit?.label === label || hit?.time === label
+
+/** The index of the (first) category with `label`, or at that time, in a rendered chart, if it has one. */
 export function indexOfLabel(interaction: Interaction, label: string | number): number | undefined {
   let index = indexes.get(interaction)
   if (!index) {
     index = new Map()
     for (let i = 0; i < interaction.count; i++) {
       const hit = interaction.hitIndex(i)
-      if (hit && !index.has(hit.label)) index.set(hit.label, i)
+      for (const key of [hit?.label, hit?.time]) {
+        if (key !== undefined && !index.has(key)) index.set(key, i)
+      }
     }
     indexes.set(interaction, index)
   }

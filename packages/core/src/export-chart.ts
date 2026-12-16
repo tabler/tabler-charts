@@ -267,12 +267,35 @@ export async function exportImage(target: ExportTarget, options: ImageOptions = 
   })
 }
 
+/**
+ * Timestamps in ISO 8601 on the clock of the chart, all as long as the most
+ * exact one needs: days alone, or with the time (ending in `Z` in UTC).
+ */
+function isoDates(
+  stamps: readonly number[],
+  utc: boolean,
+): (label: string | number) => string | undefined {
+  const texts = new Map<string | number, string>()
+  for (const ms of stamps) {
+    const local = utc ? 0 : new Date(ms).getTimezoneOffset() * 60_000
+    const date = new Date(ms - local)
+    if (Number.isFinite(date.getTime())) texts.set(ms, date.toISOString().slice(0, -1))
+  }
+  const all = [...texts.values()]
+  const cut = ['T00:00:00.000', ':00.000', '.000'].find((end) => all.every((t) => t.endsWith(end)))
+  const zone = utc && !cut?.startsWith('T') ? 'Z' : ''
+  return (label) => {
+    const text = texts.get(label)
+    return text && text.slice(0, text.length - (cut?.length ?? 0)) + zone
+  }
+}
+
 /** The rows of a chart with `{ labels, series }` data, values as they are. */
 function seriesRows(chart: Chart<object>): string[][] | undefined {
   const { config, interaction } = chart
   const { data, x } = config as {
     data?: { labels?: readonly unknown[]; series?: unknown }
-    x?: { type?: string }
+    x?: { type?: string; utc?: boolean }
   }
   const series = data?.series
   if (!interaction || !Array.isArray(series) || !series.every((s) => Array.isArray(s?.values))) {
@@ -285,15 +308,16 @@ function seriesRows(chart: Chart<object>): string[][] | undefined {
     for (const item of hit?.items ?? []) names.set(item.seriesIndex, item.name)
   const order = [...names.keys()].sort((a, b) => a - b)
   const rows = [['', ...order.map((index) => names.get(index) as string)]]
+  // Dates and timestamps as the chart shows them; labels given as text stay.
+  const dated = x?.type === 'time' || data?.labels?.some((label) => label instanceof Date)
+  const stamps = hits.map((hit) =>
+    dated && typeof hit?.label === 'number' ? hit.label : Number.NaN,
+  )
+  const date = isoDates(stamps, x?.utc === true)
   for (const hit of hits) {
     if (!hit) continue
-    const label = data?.labels?.[hit.index]
-    const date =
-      label instanceof Date
-        ? label
-        : x?.type === 'time' && typeof hit.label === 'number' && new Date(hit.label)
     rows.push([
-      date && Number.isFinite(date.getTime()) ? date.toISOString() : String(hit.label),
+      date(hit.label) ?? String(hit.label),
       ...order.map((index) => {
         const value = hit.items.find((item) => item.seriesIndex === index)?.value
         return value == null ? '' : String(value)

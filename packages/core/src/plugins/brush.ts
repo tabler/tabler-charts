@@ -10,6 +10,7 @@ import {
   countOf,
   isBrush,
   isChosen,
+  isTimed,
   labelKeys,
   least,
   type Range,
@@ -59,8 +60,10 @@ function give(chart: Chart<object>, range: Range, chose?: boolean): void {
 /** The range of `from` in the categories of `to`: the same labels, or else the same indexes. */
 function mapRange(from: Chart<object>, to: Chart<object>, range: Range): Range | undefined {
   if (whole(from, range)) return undefined
-  const source = labelKeys(from)
-  const target = labelKeys(to)
+  // Between two time axes the time counts, not how it is written.
+  const timed = isTimed(from) && isTimed(to)
+  const source = labelKeys(from, timed)
+  const target = labelKeys(to, timed)
   const at = (index: number) => {
     const found = target.indexOf(source[index] as string | number)
     return found < 0 ? index : found

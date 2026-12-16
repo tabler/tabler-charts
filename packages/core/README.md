@@ -114,6 +114,8 @@ Cartesian charts share two axes:
 - `y`: `min`, `max`, `zero`, `nice`, `ticks`, `format`, `scale: 'log'`, `grid`, `show`, `title`.
 - `y2`: the same as `y`, for series with `axis: 'y2'`.
 
+Dates can be a `Date`, a timestamp or text. Text without a time zone is read on the clock of the chart: local time, or UTC with `utc: true`. So `'2026-01-01'` is the first of January in every time zone, with and without `utc`. A `Date`, a timestamp and text with a zone (`'2026-01-01T12:00Z'`) are moments: `utc` decides which day they show as. Set `utc: true` for moments that are rendered on a server.
+
 An axis `title` names the axis (a unit, for example): `y.title` is turned 90° beside the value axis — on the right in an `rtl` chart — and `x.title` sits below the categories. Style both with `.tc-axis-title`.
 
 A series with `axis: 'y2'` is drawn against a second value axis on the right (on the left in `rtl`), with its own scale; `y2` takes the same options as `y`. Use it for series in different units, such as daily sales as bars and the average price per person as a line:
@@ -253,7 +255,7 @@ new Chart('#sales', {
 
 ### Synced hover
 
-Charts with the same `sync` group share the hover: the category under the pointer is highlighted in every chart of the group, with its crosshair and tooltip, and they clear together. Categories are matched by label, so the charts need not have the same data; a chart without that label clears. Keyboard highlights stay in their own chart. On the core, add the `sync()` plugin.
+Charts with the same `sync` group share the hover: the category under the pointer is highlighted in every chart of the group, with its crosshair and tooltip, and they clear together. Categories are matched by label (by time between charts with `x: { type: 'time' }`), so the charts need not have the same data; a chart without that label clears. Keyboard highlights stay in their own chart. On the core, add the `sync()` plugin.
 
 ```js
 new Chart('#visitors', { type: line, data: visitors, sync: 'week' })
@@ -427,7 +429,7 @@ new Chart('#sales', { type: line, data, download: ['png', 'svg', 'jpeg', 'webp',
 new Chart('#sales', { type: line, data, download: { formats: ['svg'], filename: 'sales', background: false, scale: 3 } })
 ```
 
-`'csv'` saves the data instead of a picture: one row per category and one column per visible series, as in the chart's data table but with every row. Line, area, bar, heatmap and radar charts write plain values (numbers without their format, dates in ISO 8601, gaps empty); the other types write the text of their table. `delimiter: ';'` changes the separator, and text that a spreadsheet would run as a formula is prefixed with `'`. `exportCSV()` takes the chart itself, not its element.
+`'csv'` saves the data instead of a picture: one row per category and one column per visible series, as in the chart's data table but with every row. Line, area, bar, heatmap and radar charts write plain values (numbers without their format, dates in ISO 8601 on the clock of the chart, gaps empty); the other types write the text of their table. `delimiter: ';'` changes the separator, and text that a spreadsheet would run as a formula is prefixed with `'`. `exportCSV()` takes the chart itself, not its element.
 
 The menu is a `download()` plugin (in the default `Chart`; install it yourself on the core). The saving comes from `import '@tabler/charts/export'`, so charts without a download menu never carry the export code; the chart tells you when the import is missing.
 
