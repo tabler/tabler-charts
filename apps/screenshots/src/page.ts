@@ -26,8 +26,10 @@ export interface ScreenshotPage {
    * Hover the chart for the picture, to show its tooltip: a point of the chart
    * as fractions of its width and height (`{ x: 0.5, y: 0.5 }` is the middle).
    * The capture moves the mouse there and the frame draws a pointer on it.
+   * On a page with several charts, `chart` is the index of the one to hover
+   * (the first by default).
    */
-  hover?: { x: number; y: number }
+  hover?: { x: number; y: number; chart?: number }
   /** The Tabler Charts logo under the card. Defaults to `true`. */
   logo?: boolean
 }
@@ -50,6 +52,13 @@ export const C = {
   ink: 'var(--c-ink)',
   grid: 'var(--tc-grid-color)',
 } as const
+
+/**
+ * A lighter step of a palette color: `percent` of it, the rest the card behind
+ * it. For pages in one hue, where series differ by shade.
+ */
+export const tint = (color: string, percent: number): string =>
+  `color-mix(in oklab, ${color} ${percent}%, var(--card))`
 
 export const MONTHS = [
   'Jan',
