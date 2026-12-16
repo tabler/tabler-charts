@@ -4,6 +4,7 @@ import type { ChartConfig, ChartType } from './chart.ts'
 import { Chart } from './chart.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
@@ -247,7 +248,7 @@ const FAMILIES: Family[] = [
   { types: [rangeBar] as ChartType<object>[], states: RANGE_STATES },
   { types: [calendar] as ChartType<object>[], states: CALENDAR_STATES },
   { types: [sparkline] as ChartType<object>[], states: SPARK_STATES },
-  { types: [percentageBar, funnel] as ChartType<object>[], states: PIE_STATES },
+  { types: [percentageBar, funnel, bullet] as ChartType<object>[], states: PIE_STATES },
   { types: [treemap] as ChartType<object>[], states: TREE_STATES },
   { types: [parliament] as ChartType<object>[], states: SEAT_STATES },
   { types: [sankey] as ChartType<object>[], states: FLOW_STATES },

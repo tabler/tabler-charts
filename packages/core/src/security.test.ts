@@ -10,6 +10,7 @@ import { Chart } from './chart-default.ts'
 import './annotations.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { funnel } from './charts/funnel.ts'
 import { gauge } from './charts/gauge.ts'
@@ -76,6 +77,7 @@ const cases: [string, Record<string, unknown>][] = [
     },
   ],
   ['gauge ring', { type: gauge, data: { name: 'A', value: 4, color: EVIL } }],
+  ['bullet bar', { type: bullet, data: { name: 'A', value: 4, target: 2, color: EVIL } }],
   ['parliament party', { type: parliament, data: [{ name: 'A', seats: 4, color: EVIL }] }],
   ['percentage bar segment', { type: percentageBar, data: [{ name: 'A', value: 4, color: EVIL }] }],
   [
