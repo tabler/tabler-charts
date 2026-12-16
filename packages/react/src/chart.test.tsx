@@ -7,6 +7,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 import {
   BarChart,
   LineChart,
+  MapChart,
   PercentageBarChart,
   RadarChart,
   TablerChart,
@@ -157,6 +158,36 @@ describe('@tabler/charts-react', () => {
     const update = vi.spyOn(ref.current as Chart<LineOptions>, 'setConfig')
     act(() => bump())
     expect(update).not.toHaveBeenCalled()
+  })
+
+  test('a selection stays when its handler renders the page again', () => {
+    const square = (x: number) => ({ name: `R${x}`, path: `M${x} 0h10v10h-10z` })
+    const shapes = { width: 20, height: 10, regions: { A: square(0), B: square(10) } }
+    const values = { A: 1, B: 2 }
+    let codes: string[] = []
+    function App() {
+      const [selected, set] = useState<string[]>([])
+      codes = selected
+      // (A new function on every render: the options differ, so the chart takes them again.)
+      return (
+        <MapChart
+          map={shapes}
+          data={values}
+          width={300}
+          select="multiple"
+          onSelect={(next) => set(next)}
+        />
+      )
+    }
+    const el = mount(<App />)
+    for (const key of ['Home', 'Enter', 'ArrowRight', 'Enter']) {
+      act(() => {
+        el.querySelector('svg')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      })
+      flush()
+    }
+    expect([...codes].sort()).toEqual(['A', 'B'])
+    expect(el.querySelectorAll('.tc-region-selected')).toHaveLength(2)
   })
 
   test('calls event props, always the latest ones', () => {

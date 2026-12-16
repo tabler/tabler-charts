@@ -1,32 +1,26 @@
 import type { Chart } from '../chart.ts'
-import { type CartesianData, labelKey, resolveLabels } from '../charts/cartesian.ts'
-import { finite } from '../charts/clean.ts'
-import { categoryCount, type ViewWindow, viewRange, type Zoomable } from '../charts/view.ts'
-import { type InsetsInput, insets } from '../layout.ts'
+import { viewRange } from '../charts/view.ts'
+import { insets } from '../layout.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { gestures } from './gestures.ts'
 import { chartGroups } from './groups.ts'
 import { type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
-
-type Range = [number, number]
-type Config = Zoomable & {
-  data: CartesianData | readonly { x: never }[]
-  sync?: string
-  padding?: InsetsInput
-}
+import {
+  configOf,
+  countOf,
+  isBrush,
+  isChosen,
+  labelKeys,
+  least,
+  type Range,
+  rangeKey,
+  rangeOf,
+  setRange,
+  whole,
+} from './range.ts'
 
 /** The charts of each `sync` group that can pass a range on. */
 const groups = /* @__PURE__ */ chartGroups()
-
-const configOf = (chart: Chart<object>) => chart.config as unknown as Config
-const isBrush = (chart: Chart<object>) => !!configOf(chart).brush
-/** The option a chart keeps its range in: the mark of a brush, the view of any other chart. */
-const rangeKey = (chart: Chart<object>) => (isBrush(chart) ? 'selection' : 'view')
-const countOf = (chart: Chart<object>) => categoryCount(configOf(chart).data)
-const rangeOf = (chart: Chart<object>): Range =>
-  viewRange(configOf(chart)[rangeKey(chart)], countOf(chart))
-const whole = (chart: Chart<object>, [start, end]: Range) =>
-  start === 0 && end >= countOf(chart) - 1
 
 /** How each chart of a group with a brush lines its plot up with the others. */
 const aligners = /* @__PURE__ */ new WeakMap<Chart<object>, (drawn?: boolean) => void>()
@@ -57,28 +51,9 @@ function natural(chart: Chart<object>, vertical: boolean): number[] | undefined 
 const passed = /* @__PURE__ */ new WeakMap<Chart<object>, string>()
 const rangeText = (chart: Chart<object>) => `${rangeKey(chart)} ${rangeOf(chart)}`
 
-/** The keys of a chart's labels, in order, once per data. */
-const keys = /* @__PURE__ */ new WeakMap<object, (string | number)[]>()
-function labelKeys(chart: Chart<object>): (string | number)[] {
-  const { data } = configOf(chart)
-  let list = keys.get(data)
-  if (!list) {
-    const labels = Array.isArray(data)
-      ? data.map((candle) => candle.x)
-      : resolveLabels(data as CartesianData)
-    list = labels.map(labelKey)
-    keys.set(data, list)
-  }
-  return list
-}
-
 /** Sets the range of a chart, when it is not the one it has. */
-function setRange(chart: Chart<object>, [start, end]: Range): void {
-  const [was, wasEnd] = rangeOf(chart)
-  if (start === was && end === wasEnd) return
-  // Everything is no range at all, so data that grows later stays in it.
-  const range: ViewWindow | undefined = whole(chart, [start, end]) ? undefined : { start, end }
-  chart.update({ [rangeKey(chart)]: range } as never)
+function give(chart: Chart<object>, range: Range, chose?: boolean): void {
+  if (`${range}` !== `${rangeOf(chart)}`) setRange(chart, range, chose)
 }
 
 /** The range of `from` in the categories of `to`: the same labels, or else the same indexes. */
@@ -119,17 +94,12 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
   const { svg, plot, locate, onPlot } = plotTools(chart)
   const cartesian = () => TYPES.has(chart.config.type.name)
   const on = () => cartesian() && isBrush(chart)
-  const least = () => {
-    const { brush } = configOf(chart)
-    const min = typeof brush === 'object' ? finite(brush.min) : null
-    return Math.max(0, Math.min(countOf(chart), Math.round(min ?? 2)) - 1)
-  }
   /** Marks the categories from `start` to `end`, kept within the data and the smallest range. */
   const mark = (start: number, end: number) => {
     const last = Math.max(0, countOf(chart) - 1)
-    const size = Math.min(last, Math.max(least(), end - start))
+    const size = Math.min(last, Math.max(least(chart), end - start))
     const from = Math.min(last - size, Math.max(0, start))
-    setRange(chart, [from, from + size])
+    give(chart, [from, from + size])
   }
 
   // -- The group: ranges passed between a brush and the charts it drives -------
@@ -151,12 +121,12 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       // range the other side already has.
       for (const other of others) {
         const given = mapRange(other, chart, rangeOf(other))
-        if (given) return setRange(chart, given)
+        if (given) return give(chart, given, isChosen(other))
       }
       return
     }
     for (const other of others) {
-      setRange(other, mapRange(chart, other, range) ?? [0, countOf(other) - 1])
+      give(other, mapRange(chart, other, range) ?? [0, countOf(other) - 1], isChosen(chart))
       // What a chart was given is not news to pass back. A brush passes it on,
       // to the other charts it drives.
       if (!isBrush(other)) passed.set(other, rangeText(other))
@@ -297,9 +267,9 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       } else if (press.mode === 'new') {
         mark(Math.min(press.index, index), Math.max(press.index, index))
       } else if (press.mode === 0) {
-        mark(Math.min(index, end - least()), end)
+        mark(Math.min(index, end - least(chart)), end)
       } else {
-        mark(start, Math.max(index, start + least()))
+        mark(start, Math.max(index, start + least(chart)))
       }
     },
     end() {
