@@ -53,7 +53,8 @@ export interface Series {
   /**
    * Dash the line only from this label on (a forecast, provisional figures):
    * it stays solid up to the label and takes `dash` (`'5 4'` when left out)
-   * after it. Line and area charts; past it the area is hatched
+   * after it, also when a zoom leaves the label out of sight. Line and
+   * area charts; past it the area is hatched
    * (`--tc-forecast-hatch` / `--tc-forecast-wash`), and in bar charts the
    * bars after the label are lighter (`--tc-forecast-bar-opacity`).
    */
@@ -299,7 +300,8 @@ export const isTimeAxis = (options: CartesianOptions): boolean =>
  * halfway between two for a date that falls between them (`4.5`), before the
  * first (`-0.5`) or after the last; `NaN` for what is not on the axis. On a
  * time axis the time counts, not how it is written; elsewhere labels are
- * names, the same or not.
+ * names, the same or not. `-Infinity` and `Infinity` are before the first and
+ * after the last on any axis (a label that a `view` leaves out).
  */
 export function categoryPlaces(
   options: CartesianOptions,
@@ -316,6 +318,8 @@ export function categoryPlaces(
     const key = keyOfLabel(label)
     const index = keys.indexOf(key)
     if (index >= 0) return index
+    const past = label === Number.POSITIVE_INFINITY
+    if (past || label === Number.NEGATIVE_INFINITY) return (past ? keys.length : 0) - 0.5
     if (!timed || Number.isNaN(key)) return Number.NaN
     const next = keys.findIndex((other) => other > key)
     return (next < 0 ? keys.length : next) - 0.5

@@ -8,7 +8,6 @@ import { area, bar, candlestick, line } from '../index.ts'
 import { indexOfLabel } from '../interaction.ts'
 import { findByClass } from '../test-utils.ts'
 import { type CartesianOptions, categoryPlaces, type Label } from './cartesian.ts'
-import { viewWindow } from './view.ts'
 
 // Trading days: no Saturday the 10th, no Sunday the 11th.
 const days = ['05', '06', '07', '08', '09', '12', '13'].map((day) => `2026-01-${day}`)
@@ -140,10 +139,6 @@ test('zoomed past dashFrom, every bar in sight is a forecast', () => {
   const chart = build(bar, days, { view: { start: 5 } }, series)
   expect(find(chart, 'tc-bar')).toHaveLength(2)
   expect(find(chart, 'tc-bar-forecast')).toHaveLength(2)
-  const named = {
-    data: { labels: ['a', 'b', 'c'], series: [{ name: 'A', values: [1, 2, 3], dashFrom: 'a' }] },
-  }
-  expect(viewWindow({ ...named, view: { start: 1 } }).data.series[0]?.dashFrom).toBe('b')
 })
 
 describe('categoryPlaces()', () => {

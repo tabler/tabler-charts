@@ -2,7 +2,6 @@ import {
   type CartesianData,
   type CartesianOptions,
   categoryPlaces,
-  isTimeAxis,
   type Label,
   resolveLabels,
   type Series,
@@ -98,18 +97,16 @@ export function viewWindow<O extends object>(options: O): O {
   }
   const all = data as CartesianData
   const labels = resolveLabels(all)
-  // (On a time axis a date before the range is one before the first category.)
-  const place = isTimeAxis(options as CartesianOptions)
-    ? null
-    : categoryPlaces(options as CartesianOptions, labels)
+  const place = categoryPlaces(options as CartesianOptions, labels)
   out.data = {
     ...all,
     labels: cut(labels),
     series: all.series.map((series): Series => {
       const next = { ...series, values: cut(series.values) }
-      // A line dashed from a label before the range is dashed all along.
-      const from = series.dashFrom == null ? -1 : (place?.(series.dashFrom) ?? -1)
-      if (from >= 0 && from < start) next.dashFrom = labels[start] as Label
+      // A label the range leaves out still tells what is a forecast: all of it, or none.
+      const from = series.dashFrom == null ? Number.NaN : place(series.dashFrom)
+      if (from < start) next.dashFrom = Number.NEGATIVE_INFINITY
+      if (from > end) next.dashFrom = Number.POSITIVE_INFINITY
       return next
     }),
   }
