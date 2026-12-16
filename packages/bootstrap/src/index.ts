@@ -16,6 +16,8 @@
  * `data-tc-options` takes a JSON object for the rest.
  */
 import { Chart, type ChartConfig, type ChartType, chartEvents, types } from '@tabler/charts'
+// No entry of the core, so it is built in here.
+import { readJson, readOption } from '../../core/src/markup.ts'
 
 /** Every built-in chart type, by its `data-tc-chart` name. */
 export { types }
@@ -25,11 +27,10 @@ export interface InitOptions {
   types?: Readonly<Record<string, ChartType<never>>>
 }
 
+const PACKAGE = '@tabler/charts-bootstrap'
 const SELECTOR = '[data-tc-chart]'
 /** Attributes that are not chart options. */
 const RESERVED = new Set(['chart', 'src', 'data', 'options'])
-/** Options that are text, whatever it spells: a title "2024" is not a number. */
-const TEXT = new Set(['title', 'description', 'locale', 'sync', 'id', 'class'])
 
 const charts = new WeakMap<Element, Chart<object>>()
 /** Elements whose data is still loading, so a second init() does not fetch twice. */
@@ -46,45 +47,19 @@ export function dispose(element: Element): void {
   charts.delete(element)
 }
 
-/** `"true"`, `"3"`, `'{"a":1}'` or plain text, as the value it spells. */
-function parseValue(text: string): unknown {
-  if (text === 'true' || text === '') return true
-  if (text === 'false') return false
-  if (text !== '' && Number.isFinite(Number(text))) return Number(text)
-  if (/^\s*[[{]/.test(text)) return parseJson(text, 'a data-tc-* attribute')
-  return text
-}
-
-function parseJson(text: string, what: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch (error) {
-    throw new SyntaxError(
-      `@tabler/charts-bootstrap: invalid JSON in ${what}: ${(error as Error).message}`,
-    )
-  }
-}
-
 /** Options from the element's `data-tc-*` attributes. */
 function optionsOf(element: HTMLElement): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   const json = element.dataset.tcOptions
-  if (json) Object.assign(out, parseJson(json, 'data-tc-options'))
+  if (json) Object.assign(out, readJson(json, PACKAGE, 'data-tc-options') as object)
   for (const [key, value] of Object.entries(element.dataset)) {
     if (!key.startsWith('tc') || value === undefined) continue
     // dataset turns data-tc-aspect-ratio into tcAspectRatio.
     const name = key.charAt(2).toLowerCase() + key.slice(3)
     if (RESERVED.has(name)) continue
-    out[name] =
-      name === 'legend' && /^(top|bottom|left|right|auto(-left)?)$/.test(value)
-        ? { position: value }
-        : name === 'tooltip' && value === 'light'
-          ? { theme: 'light' }
-          : name === 'download' && /^[a-z]/i.test(value) && !/^(true|false)$/.test(value)
-            ? value.split(/[\s,]+/).filter(Boolean)
-            : TEXT.has(name)
-              ? value
-              : parseValue(value)
+    const attribute = `data-tc-${name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
+    const option = readOption(name, value, PACKAGE, attribute)
+    if (option !== undefined) out[name] = option
   }
   return out
 }
@@ -92,10 +67,10 @@ function optionsOf(element: HTMLElement): Record<string, unknown> {
 /** Inline data: `data-tc-data` or a `<script type="application/json">` child. */
 function inlineData(element: HTMLElement): unknown {
   const attr = element.dataset.tcData
-  if (attr) return parseJson(attr, 'data-tc-data')
+  if (attr) return readJson(attr, PACKAGE, 'data-tc-data')
   const script = element.querySelector(':scope > script[type="application/json"]')
   const text = script?.textContent?.trim()
-  return text ? parseJson(text, 'the inline <script type="application/json">') : undefined
+  return text ? readJson(text, PACKAGE, 'the inline <script type="application/json">') : undefined
 }
 
 function emit(element: Element, name: string, detail: unknown): void {

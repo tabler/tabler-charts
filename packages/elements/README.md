@@ -51,13 +51,15 @@ The element renders into itself (light DOM), so the page CSS and the `--tc-*` to
 | `width`, `height`, `aspect-ratio` | Size; `height="container"` follows the element's height |
 | `locale` | `locale` |
 | `rtl` | `rtl` (`rtl="auto"` follows the page) |
-| `legend`, `tooltip`, `animate`, `keyboard`, `table` | `"false"` turns them off; `legend="bottom"` moves the legend, `tooltip="light"` picks the white tooltip, `table="visible"` shows the data table |
+| `legend`, `tooltip`, `animate`, `keyboard`, `table` | `"false"` turns them off; `legend="bottom"` moves the legend (also `top`, `left`, `right`, `auto`, `auto-left`), `tooltip="light"` picks the white tooltip, `table="visible"` shows the data table |
 | `patterns` | pattern fills: present (or `"true"`) always, `"auto"` in forced colors only (the default), `"false"` never |
 | `value-labels` | values on the marks: present (or `"true"`), or `"all"` for every point of a line |
 | `sync` | a group name: elements of the same group share the hover |
 | `shapes` | a point shape per series (present, or `"true"`) |
 | `download` | a download menu in the corner: present (or `"true"`) for PNG and SVG, or the formats, `download="svg png"` |
 | `options` | JSON with any other option, e.g. `options='{"stacked": true}'` |
+
+`legend`, `tooltip`, `table`, `value-labels` and `download` also take their options as JSON: `legend='{"position": "left"}'`. A value the attribute does not know is ignored with a warning in the console, and the option keeps its default.
 
 Data comes from the inline `<script type="application/json">`, or from the `data` property, which wins:
 
