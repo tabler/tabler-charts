@@ -181,6 +181,7 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
   const near = reverse === (ctx.rtl === true) ? 0 : probeX.length - 1
   const valueWidth =
     (showY ? axisSize('left', probeY, fontSize) : 0) + axisTitleSize(yOptions.title, fontSize)
+  const halfLine = showY ? Math.ceil((fontSize * LINE_HEIGHT) / 2) : 0
   const { area, side, range } = plotFrame(ctx, options.padding, (pad) => {
     const sides = (halfBand: number) => ({
       start: pad.start + Math.max(valueWidth, half(probeX[near], halfBand), overhang),
@@ -190,12 +191,12 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
     // The band depends on the margins, so they are worked out twice.
     if (labels?.length) both = sides((width - both.start - both.end) / (labels.length * 2))
     return {
-      top:
-        pad.top + Math.max(showY ? Math.ceil((fontSize * LINE_HEIGHT) / 2) : 0, overhang, EDGE / 2),
+      top: pad.top + Math.max(halfLine, overhang, EDGE / 2),
       bottom:
         pad.bottom +
         Math.max(
-          (showX ? axisSize('bottom', probeX, fontSize) : 0) +
+          // Without an x axis, the lowest value label still needs half a line.
+          (showX ? axisSize('bottom', probeX, fontSize) : halfLine) +
             axisTitleSize(xOptions.title, fontSize),
           overhang,
           EDGE / 2,

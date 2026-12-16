@@ -7,7 +7,7 @@ import { describe, expect, test } from 'vitest'
 import '../annotations.ts'
 import { candlestick } from '../candlestick.ts'
 import { buildChart, type ChartConfig } from '../chart.ts'
-import { estimateTextWidth } from '../layout.ts'
+import { estimateTextWidth, LINE_HEIGHT } from '../layout.ts'
 import { findByClass, findByTag, tickLabelExtent } from '../test-utils.ts'
 import type { VNode } from '../vnode.ts'
 import { bar } from './bar.ts'
@@ -60,6 +60,56 @@ describe('narrow charts', () => {
     })
     expect(tickLabelExtent(node)[1]).toBeLessThanOrEqual(narrow.width)
   })
+
+  test.each([
+    ['with row names', {}],
+    ['without them', { y: { show: false } }],
+    ['right to left', { y: { show: false }, rtl: true }],
+  ])('long heatmap column labels stay inside the chart, %s', (_, options) => {
+    const node = build({
+      type: heatmap,
+      data: {
+        labels: ['Warehouse Northwest', 'b', 'c', 'd', 'Warehouse Southeast'],
+        series: [{ name: 'API', values: [1, 2, 3, 4, 5] }],
+      },
+      ...options,
+    })
+    const [left, right] = tickLabelExtent(node)
+    // The margins are worked out twice, which comes within a pixel or two, as for bars.
+    expect(left).toBeGreaterThanOrEqual(-2)
+    expect(right).toBeLessThanOrEqual(narrow.width + 2)
+  })
+
+  test.each([line, scatter])(
+    'without an x axis, the lowest value label has half a line below it',
+    (type) => {
+      const node = build({
+        type,
+        radius: 0,
+        x: { show: false },
+        data:
+          type === line
+            ? { labels: ['a', 'b'], series: [{ name: 'A', values: [0, 10] }] }
+            : {
+                series: [
+                  {
+                    name: 'A',
+                    points: [
+                      { x: 0, y: 0 },
+                      { x: 1, y: 10 },
+                    ],
+                  },
+                ],
+              },
+      })
+      const lowest = Math.max(
+        ...findByClass(node, 'tc-tick').map((tick) =>
+          Number(String(tick.attrs.style).match(/, ?(-?[\d.]+)px\)/)?.[1]),
+        ),
+      )
+      expect(narrow.height - lowest).toBeGreaterThanOrEqual((12 * LINE_HEIGHT) / 2)
+    },
+  )
 
   describe('annotation labels', () => {
     /** [left, top, right, bottom] of each label, as placed. */
