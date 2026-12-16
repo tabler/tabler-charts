@@ -48,6 +48,10 @@ _Avoid_: mirror image, left/right when the reading direction matters
 The shape a series' point is drawn as, by its color slot, when point shapes are on (`shapes`, or `patterns: true`).
 _Avoid_: symbol, point shape (for the drawn thing)
 
+**Swatch**:
+The small drawing that stands for a series in a legend or tooltip entry: a dot, a marker or a short line, in the style of the series.
+_Avoid_: legend icon, bullet, key
+
 **Built-in chart type**:
 A chart type that ships with the library, with its own entry point, a component in each framework adapter and a size budget; the opposite of a chart type a user writes.
 _Avoid_: default type, core type
