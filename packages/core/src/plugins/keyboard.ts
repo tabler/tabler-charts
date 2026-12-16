@@ -1,5 +1,6 @@
 import { describeHit } from '../a11y.ts'
 import type { ChartPlugin } from '../plugin.ts'
+import { onKeys } from './keys.ts'
 
 /**
  * Keyboard navigation: the SVG becomes focusable; arrow keys walk
@@ -96,25 +97,23 @@ export function keyboard(): ChartPlugin {
 
       const isChart = (target: EventTarget | null) =>
         (target as Element | null)?.matches?.('svg.tc-chart') === true
-      const onKey = (event: Event) => {
-        const { key } = event as KeyboardEvent
-        if (!enabled(chart.config) || !isChart(event.target)) return
-        if (handle(key)) event.preventDefault()
-      }
       const onBlur = (event: Event) => {
         if (isChart(event.target) && chart.highlightSource !== 'pointer') chart.clearHighlight()
       }
       const onFocus = (event: Event) => {
         if (enabled(chart.config) && isChart(event.target)) region()
       }
-      host.addEventListener('keydown', onKey)
+      const offKeys = onKeys(
+        host,
+        ({ key, target }) => enabled(chart.config) && isChart(target) && handle(key),
+      )
       host.addEventListener('focusin', onFocus)
       host.addEventListener('focusout', onBlur)
 
       return {
         svgAttrs: (config) => (enabled(config) ? { tabindex: 0 } : undefined),
         destroy() {
-          host.removeEventListener('keydown', onKey)
+          offKeys()
           host.removeEventListener('focusin', onFocus)
           host.removeEventListener('focusout', onBlur)
           live?.remove()

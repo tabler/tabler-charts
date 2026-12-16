@@ -26,7 +26,7 @@ module.exports = {
     { path: '.size/core-calendar.js', maxSize: '10.5KB' },
     { path: '.size/core-scatter.js', maxSize: '11KB' },
     { path: '.size/core-sparkline.js', maxSize: '9.25KB' },
-    { path: '.size/core-map.js', maxSize: '11.75KB' },
+    { path: '.size/core-map.js', maxSize: '12KB' },
     { path: '.size/core-candlestick.js', maxSize: '12.5KB' },
     { path: '.size/core-line-tooltip-legend.js', maxSize: '18.5KB' },
     { path: '.size/export-svg-image-download.js', maxSize: '3.75KB' },

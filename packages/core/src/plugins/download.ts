@@ -3,6 +3,7 @@ import type { ChartPlugin } from '../plugin.ts'
 import { render } from '../render/dom.ts'
 import { h } from '../vnode.ts'
 import { useContainer } from './container.ts'
+import { onKeys } from './keys.ts'
 
 /** A file format of the download menu. */
 export type DownloadFormat = 'png' | 'svg' | 'jpeg' | 'webp' | 'csv'
@@ -98,21 +99,20 @@ export function download(): ChartPlugin {
         void feature('export')(chart, { ...options, format: format as DownloadFormat })
       }
 
-      const onKey = (event: KeyboardEvent) => {
-        if (event.key === 'Escape' && isOpen()) {
-          event.preventDefault()
+      const onKey = ({ key }: KeyboardEvent): boolean => {
+        if (key === 'Escape' && isOpen()) {
           setOpen(false)
           toggle()?.focus()
-          return
+          return true
         }
-        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+        if (key !== 'ArrowDown' && key !== 'ArrowUp') return false
         const list = items()
-        if (!list.length) return
-        event.preventDefault()
+        if (!list.length) return false
         if (!isOpen()) setOpen(true)
         const at = list.indexOf(doc.activeElement as HTMLElement)
-        const step = event.key === 'ArrowDown' ? 1 : -1
+        const step = key === 'ArrowDown' ? 1 : -1
         list[(at + step + list.length) % list.length]?.focus()
+        return true
       }
 
       // Tabbing out of the menu closes it.
@@ -147,7 +147,7 @@ export function download(): ChartPlugin {
             el.className = 'tc-download'
             release = useContainer(host)
             el.addEventListener('click', onClick)
-            el.addEventListener('keydown', onKey)
+            onKeys(el, onKey)
             el.addEventListener('focusout', onBlur)
           }
           render(

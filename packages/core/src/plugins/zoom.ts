@@ -2,6 +2,7 @@ import type { ZoomOptions } from '../charts/view.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { useContainer } from './container.ts'
 import { gestures } from './gestures.ts'
+import { onKeys } from './keys.ts'
 import { type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
 import { configOf, countOf, isBrush, least, rangeOf, setRange } from './range.ts'
 
@@ -193,18 +194,15 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
   const onDoubleClick = (event: MouseEvent) => {
     if (on() && onPlot(event)) reset()
   }
-  const onKey = (event: KeyboardEvent) => {
-    if (event.target !== svg() || !on()) return
-    const { key } = event
+  const onKey = ({ key, shiftKey, target }: KeyboardEvent): boolean => {
+    if (target !== svg() || !on()) return false
     const arrow = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0
     if (key === '+' || key === '=') zoomBy(ZOOM_STEP)
     else if (key === '-') zoomBy(1 / ZOOM_STEP)
     else if (key === '0') reset()
-    else if (event.shiftKey && arrow) panBy(plot()?.reversed ? -arrow : arrow)
-    else return
-    // (Shift with an arrow moves the range, not the highlight.)
-    event.stopPropagation()
-    event.preventDefault()
+    else if (shiftKey && arrow) panBy(plot()?.reversed ? -arrow : arrow)
+    else return false
+    return true
   }
   const onControl = (event: MouseEvent) => {
     const value = (event.target as Element).closest('button')?.value
@@ -212,8 +210,8 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
     else if (value) zoomBy(value === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP)
   }
 
-  // Keys are taken on their way down, so Shift with an arrow never moves the highlight.
-  host.addEventListener('keydown', onKey, true)
+  // Keys are taken first, so Shift with an arrow moves the range, not the highlight.
+  const offKeys = onKeys(host, onKey, true)
   // (Not passive: the wheel must be kept from scrolling the page.)
   host.addEventListener('wheel', onWheel, { passive: false })
   host.addEventListener('dblclick', onDoubleClick)
@@ -278,7 +276,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
     },
     destroy() {
       drags.destroy()
-      host.removeEventListener('keydown', onKey, true)
+      offKeys()
       host.removeEventListener('wheel', onWheel)
       host.removeEventListener('dblclick', onDoubleClick)
       clearSelection()

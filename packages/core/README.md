@@ -437,7 +437,7 @@ The menu is a `download()` plugin (in the default `Chart`; install it yourself o
 
 - **Name and description:** every chart is a `role="img"` with an accessible name and, with `description`, a description.
 - **Data table:** a data table is there for screen readers; it is visually hidden unless `table: 'visible'`.
-- **Keyboard:** Left and Right walk the categories, Up and Down the series, Home and End jump to the ends, and Escape clears the highlight. The tooltip follows.
+- **Keyboard:** Left and Right walk the categories, Up and Down the series, Home and End jump to the ends, and Escape clears the highlight. The tooltip follows. Keys held with Ctrl, Cmd or Alt stay with the browser.
 - **Palette:** the default palette is checked for colorblind separation, and the legend gives every series a name, never color alone.
 - **Point shapes:** with `shapes: true` (and with `patterns: true`), the points of line, radar and scatter charts and the active points of the hover take a shape per series (circle, square, triangle, diamond, triangle down, plus, cross, star), and so do the legend and tooltip swatches. On the core, `import '@tabler/charts/point-shapes'` enables them.
 - **Patterns:** with `patterns: true`, bars, areas, slices, rings and bubbles wear a pattern of their color slot (diagonal lines, dots, hatching, grid…) and lines a dash, so series do not depend on color at all (color vision deficiency, grayscale print). The legend and tooltip swatches match, and exports keep them. By default (`'auto'`) they appear only in forced colors (Windows High Contrast), where the colors are gone. `--tc-pattern-color` sets the color of the lines and dots (the surface by default). On the core, `import '@tabler/charts/patterns'` enables them.
