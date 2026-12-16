@@ -1,3 +1,4 @@
+import type { Hit } from '../interaction.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { chartGroups } from './groups.ts'
 
@@ -9,8 +10,8 @@ let passing = false
 /**
  * Shared hover across charts: charts with the same `sync` group highlight
  * the category under the pointer in any of them (with its crosshair and
- * tooltip), matched by label, and clear together when it leaves. Keyboard
- * highlights stay in their own chart.
+ * tooltip), matched by label (by time between time axes), and clear together
+ * when it leaves. Keyboard highlights stay in their own chart.
  */
 export function sync(): ChartPlugin {
   return {
@@ -19,15 +20,20 @@ export function sync(): ChartPlugin {
       const group = groups(chart)
       /** Whether the others show the highlight of this chart: only then it clears theirs. */
       let leads = false
-      const pass = (label?: string | number) => {
-        leads = label !== undefined
+      const pass = (hit?: Hit) => {
+        leads = !!hit
         passing = true
         try {
           for (const other of group.charts()) {
             if (other === chart) continue
             // (A chart without the category shows it once it has it.)
-            if (label === undefined) other.clearHighlight()
-            else other.highlightLabel(label)
+            if (!hit) other.clearHighlight()
+            else {
+              // Between two time axes the time counts, not how it is written.
+              const { label, time } = hit
+              const timed = time !== undefined && other.interaction?.hitIndex(0)?.time !== undefined
+              other.highlightLabel(timed ? new Date(time) : label)
+            }
           }
         } finally {
           passing = false
@@ -37,7 +43,7 @@ export function sync(): ChartPlugin {
         // Another chart leads now.
         if (passing) leads = false
         // Only the pointer leads, not the keyboard.
-        else if (hit && chart.highlightSource === 'pointer') pass(hit.label)
+        else if (hit && chart.highlightSource === 'pointer') pass(hit)
         else if (leads) pass()
       })
       /** The group of the current config. */

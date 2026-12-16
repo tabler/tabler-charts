@@ -1,8 +1,9 @@
 import { estimateTextWidth, LINE_HEIGHT, type Rect, round } from '../layout.ts'
 import type { BandKey, BandScale } from '../scales/band.ts'
 import { type ClassValue, h, type VNode } from '../vnode.ts'
-import { labelKey, toMs } from './cartesian.ts'
+import { labelKey } from './cartesian.ts'
 import { finite, label, records, text } from './clean.ts'
+import { toMs } from './moment.ts'
 
 /** A category label, a number, or a date (on a time axis). */
 type AnnotationLabel = string | number | Date
@@ -73,7 +74,7 @@ export interface AnnotationScales {
   band: BandScale
   keys: readonly BandKey[]
   /** Pixel position of a date, when the category axis is a time axis. */
-  time?: ((date: Date) => number) | undefined
+  time?: (((date: Date) => number) & { utc?: boolean }) | undefined
 }
 
 /** Pixel span of a category (or a date on a time axis), or `undefined` if it is not on the axis. */
@@ -82,7 +83,7 @@ function categorySpan(
   label: AnnotationLabel,
 ): readonly [number, number] | undefined {
   if (scales.time) {
-    const p = scales.time(new Date(toMs(label)))
+    const p = scales.time(new Date(toMs(label, scales.time.utc)))
     return Number.isFinite(p) ? [p, p] : undefined
   }
   const i = scales.keys.indexOf(labelKey(label))

@@ -2,7 +2,7 @@ import type { DataTable } from './a11y.ts'
 import type { ValueLabelOptions } from './charts/value-labels.ts'
 import { type Features, feature, features } from './features.ts'
 import type { Locale, NumberFormat } from './format.ts'
-import { type Hit, hitKey, type Interaction, indexOfLabel } from './interaction.ts'
+import { type Hit, hitKey, type Interaction, indexOfLabel, isAt } from './interaction.ts'
 import { defaultHidden, type LegendItem, type LegendOptions } from './legend.ts'
 import type { ChartPlugin, PluginInstance } from './plugin.ts'
 import type { DownloadOption } from './plugins/download.ts'
@@ -764,7 +764,8 @@ export class Chart<O extends object = object> {
   }
 
   /**
-   * Highlight a category by its label (and optionally one series in it).
+   * Highlight a category by its label (and optionally one series in it). On
+   * a time axis a `Date` finds the category at that time, however it is written.
    * Returns the hit, or `null` when the chart does not show the category
    * now: it is highlighted once it does, e.g. after a zoom or new data.
    */
@@ -1002,7 +1003,7 @@ export class Chart<O extends object = object> {
     const { index, label, seriesIndex } = source
     // The same place first: labels can repeat (points without a name).
     const same = index < 0 ? null : current.hitIndex(index, seriesIndex)
-    if (same?.label === label) return same
+    if (same && isAt(same, label)) return same
     const found = indexOfLabel(current, label)
     if (found === undefined) return null
     source.index = found

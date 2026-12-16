@@ -297,6 +297,19 @@ describe('brush and the charts of its sync group', () => {
     expect(brush.config.selection).toEqual({ start: 16, end: 18 })
   })
 
+  test('ranges on time axes are matched by time, however it is written', () => {
+    const days = (from: number) => Array.from({ length: 9 }, (_, i) => from + i)
+    const on = (labels: (string | Date)[]) => ({
+      x: { type: 'time' as const },
+      data: { labels, series: [{ name: 'A', values: labels.map((_, i) => i) }] },
+    })
+    const main = create({ ...on(days(3).map((day) => new Date(2026, 0, day))), sync: 'g' })
+    const brush = create({ ...on(days(1).map((day) => `2026-01-0${day}`)), sync: 'g', brush: true })
+    brush.update({ selection: { start: 4, end: 6 } })
+    settle()
+    expect(main.config.view).toEqual({ start: 2, end: 4 })
+  })
+
   test('a range is not passed back and forth between charts with other labels', () => {
     const others = { labels: labels.map((l) => `x${l}`), series: data.series }
     const main = create({ sync: 'g', data: others })

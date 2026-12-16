@@ -1,6 +1,7 @@
 import type { Chart } from '../chart.ts'
 import { type CartesianData, labelKey, resolveLabels } from '../charts/cartesian.ts'
 import { finite } from '../charts/clean.ts'
+import { toMs } from '../charts/moment.ts'
 import { categoryCount, type ViewWindow, viewRange, type Zoomable } from '../charts/view.ts'
 import type { InsetsInput } from '../layout.ts'
 import { TYPES } from './plot.ts'
@@ -11,6 +12,7 @@ export type Range = [number, number]
 /** The options the zoom and the brush read. */
 export type Config = Zoomable & {
   data: CartesianData | readonly { x: never }[]
+  x?: { type?: string; utc?: boolean }
   sync?: string
   padding?: InsetsInput
 }
@@ -34,17 +36,22 @@ export function least(chart: Chart<object>): number {
   return Math.max(0, Math.min(countOf(chart), Math.round(min ?? 2)) - 1)
 }
 
-/** The keys of a chart's labels, in order, once per data. */
+/** Whether the categories of a chart are dates on a time axis. */
+export const isTimed = (chart: Chart<object>): boolean => configOf(chart).x?.type === 'time'
+
+/** The keys of a chart's labels, in order, once per data; as timestamps when `timed`. */
 const keys = /* @__PURE__ */ new WeakMap<object, (string | number)[]>()
-export function labelKeys(chart: Chart<object>): (string | number)[] {
-  const { data } = configOf(chart)
-  let list = keys.get(data)
+const times = /* @__PURE__ */ new WeakMap<object, (string | number)[]>()
+export function labelKeys(chart: Chart<object>, timed = false): (string | number)[] {
+  const { data, x } = configOf(chart)
+  const cache = timed ? times : keys
+  let list = cache.get(data)
   if (!list) {
     const labels = Array.isArray(data)
       ? data.map((candle) => candle.x)
       : resolveLabels(data as CartesianData)
-    list = labels.map(labelKey)
-    keys.set(data, list)
+    list = labels.map(timed ? (label) => toMs(label, x?.utc) : labelKey)
+    cache.set(data, list)
   }
   return list
 }

@@ -20,6 +20,7 @@ import { type ClassValue, h, type Props, type StyleValue, type VNode } from '../
 import type { Annotation } from './annotations.ts'
 import { finite } from './clean.ts'
 import { axisFrame } from './frame.ts'
+import { toMs } from './moment.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 import type { Zoomable } from './view.ts'
 
@@ -149,11 +150,12 @@ export interface CategoryAxisOptions {
   /**
    * `'time'` treats labels as dates or timestamps: line and area charts place
    * points at their real distance in time, with calendar-aware ticks.
+   * Text without a time zone (`'2026-01-01'`) is local time, or UTC with `utc`.
    * Labels must be in ascending order. Needs `@tabler/charts/time` (included
    * in `@tabler/charts`; candlesticks label dates without it). Defaults to `'category'`.
    */
   type?: 'category' | 'time'
-  /** Align time ticks to UTC instead of local time (use it for SSR). */
+  /** Read and show time in UTC instead of local time (use it for SSR). */
   utc?: boolean
   /** Run the categories from the right. Defaults to the chart's `rtl`. */
   reverse?: boolean
@@ -297,10 +299,6 @@ export function labelFormatter(
   if (!isTimeAxis(options)) return (label) => String(label)
   return feature('dates')(resolveLabels(options.data), options.x?.utc, ctx.locale)
 }
-
-/** A label as a timestamp: dates, numbers, or parseable strings (ISO); `NaN` otherwise. */
-// Through Date, so timestamps out of its range are NaN too.
-export const toMs = (label: Label): number => new Date(label).getTime()
 
 /** Value scale for a domain: linear, or logarithmic with positive-only ticks. */
 export function valueScale(
@@ -726,6 +724,7 @@ export function categoryInteraction(
   const { area, x, labels, horizontal } = layout
   const { data } = options
   const formatLabel = labelFormatter(options, ctx)
+  const timed = isTimeAxis(options)
   const axisOf = seriesAxes(options)
   // Each series reads its values like its axis: bounds (log) and format.
   const axes = data.series.map((s) => axisOf(s).axis)
@@ -787,6 +786,7 @@ export function categoryInteraction(
       area,
       items,
     }
+    if (timed) hit.time = toMs(label, options.x?.utc)
     if (horizontal) {
       hit.y = center
       hit.axis = 'y'

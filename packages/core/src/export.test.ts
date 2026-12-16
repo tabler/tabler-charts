@@ -160,16 +160,33 @@ describe('exportCSV()', () => {
     expect(text()).toBe(',Visitors\r\nMon,3\r\nTue,5\r\nWed,4')
   })
 
-  test('dates in ISO 8601 on a time axis', () => {
-    const { text } = csv({
-      type: line,
-      x: { type: 'time' },
-      data: {
-        labels: [new Date(Date.UTC(2026, 0, 1)), new Date(Date.UTC(2026, 0, 2))],
-        series: [{ name: 'A', values: [1, 2] }],
-      },
-    })
-    expect(text()).toBe(',A\r\n2026-01-01T00:00:00.000Z,1\r\n2026-01-02T00:00:00.000Z,2')
+  test('dates in ISO 8601 on a time axis, on the clock of the chart', () => {
+    const dates = (labels: unknown[], utc = false) =>
+      csv({
+        type: line,
+        x: { type: 'time', utc },
+        data: { labels, series: [{ name: 'A', values: labels.map((_, i) => i) }] },
+      })
+        .text()
+        .split('\r\n')
+        .slice(1)
+        .map((row) => row.split(',')[0])
+    // Days alone, or all of them with the time.
+    expect(dates([new Date(2026, 0, 1), new Date(2026, 0, 2)])).toEqual([
+      '2026-01-01',
+      '2026-01-02',
+    ])
+    const noon = new Date(2026, 0, 1, 12, 30)
+    expect(dates([new Date(2026, 0, 1), noon])).toEqual(['2026-01-01T00:00', '2026-01-01T12:30'])
+    expect(dates([new Date(2026, 0, 1, 0, 0, 5)])).toEqual(['2026-01-01T00:00:05'])
+    const day = Date.UTC(2026, 0, 1)
+    expect(dates([day], true)).toEqual(['2026-01-01'])
+    expect(dates([day, day + 1], true)).toEqual([
+      '2026-01-01T00:00:00.000Z',
+      '2026-01-01T00:00:00.001Z',
+    ])
+    // Text stays as it was given.
+    expect(dates(['2026-01-01', '2026-01-02T10:00Z'])).toEqual(['2026-01-01', '2026-01-02T10:00Z'])
   })
 
   test('quotes what needs it, and takes another delimiter', () => {
