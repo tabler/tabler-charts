@@ -2,6 +2,7 @@ import { feature } from '../features.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { render } from '../render/dom.ts'
 import { h } from '../vnode.ts'
+import { useContainer } from './container.ts'
 
 /** A file format of the download menu. */
 export type DownloadFormat = 'png' | 'svg' | 'jpeg' | 'webp' | 'csv'
@@ -63,7 +64,7 @@ export function download(): ChartPlugin {
       let el: HTMLElement | undefined
       let options: DownloadMenuOptions = {}
       // The menu overlays the chart: the container is the positioning context.
-      const addedClass = !host.classList.contains('tc-container')
+      let release: (() => void) | undefined
 
       const toggle = () => el?.querySelector<HTMLElement>('.tc-download-toggle')
       const menu = () => el?.querySelector<HTMLElement>('.tc-download-menu')
@@ -125,7 +126,7 @@ export function download(): ChartPlugin {
         render(el, null)
         el.remove()
         el = undefined
-        if (addedClass) host.classList.remove('tc-container')
+        release?.()
       }
 
       return {
@@ -144,6 +145,7 @@ export function download(): ChartPlugin {
           if (!el) {
             el = doc.createElement('div')
             el.className = 'tc-download'
+            release = useContainer(host)
             el.addEventListener('click', onClick)
             el.addEventListener('keydown', onKey)
             el.addEventListener('focusout', onBlur)
@@ -201,7 +203,6 @@ export function download(): ChartPlugin {
           )
           // In the corner the chart starts from: the left one, right to left.
           el.dir = chart.rtl ? 'rtl' : ''
-          host.classList.add('tc-container')
           if (!el.isConnected) host.appendChild(el)
         },
         destroy: remove,
