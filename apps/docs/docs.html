@@ -285,6 +285,7 @@ chart.update({ stacked: true })       // merge options, re-render
 chart.setConfig({ type: bar, data })  // replace every option
 chart.toggleSeries('Costs')           // by name, id or index
 chart.highlightIndex(2)               // as the keyboard does
+chart.highlightLabel('Mar')           // by label; out of view, it shows once the chart has it
 chart.clearHighlight()
 chart.resize()
 chart.destroy()                       // when the chart goes away

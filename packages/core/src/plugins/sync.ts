@@ -1,29 +1,10 @@
-import type { Chart } from '../chart.ts'
-import type { Interaction } from '../interaction.ts'
 import type { ChartPlugin } from '../plugin.ts'
+import { chartGroups } from './groups.ts'
 
-/** Charts by `sync` group, held weakly: a chart taken out without destroy() is let go. */
-const groups = /* @__PURE__ */ new Map<string, Set<WeakRef<Chart<object>>>>()
-
-/** The index of each category label, per render of a chart. */
-const indexes = /* @__PURE__ */ new WeakMap<Interaction, Map<string | number, number>>()
+const groups = /* @__PURE__ */ chartGroups()
 
 /** Set while a highlight is passed on, so the charts it reaches do not pass it on again. */
 let passing = false
-
-/** The index of the category with `label` in a chart's current render, if it has one. */
-function indexOf(interaction: Interaction, label: string | number): number | undefined {
-  let index = indexes.get(interaction)
-  if (!index) {
-    index = new Map()
-    for (let i = 0; i < interaction.count; i++) {
-      const hit = interaction.hitIndex(i)
-      if (hit && !index.has(hit.label)) index.set(hit.label, i)
-    }
-    indexes.set(interaction, index)
-  }
-  return index.get(label)
-}
 
 /**
  * Shared hover across charts: charts with the same `sync` group highlight
@@ -35,51 +16,45 @@ export function sync(): ChartPlugin {
   return {
     name: 'sync',
     install(chart) {
-      const self = new WeakRef(chart)
-      let group: Set<WeakRef<Chart<object>>> | undefined
-      /** The name of the group joined: the config may have moved on before the next render. */
-      let joined: string | undefined
-      /** Leave the group, and take it off the list when it is empty. */
-      const leave = () => {
-        group?.delete(self)
-        if (joined && group?.size === 0 && groups.get(joined) === group) groups.delete(joined)
-      }
-      /** Join the group of the current config, leaving the one before. */
-      const join = () => {
-        const name = chart.config.sync
-        const next = name ? (groups.get(name) ?? new Set()) : undefined
-        if (next === group) return
-        leave()
-        if (name && next) {
-          next.add(self)
-          groups.set(name, next)
-        }
-        group = next
-        joined = name
-      }
-      join()
-      const off = chart.on('hover', ({ hit }) => {
-        // Only the pointer leads; keyboard highlights and highlights passed on do not.
-        if (passing || !group || (hit && chart.highlightSource !== 'pointer')) return
+      const group = groups(chart)
+      /** Whether the others show the highlight of this chart: only then it clears theirs. */
+      let leads = false
+      const pass = (label?: string | number) => {
+        leads = label !== undefined
         passing = true
         try {
-          for (const ref of group) {
-            const other = ref.deref()
-            if (!other) group.delete(ref)
-            if (!other || other === chart) continue
-            const index = hit && other.interaction && indexOf(other.interaction, hit.label)
-            if (index === undefined || index === null) other.clearHighlight()
-            else other.highlightIndex(index)
+          for (const other of group.charts()) {
+            if (other === chart) continue
+            // (A chart without the category shows it once it has it.)
+            if (label === undefined) other.clearHighlight()
+            else other.highlightLabel(label)
           }
         } finally {
           passing = false
         }
+      }
+      const off = chart.on('hover', ({ hit }) => {
+        // Another chart leads now.
+        if (passing) leads = false
+        // Only the pointer leads, not the keyboard.
+        else if (hit && chart.highlightSource === 'pointer') pass(hit.label)
+        else if (leads) pass()
       })
+      /** The group of the current config. */
+      let name: string | undefined
+      const join = () => {
+        if (chart.config.sync === name) return
+        if (leads) pass()
+        name = chart.config.sync
+        group.join(name)
+      }
+      join()
       return {
         afterRender: join,
         destroy() {
           off()
-          leave()
+          if (leads) pass()
+          group.leave()
         },
       }
     },

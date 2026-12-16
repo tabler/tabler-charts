@@ -351,6 +351,7 @@ chart.setConfig({ type: bar, data })  // replace every option: the ones left out
 chart.setData(data)
 chart.toggleSeries('Costs')           // by key, name or index
 chart.highlightIndex(2)               // as keyboard navigation does
+chart.highlightLabel('Mar')           // by label; out of view, it shows once the chart has it
 chart.clearHighlight()
 chart.resize()
 chart.destroy()

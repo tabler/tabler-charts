@@ -4,6 +4,7 @@ import type { ChartConfig } from '../chart.ts'
 import { Chart } from '../chart-default.ts'
 import { bar } from '../charts/bar.ts'
 import { line } from '../charts/line.ts'
+import '../zoom.ts'
 import { flush } from '../scheduler.ts'
 
 const charts: Chart<object>[] = []
@@ -68,6 +69,55 @@ describe('sync', () => {
     a.highlightIndex(1)
     flush()
     expect(b.active).toBeNull()
+  })
+
+  test('a chart that gets the category later shows it then, and gives nothing back', () => {
+    const a = make({ sync: 'z' })
+    const b = make({ sync: 'z', view: { start: 0, end: 1 } })
+    hover(a, 2)
+    expect(b.active).toBeNull()
+    b.update({ view: { start: 1, end: 3 } } as never)
+    flush()
+    expect(b.active?.label).toBe('Wed')
+    // Out of view again, the chart under the pointer keeps its own.
+    b.update({ view: { start: 0, end: 1 } } as never)
+    flush()
+    expect(b.active).toBeNull()
+    expect(a.active?.label).toBe('Wed')
+  })
+
+  test('only the chart that leads clears the others', () => {
+    const a = make({ sync: 'l' })
+    const b = make({ sync: 'l' })
+    const c = make({ sync: 'l' })
+    hover(a, 1)
+    c.highlightIndex(0)
+    c.clearHighlight()
+    flush()
+    expect([a, b].map((chart) => chart.active?.label)).toEqual(['Tue', 'Tue'])
+    // Another chart leads from here.
+    hover(b, 3)
+    expect([a, c].map((chart) => chart.active?.label)).toEqual(['Thu', 'Thu'])
+    a.clearHighlight()
+    expect(b.active?.label).toBe('Thu')
+    b.clearHighlight()
+    expect(c.active).toBeNull()
+  })
+
+  test('the others clear when the chart that leads goes away, or is walked by key', () => {
+    const b = make({ sync: 'x' })
+    for (const end of [
+      (chart: Chart<object>) => chart.destroy(),
+      (chart: Chart<object>) => chart.update({ sync: undefined } as never),
+      (chart: Chart<object>) => chart.highlightIndex(0),
+    ]) {
+      const a = make({ sync: 'x' })
+      hover(a, 2)
+      expect(b.active?.label).toBe('Wed')
+      end(a)
+      flush()
+      expect(b.active).toBeNull()
+    }
   })
 
   test('a chart destroyed before it joined its new group leaves that group alone', () => {
