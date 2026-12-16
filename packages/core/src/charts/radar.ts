@@ -27,6 +27,7 @@ import {
   tickCount,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
+import { fit } from './fit.ts'
 import { legendItems } from './named.ts'
 
 /** Options for the radial value axis. */
@@ -92,14 +93,6 @@ const HOVER_SLOP = 8
 const MIN_RADIUS = 0.5
 /** Most lines a wrapped spoke label takes. */
 const MAX_LINES = 3
-
-/** `text`, cut short with an ellipsis to fit `width` pixels. */
-function truncate(text: string, width: number, fontSize: number): string {
-  if (estimateTextWidth(text, fontSize) <= width) return text
-  let end = text.length
-  while (end > 0 && estimateTextWidth(`${text.slice(0, end)}…`, fontSize) > width) end--
-  return end > 0 ? `${text.slice(0, end).trimEnd()}…` : ''
-}
 
 /**
  * `text` split at its spaces into lines no wider than `width` pixels (a word
@@ -195,7 +188,7 @@ function renderRadar(options: RadarOptions, ctx: RenderContext): RenderResult {
   const shown = wrapped.map((lines, i) => {
     const sin = Math.sin(angles[i] as number)
     const room = side(sin) === 0 ? area.width : area.width / 2 - radius * Math.abs(sin) - LABEL_GAP
-    return lines.map((line) => truncate(line, room, fontSize))
+    return lines.map((line) => fit(line, room, fontSize))
   })
 
   const count = tickCount(axis, Math.max(2, Math.round(radius / 40)))

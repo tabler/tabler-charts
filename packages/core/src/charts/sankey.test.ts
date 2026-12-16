@@ -41,6 +41,9 @@ const nodesOf = (node: VNode) =>
   }) ?? []
 const texts = (node: VNode, cls: string) => findByClass(node, cls).map((t) => t.children.join(''))
 
+/** Half of a character that takes two places in a string, such as an emoji. */
+const HALF = /\p{Surrogate}/u
+
 describe('sankey', () => {
   test('draws a rect per node and a ribbon per link', () => {
     const node = render()
@@ -167,6 +170,14 @@ describe('sankey', () => {
         data: { links: data.links.map((l) => (l.from === 'Wages' ? { ...l, from: long } : l)) },
       }).hitIndex(0)?.items[0]?.name,
     ).toBe(long)
+  })
+
+  test('a label is never cut inside a character', () => {
+    const links = [{ from: '😀🚀🎉🌍'.repeat(5), to: '🔥💡📈🧪'.repeat(5), value: 1 }]
+    for (let width = 60; width < 400; width += 5) {
+      const node = buildChart({ ...base, data: { links } }, { width, height: 160 }, 's')
+      for (const name of texts(node, 'tc-sankey-name')) expect(name).not.toMatch(HALF)
+    }
   })
 
   test('crowded columns keep only the names', () => {
