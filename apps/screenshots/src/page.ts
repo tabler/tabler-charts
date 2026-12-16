@@ -53,6 +53,13 @@ export const C = {
   grid: 'var(--tc-grid-color)',
 } as const
 
+/**
+ * A lighter step of a palette color: `percent` of it, the rest the card behind
+ * it. For pages in one hue, where series differ by shade.
+ */
+export const tint = (color: string, percent: number): string =>
+  `color-mix(in oklab, ${color} ${percent}%, var(--card))`
+
 export const MONTHS = [
   'Jan',
   'Feb',
