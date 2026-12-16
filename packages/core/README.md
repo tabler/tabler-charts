@@ -109,6 +109,8 @@ A feature you use but did not import throws an error that names the import. Only
 
 Series take `name`, `values`, and optionally `id` (stable identity), `color`, `dash`, `width`, `class` and `hidden`. In line and area charts `dashFrom: '2025'` dashes a line only from that label on (a forecast): solid before it, `dash` (`'5 4'` by default) after.
 
+`hidden: true` starts a series hidden. What the reader then shows or hides in the legend stays with new data and options, until you give another `hidden` for that series than the last time, or another kind of chart.
+
 Cartesian charts share two axes:
 - `x`: `format`, `type: 'time'`, `utc`, `grid`, `line`, `show`, `title`, `rotate` (labels turned 90°, so that many or long categories all keep theirs).
 - `y`: `min`, `max`, `zero`, `nice`, `ticks`, `format`, `scale: 'log'`, `grid`, `show`, `title`.
@@ -356,7 +358,7 @@ An option that is `NaN` or infinite (a `radius`, a `startAngle`, a `width`, a si
 ```js
 chart.update({ stacked: true })       // merge options, re-render in the next frame
 chart.setConfig({ type: bar, data })  // replace every option: the ones left out go back to defaults
-                                      // (what the reader zoomed to, marked or selected stays)
+                                      // (what the reader zoomed to, marked, selected or hid stays)
 chart.setData(data)
 chart.toggleSeries('Costs')           // by key, name or index
 chart.highlightIndex(2)               // as keyboard navigation does
