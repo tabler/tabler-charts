@@ -171,21 +171,24 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   const rowTicks = rows.map((s, i) => ({ value: i, position: 0, label: s.name }))
   const left = showY ? axisSize('left', rowTicks, fontSize) : 0
   const bottom = showX ? axisSize('bottom', [{ value: 0, position: 0, label: 'M' }], fontSize) : 0
-  // The last column label is centered on its column: what is wider than half a
-  // column needs room on the right.
-  const lastLabel = showX
-    ? estimateTextWidth(
-        formatLabel(labels[labels.length - 1] as Label, labels.length - 1),
-        fontSize,
-      )
-    : 0
+  // The first and the last column label are centered on their columns: what is
+  // wider than half a column needs room beside the plot.
+  const labelWidth = (i: number) =>
+    showX ? estimateTextWidth(formatLabel(labels[i] as Label, i), fontSize) : 0
+  const firstLabel = labelWidth(0)
+  const lastLabel = labelWidth(labels.length - 1)
   const { area, side, range } = plotFrame(ctx, options.padding, (pad) => {
-    const halfColumn = (width - pad.start - pad.end - left) / Math.max(1, labels.length) / 2
+    const steps = Math.max(1, labels.length) * 2
+    const sides = (halfColumn: number) => ({
+      start: pad.start + Math.max(left, Math.ceil(firstLabel / 2 - halfColumn)),
+      end: pad.end + Math.max(0, Math.ceil(lastLabel / 2 - halfColumn)),
+    })
+    // The columns depend on the margins, so they are worked out twice.
+    const both = sides((width - pad.start - pad.end - left) / steps)
     return {
       top: pad.top,
       bottom: pad.bottom + bottom,
-      start: pad.start + left,
-      end: pad.end + Math.max(0, Math.ceil(lastLabel / 2 - halfColumn)),
+      ...sides((width - both.start - both.end) / steps),
     }
   })
   const x = band(

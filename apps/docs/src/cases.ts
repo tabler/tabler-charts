@@ -526,6 +526,19 @@ const groups: [string, () => Case[]][] = [
         },
       },
       {
+        title: 'Heatmap with long column names',
+        expect: 'The first and the last name stay inside the chart.',
+        config: {
+          type: heatmap,
+          ...base,
+          y: { show: false },
+          data: {
+            labels: ['Warehouse Northwest', 'b', 'c', 'd', 'e', 'Warehouse Southeast'],
+            series: [{ name: 'X', values: [1, 2, 3, 4, 5, 6] }],
+          },
+        },
+      },
+      {
         title: 'Flat candles (doji)',
         expect: 'Open = high = low = close: thin marks, no NaN.',
         config: {
