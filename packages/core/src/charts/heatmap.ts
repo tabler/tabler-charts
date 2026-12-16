@@ -1,8 +1,8 @@
 import type { ChartType, LegendItem, RenderContext } from '../chart.ts'
-import { axis, axisSize, bandTicks, thinTicks } from '../components/axis.ts'
+import { axis, bandTicks, thinTicks } from '../components/axis.ts'
 import { formatNumber, type Locale, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
-import { estimateTextWidth, type InsetsInput, plotFrame, round } from '../layout.ts'
+import { type InsetsInput, round } from '../layout.ts'
 import { band } from '../scales/band.ts'
 import { extent } from '../scales/extent.ts'
 import { rectPath } from '../shapes/rect.ts'
@@ -18,6 +18,7 @@ import {
   seriesTable,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
+import { axisFrame } from './frame.ts'
 
 /** A band of values drawn in one color, with its own legend entry. */
 export interface HeatmapRange {
@@ -103,7 +104,7 @@ interface Paint {
 }
 
 function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
-  const { width, fontSize, locale } = ctx
+  const { fontSize, locale } = ctx
   const { gap = 2, radius = 3 } = options
   const labels = resolveLabels(options.data)
   const formatLabel = options.x?.format ?? ((label: Label) => String(label))
@@ -169,27 +170,19 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   const showX = options.x?.show !== false && labels.length > 0
   const showY = options.y?.show !== false && rows.length > 0
   const rowTicks = rows.map((s, i) => ({ value: i, position: 0, label: s.name }))
-  const left = showY ? axisSize('left', rowTicks, fontSize) : 0
-  const bottom = showX ? axisSize('bottom', [{ value: 0, position: 0, label: 'M' }], fontSize) : 0
-  // The first and the last column label are centered on their columns: what is
-  // wider than half a column needs room beside the plot.
-  const labelWidth = (i: number) =>
-    showX ? estimateTextWidth(formatLabel(labels[i] as Label, i), fontSize) : 0
-  const firstLabel = labelWidth(0)
-  const lastLabel = labelWidth(labels.length - 1)
-  const { area, side, range } = plotFrame(ctx, options.padding, (pad) => {
-    const steps = Math.max(1, labels.length) * 2
-    const sides = (halfColumn: number) => ({
-      start: pad.start + Math.max(left, Math.ceil(firstLabel / 2 - halfColumn)),
-      end: pad.end + Math.max(0, Math.ceil(lastLabel / 2 - halfColumn)),
-    })
-    // The columns depend on the margins, so they are worked out twice.
-    const both = sides((width - pad.start - pad.end - left) / steps)
-    return {
-      top: pad.top,
-      bottom: pad.bottom + bottom,
-      ...sides((width - both.start - both.end) / steps),
-    }
+  // Only the first and the last column label can reach past the plot.
+  const columnTicks = showX
+    ? [0, labels.length - 1].map((i) => ({
+        value: i,
+        position: 0,
+        label: formatLabel(labels[i] as Label, i),
+      }))
+    : []
+  const { area, side, range } = axisFrame(ctx, {
+    padding: options.padding,
+    start: { ticks: showY ? rowTicks : [] },
+    below: { ticks: columnTicks, bands: labels.length },
+    edge: 0,
   })
   const x = band(
     labels.map((_, i) => i),

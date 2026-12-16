@@ -1,12 +1,10 @@
 import type { RenderContext } from '../chart.ts'
-import { axisSize, axisTitleSize, bandTicks, type Tick, thinTicks } from '../components/axis.ts'
-import { estimateTextWidth, plotFrame } from '../layout.ts'
+import { bandTicks, type Tick, thinTicks } from '../components/axis.ts'
 import { type BandKey, band } from '../scales/band.ts'
 import {
   type CartesianLayout,
   type CartesianLayoutOptions,
   type CartesianOptions,
-  EDGE,
   finishLayout,
   type Label,
   labelFormatter,
@@ -16,6 +14,7 @@ import {
   TICK_SPACING_X,
   valueAxis,
 } from './cartesian.ts'
+import { axisFrame } from './frame.ts'
 
 /**
  * Cartesian layout with categories along y (labels on the left) and values
@@ -34,7 +33,6 @@ export function horizontalLayout(
   const labels = resolveLabels(options.data)
   const format = labelFormatter(options, ctx)
   const value = valueAxis(options, ctx, layout, Math.round(width / TICK_SPACING_X))
-  const probeValues = value.probe
   const showValues = yOptions.show !== false
   const showCategories = xOptions.show !== false && labels.length > 0
 
@@ -43,36 +41,13 @@ export function horizontalLayout(
     position: 0,
     label: format(label, i),
   }))
-  const edgeLabel = (tick: Tick | undefined) =>
-    showValues && tick ? Math.ceil(estimateTextWidth(tick.label, fontSize) / 2) : 0
-
-  const { area, side, range } = plotFrame(ctx, options.padding, (pad) => ({
-    top:
-      pad.top +
-      Math.max(
-        overhang,
-        EDGE / 2,
-        notesFeature(options)?.head(options.annotations, true, fontSize) ?? 0,
-      ),
-    bottom:
-      pad.bottom +
-      Math.max(
-        (showValues ? axisSize('bottom', probeValues, fontSize) : 0) +
-          axisTitleSize(yOptions.title, fontSize),
-        overhang,
-        EDGE / 2,
-      ),
-    start:
-      pad.start +
-      Math.max(
-        (showCategories ? axisSize('left', probeCategories, fontSize) : 0) +
-          axisTitleSize(xOptions.title, fontSize),
-        edgeLabel(probeValues[0]),
-        overhang,
-        EDGE,
-      ),
-    end: pad.end + Math.max(edgeLabel(probeValues[probeValues.length - 1]), overhang, EDGE),
-  }))
+  const { area, side, range } = axisFrame(ctx, {
+    padding: options.padding,
+    start: { ticks: showCategories ? probeCategories : [], title: xOptions.title },
+    below: { ticks: showValues ? value.probe : [], title: yOptions.title },
+    overhang,
+    above: notesFeature(options)?.head(options.annotations, true, fontSize),
+  })
 
   const keys = labels.map(labelKey)
   const x = band(keys, [area.y, area.y + area.height], {

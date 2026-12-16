@@ -40,6 +40,10 @@ _Avoid_: plugin, extension
 The rectangle the data is drawn in, inside the axes and the padding.
 _Avoid_: inner rect, chart area
 
+**Axis frame**:
+The space around the plot area: the labels and titles of its axes, the labels that reach past its corners, and the room for marks on its edge.
+_Avoid_: margins (for the whole), gutter
+
 **Start side / end side**:
 The side a chart is read from (the left, or the right in a right-to-left chart) and the side opposite it; the axis beside the plot sits on the start side.
 _Avoid_: mirror image, left/right when the reading direction matters

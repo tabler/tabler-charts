@@ -1,17 +1,10 @@
 import type { DataTable } from '../a11y.ts'
 import type { ChartType, RenderContext, RenderResult, TableContext } from '../chart.ts'
-import {
-  axisSize,
-  axisTitleSize,
-  bandTicks,
-  linearTicks,
-  type Tick,
-  thinTicks,
-} from '../components/axis.ts'
+import { bandTicks, linearTicks, type Tick, thinTicks } from '../components/axis.ts'
 import { feature } from '../features.ts'
 import { formatDetail, type Locale, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
-import { estimateTextWidth, type InsetsInput, plotFrame } from '../layout.ts'
+import type { InsetsInput } from '../layout.ts'
 import { band } from '../scales/band.ts'
 import { extent } from '../scales/extent.ts'
 import { linear } from '../scales/linear.ts'
@@ -21,13 +14,13 @@ import type { Annotation } from './annotations.ts'
 import {
   type CartesianOptions,
   domainOf,
-  EDGE,
   finishLayout,
   TICK_SPACING_X,
   tickCount,
   toMs,
 } from './cartesian.ts'
 import { cleanData, finite, isRecord, label, list, named, records } from './clean.ts'
+import { axisFrame } from './frame.ts'
 
 /** Where a range starts or ends: a number, or a date (a `Date`, a timestamp, an ISO string) on a time axis. */
 export type RangeValue = number | string | Date
@@ -290,28 +283,11 @@ function renderRangeBar(model: RangeBarModel, ctx: RenderContext): RenderResult 
 
   const probe = axis.ticks([0, 1])
   const names: Tick[] = rows.map((name) => ({ value: name, position: 0, label: name }))
-  const edgeLabel = (tick: Tick | undefined) =>
-    showValues && tick ? Math.ceil(estimateTextWidth(tick.label, fontSize) / 2) : 0
-
-  const { area, side, range } = plotFrame(ctx, model.padding, (pad) => ({
-    top: pad.top + EDGE / 2,
-    bottom:
-      pad.bottom +
-      Math.max(
-        (showValues ? axisSize('bottom', probe, fontSize) : 0) +
-          axisTitleSize(xOptions.title, fontSize),
-        EDGE / 2,
-      ),
-    start:
-      pad.start +
-      Math.max(
-        (showRows ? axisSize('left', names, fontSize) : 0) +
-          axisTitleSize(yOptions.title, fontSize),
-        edgeLabel(probe[0]),
-        EDGE,
-      ),
-    end: pad.end + Math.max(edgeLabel(probe[probe.length - 1]), EDGE),
-  }))
+  const { area, side, range } = axisFrame(ctx, {
+    padding: model.padding,
+    start: { ticks: showRows ? names : [], title: yOptions.title },
+    below: { ticks: showValues ? probe : [], title: xOptions.title },
+  })
 
   const across = band(rows, [area.y, area.y + area.height], {
     paddingInner: groupPadding,
