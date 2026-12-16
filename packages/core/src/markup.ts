@@ -1,9 +1,9 @@
 /**
- * Options written as text in HTML, for `<tabler-chart>` and the Bootstrap data
- * API. Not an entry of this package: both build it in, so it imports nothing
- * but types.
+ * Options written in HTML, for `<tabler-chart>`, the Bootstrap data API and
+ * Vue templates. Not an entry of this package: they build it in, so it imports
+ * nothing but types.
  */
-import type { BaseOptions } from './chart.ts'
+import type { BaseOptions, ChartType } from './chart.ts'
 import type { DownloadFormat } from './plugins/download.ts'
 
 /** The ways to write one option; `V` is what the option takes. */
@@ -77,6 +77,37 @@ const SPELLINGS: { readonly [K in keyof Written]: Spelling<Written[K]> } = {
   },
 }
 
+/** The names of the options all charts share. */
+export const sharedOptions = (): string[] => Object.keys(SPELLINGS)
+
+/** The names of the options in `O` that take any text. */
+type TextIn<O> = { [K in keyof O]-?: string extends O[K] ? K : never }[keyof O]
+type Library = typeof import('./index.ts')
+type TextOption =
+  | TextIn<Written>
+  | {
+      [K in keyof Library]: Library[K] extends ChartType<infer O> ? TextIn<O> : never
+    }[keyof Library]
+
+/** Every option that takes any text, of all chart types: a new one does not compile until it is listed. */
+const TEXTS: Readonly<Record<TextOption, true>> = {
+  title: true,
+  description: true,
+  class: true,
+  locale: true,
+  id: true,
+  sync: true,
+  targetName: true,
+  name: true,
+  othersLabel: true,
+  map: true,
+  from: true,
+  to: true,
+}
+
+/** What an option written without a value means, as in `<BarChart stacked />`: on, or no text. */
+export const bareOption = (name: string): '' | true => (Object.hasOwn(TEXTS, name) ? '' : true)
+
 /** Parse JSON from markup; the error says who reads it (`owner`) and from where. */
 export function readJson(text: string, owner: string, where: string): unknown {
   try {
@@ -87,8 +118,9 @@ export function readJson(text: string, owner: string, where: string): unknown {
 }
 
 /** An option of a chart type, which is not known here: the value its text spells. */
-function guess(text: string, owner: string, where: string): unknown {
-  if (text === 'true' || text === '') return true
+function guess(name: string, text: string, owner: string, where: string): unknown {
+  if (text === '') return bareOption(name)
+  if (text === 'true') return true
   if (text === 'false') return false
   if (Number.isFinite(Number(text))) return Number(text)
   return /^\s*[[{]/.test(text) ? readJson(text, owner, where) : text
@@ -125,7 +157,7 @@ const warned = /* @__PURE__ */ new Set<string>()
  * chart type are read by what they look like, and throw on broken JSON.
  */
 export function readOption(name: string, text: string, owner: string, attribute: string): unknown {
-  if (!Object.hasOwn(SPELLINGS, name)) return guess(text, owner, attribute)
+  if (!Object.hasOwn(SPELLINGS, name)) return guess(name, text, owner, attribute)
   const spelling: Spelling<unknown> = SPELLINGS[name as keyof Written]
   const value = meaning(text, spelling)
   if (value !== undefined) return value

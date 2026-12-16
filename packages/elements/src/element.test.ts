@@ -1,4 +1,7 @@
 // @vitest-environment happy-dom
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { flush, line } from '@tabler/charts'
 // The download attribute saves through the export entry.
 import '@tabler/charts/export'
@@ -170,6 +173,33 @@ describe('<tabler-chart>', () => {
     el.chart?.toggleSeries('A')
     el.chart?.highlightIndex(0)
     expect(seen).toEqual(['tc-render', 'tc-legend-toggle', 'tc-hover'])
+  })
+
+  test('takes every option all charts share as an attribute, but those of HTML', async () => {
+    const el = await mount(
+      `<tabler-chart type="line" font-size="20" active-points="false" crosshair='{"value":true}' label="A" title="B" id="c" class="d"></tabler-chart>`,
+    )
+    el.data = data
+    expect(el.chart?.config).toMatchObject({
+      fontSize: 20,
+      activePoints: false,
+      crosshair: { value: true },
+      title: 'A',
+    })
+    expect(el.chart?.config.id).not.toBe('c')
+    expect(el.chart?.config.class).toBeUndefined()
+    el.setAttribute('font-size', '14')
+    expect(el.chart?.config.fontSize).toBe(14)
+  })
+
+  test('the README lists every attribute', () => {
+    const readme = readFileSync(join(process.cwd(), 'packages/elements/README.md'), 'utf8')
+    const { observedAttributes } = customElements.get('tabler-chart') as unknown as {
+      observedAttributes: string[]
+    }
+    const rows = readme.split('\n').filter((row) => row.startsWith('| `'))
+    const named = rows.map((row) => row.split('|')[1]).join()
+    expect(observedAttributes.filter((name) => !named.includes(`\`${name}\``))).toEqual([])
   })
 
   test('a type brings its own controls, and takes them away', async () => {

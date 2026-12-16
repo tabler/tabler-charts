@@ -36,7 +36,7 @@ module.exports = {
     { path: '.size/elements-core-line.js', maxSize: '16.5KB' },
     { path: '.size/elements-every-type.js', maxSize: '60KB' },
     { path: '.size/react-linechart.js', maxSize: '29.75KB' },
-    { path: '.size/vue-linechart.js', maxSize: '29.75KB' },
+    { path: '.size/vue-linechart.js', maxSize: '30KB' },
     { path: '.size/bootstrap-data-api.js', maxSize: '59.75KB' },
     { path: '.size/everything.js', maxSize: '62.5KB' },
     // Shipped as they are.

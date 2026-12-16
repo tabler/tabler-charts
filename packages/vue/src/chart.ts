@@ -28,6 +28,7 @@ import {
   useId,
   watch,
 } from 'vue'
+import { bareOption } from '../../core/src/markup.ts'
 
 /** Chart events, emitted as `hover`, `click`, `legend-toggle` and `render`. */
 export type ChartEmits = {
@@ -72,7 +73,9 @@ function setup<O extends object>(fixedType: ChartType<O> | undefined) {
       for (const [key, value] of Object.entries(attrs)) {
         // class and style belong to the container; listeners are Vue's.
         if (key === 'class' || key === 'style' || /^on[A-Z]/.test(key)) continue
-        out[camelize(key)] = toRaw(value)
+        const name = camelize(key)
+        // Vue passes an attribute without a value, such as `stacked`, as no text.
+        out[name] = value === '' ? bareOption(name) : toRaw(value)
       }
       out.data = toRaw(props.data)
       out.type = fixedType ?? toRaw(props.type)

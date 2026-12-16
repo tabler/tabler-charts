@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { readJson, readOption } from './markup.ts'
+import { bareOption, readJson, readOption } from './markup.ts'
 
 const read = (name: string, text: string) => readOption(name, text, 'owner', name)
 const warn = vi.spyOn(console, 'warn')
@@ -65,6 +65,15 @@ describe('options all charts share', () => {
       ['<tabler-chart>: ignored table="shown". Use "true", "false", "visible", a JSON object.'],
     ])
   })
+})
+
+test('an option without a value is on, and one that takes text has none', () => {
+  for (const name of ['stacked', 'zoom', 'legend', 'anything']) expect(bareOption(name)).toBe(true)
+  for (const name of ['title', 'sync', 'targetName', 'name']) {
+    expect(bareOption(name)).toBe('')
+    expect(read(name, '')).toBe('')
+  }
+  expect(read('stacked', '')).toBe(true)
 })
 
 test('options of a chart type are read by what they look like', () => {
