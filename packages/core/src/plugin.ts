@@ -1,5 +1,6 @@
 import type { Chart, ChartConfig, ResolvedLegend, Size } from './chart.ts'
 import type { Hit } from './interaction.ts'
+import type { Insets } from './layout.ts'
 import type { ChildInput, Props } from './vnode.ts'
 
 /** What a plugin sees before the chart measures itself and renders. */
@@ -26,6 +27,11 @@ export interface PluginInstance {
   reservedHeight?(): number
   /** Horizontal space the plugin takes from the container, e.g. a legend beside the chart. */
   reservedWidth?(): number
+  /**
+   * Space the plugin adds around the plot, inside the svg, on top of the
+   * `padding` option (cartesian charts). Read on every render.
+   */
+  margin?(): Insets | undefined
   /** Extra attributes for the root `<svg>`. */
   svgAttrs?(config: ChartConfig<object>): Props | undefined
   /** SVG drawn below (`under`) and above (`over`) the chart content for the active hit. */

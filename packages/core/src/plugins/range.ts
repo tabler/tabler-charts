@@ -3,7 +3,6 @@ import { type CartesianData, labelKey, resolveLabels } from '../charts/cartesian
 import { finite } from '../charts/clean.ts'
 import { toMs } from '../charts/moment.ts'
 import { categoryCount, type ViewWindow, viewRange, type Zoomable } from '../charts/view.ts'
-import type { InsetsInput } from '../layout.ts'
 import { TYPES } from './plot.ts'
 
 /** The first and the last category of a range, both included. */
@@ -14,7 +13,6 @@ export type Config = Zoomable & {
   data: CartesianData | readonly { x: never }[]
   x?: { type?: string; utc?: boolean }
   sync?: string
-  padding?: InsetsInput
 }
 
 export const configOf = (chart: Chart<object>): Config => chart.config as unknown as Config

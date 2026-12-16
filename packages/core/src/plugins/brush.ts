@@ -1,7 +1,8 @@
 import type { Chart } from '../chart.ts'
 import { viewRange } from '../charts/view.ts'
-import { insets } from '../layout.ts'
+import { type Insets, insets } from '../layout.ts'
 import type { ChartPlugin } from '../plugin.ts'
+import { cancel, run, schedule } from '../scheduler.ts'
 import { gestures } from './gestures.ts'
 import { chartGroups } from './groups.ts'
 import { onKeys } from './keys.ts'
@@ -24,10 +25,6 @@ import {
 /** The charts of each `sync` group that can pass a range on. */
 const groups = /* @__PURE__ */ chartGroups()
 
-/** How each chart of a group with a brush lines its plot up with the others. */
-const aligners = /* @__PURE__ */ new WeakMap<Chart<object>, (drawn?: boolean) => void>()
-/** What that adds to the padding of a chart, before and after its plot. */
-const extra = /* @__PURE__ */ new WeakMap<Chart<object>, number[]>()
 /** Whether the categories of a chart run along y; `undefined` before it has a plot. */
 const flow = (chart: Chart<object>) => plotTools(chart).plot()?.vertical
 /** Whether a chart takes part: every zoomable chart, but a brush with `align: false`. */
@@ -35,15 +32,85 @@ const aligns = (chart: Chart<object>) => {
   const { brush } = configOf(chart)
   return TYPES.has(chart.config.type.name) && !(typeof brush === 'object' && brush.align === false)
 }
+/** The space added around the plot of each chart, so that it lines up with the others of its group. */
+const margins = /* @__PURE__ */ new WeakMap<Chart<object>, Insets>()
+const SIDES = ['top', 'right', 'bottom', 'left'] as const
+/** The sides of a plot along its categories, where they start and where they end. */
+const sidesOf = (vertical: boolean) =>
+  vertical ? (['top', 'bottom'] as const) : (['left', 'right'] as const)
 /** The space before and after the plot of a chart along its categories, without what was added. */
-function natural(chart: Chart<object>, vertical: boolean): number[] | undefined {
+function natural(chart: Chart<object>, vertical: boolean): number[] {
   const area = plotTools(chart).plot()?.area
-  if (!area) return undefined
+  if (!area) return [0, 0]
   const { width, height } = chart.size
   const spaces = vertical
     ? [area.y, height - area.y - area.height]
     : [area.x, width - area.x - area.width]
-  return spaces.map((space, i) => space - (extra.get(chart)?.[i] ?? 0))
+  const added = margins.get(chart)
+  return sidesOf(vertical).map((side, i) => (spaces[i] as number) - (added?.[side] ?? 0))
+}
+
+/** The space to add around the plot of a chart: up to the widest on each side, as long as the group has a brush. */
+function marginOf(chart: Chart<object>, members: readonly Chart<object>[]): Insets {
+  const margin = insets(0)
+  const vertical = aligns(chart) ? flow(chart) : undefined
+  if (vertical === undefined) return margin
+  const all = members.filter((other) => aligns(other) && flow(other) === vertical)
+  if (!all.some(isBrush)) return margin
+  const mine = natural(chart, vertical)
+  const spaces = all.map((other) => natural(other, vertical))
+  sidesOf(vertical).forEach((side, i) => {
+    margin[side] = Math.max(...spaces.map((space) => space[i] as number)) - (mine[i] as number)
+  })
+  return margin
+}
+
+/** Charts drawn since the groups were last lined up, with how to find the others of their group. */
+const drawn = /* @__PURE__ */ new Map<Chart<object>, () => Chart<object>[]>()
+let aligning = false
+
+/**
+ * Lines up the plots of the groups something was drawn in. What has to move
+ * is drawn again at once, so no frame shows it out of line.
+ */
+function align(): void {
+  cancel(drawn)
+  const groups = [...drawn.values()]
+  drawn.clear()
+  aligning = true
+  try {
+    for (const group of groups) {
+      // More room at the sides can move the labels below, which takes another look.
+      for (let pass = 0; pass < 3; pass++) {
+        const members = group()
+        // All are measured as drawn before any of them moves.
+        const next = members.map((chart) => marginOf(chart, members))
+        const moved = members.filter((chart, i) => {
+          const [to, now] = [next[i] as Insets, margins.get(chart) ?? insets(0)]
+          const moves = SIDES.some((side) => Math.abs(to[side] - now[side]) >= 0.5)
+          if (moves) margins.set(chart, to)
+          return moves
+        })
+        if (!moved.length) break
+        for (const chart of moved) run(() => chart.render())
+      }
+    }
+  } finally {
+    aligning = false
+  }
+}
+
+/**
+ * Lines up the group of a chart once the others of this frame are drawn: at
+ * the end of `flush()`, or of the script that created the chart.
+ */
+function alignSoon(chart: Chart<object>, group: () => Chart<object>[]): void {
+  if (aligning) return
+  drawn.set(chart, group)
+  schedule(drawn, align)
+  queueMicrotask(() => {
+    if (drawn.size) align()
+  })
 }
 
 /**
@@ -136,48 +203,6 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       if (!isBrush(other)) passed.set(other, rangeText(other))
     }
   }
-
-  // -- The plots of a brush and its charts start and end together -----------------
-
-  /** The padding the chart was given, and the one set here in its place. */
-  let own = configOf(chart).padding
-  let given = own
-  /** What the padding set here adds, until the chart is drawn with it. */
-  let pending: number[] | undefined
-  const align = (drawn?: boolean) => {
-    const changed = configOf(chart).padding !== given
-    // What is measured is the chart as drawn: a chart waits for its own render.
-    if (!drawn && (pending || changed)) return
-    if (changed) {
-      own = configOf(chart).padding
-      given = own
-      extra.delete(chart)
-    } else if (pending) extra.set(chart, pending)
-    pending = undefined
-    const added = extra.get(chart) ?? [0, 0]
-    const vertical = aligns(chart) ? plot()?.vertical : undefined
-    let next = [0, 0]
-    if (vertical !== undefined) {
-      // The widest space of the group on each side, as long as it has a brush.
-      const all = group.charts().filter((other) => aligns(other) && flow(other) === vertical)
-      const mine = natural(chart, vertical)
-      if (mine && all.some(isBrush)) {
-        const spaces = all.map((other) => natural(other, vertical))
-        next = mine.map((space, i) =>
-          Math.max(0, ...spaces.map((other) => (other ? (other[i] as number) - space : 0))),
-        )
-      }
-    }
-    if (next.every((space, i) => Math.abs(space - (added[i] as number)) < 0.5)) return
-    pending = next
-    const base = insets(own)
-    const [a, b] = vertical ? (['top', 'bottom'] as const) : (['left', 'right'] as const)
-    given = next.some(Boolean)
-      ? { ...base, [a]: base[a] + (next[0] as number), [b]: base[b] + (next[1] as number) }
-      : own
-    chart.update({ padding: given } as never)
-  }
-  aligners.set(chart, align)
 
   // -- The mark and its two ends, drawn over the plot ---------------------------
 
@@ -301,14 +326,20 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
   const offKeys = onKeys(host, onKey, true)
   host.addEventListener('dblclick', onDoubleClick)
 
+  /** The charts whose plots start and end together: the group, or this one alone. */
+  const together = () => {
+    const members = group.charts()
+    return members.length ? members : [chart]
+  }
+
   return {
+    margin: () => margins.get(chart),
     svgAttrs: () => (on() ? { 'data-zoom-axis': plot()?.vertical ? 'y' : 'x' } : undefined),
     afterRender() {
       drawMark()
       pass()
       // The plots of the group follow each other, whichever chart was drawn.
-      const members = group.charts()
-      for (const other of members.length ? members : [chart]) aligners.get(other)?.(other === chart)
+      alignSoon(chart, together)
     },
     destroy() {
       drags.destroy()
@@ -318,7 +349,8 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       const rest = group.charts().filter((other) => other !== chart)
       group.leave()
       // Without this chart the others may have nothing left to line up with.
-      for (const other of rest) aligners.get(other)?.()
+      drawn.delete(chart)
+      if (rest[0]) alignSoon(rest[0], () => rest)
     },
   }
 }
