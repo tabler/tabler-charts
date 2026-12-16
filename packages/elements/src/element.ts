@@ -1,4 +1,6 @@
 import type { Chart, ChartConfig, ChartEvents, ChartPlugin, ChartType } from '@tabler/charts/core'
+// No entry of the core, so it is built in here.
+import { readJson, readOption } from '../../core/src/markup.ts'
 
 /** How the element builds its charts: the `Chart` class, the known types and extra plugins. */
 export interface ChartElementSetup {
@@ -34,7 +36,7 @@ export interface ChartElement extends HTMLElement {
 
 /**
  * Every chart event, passed on as a `tc-*` DOM event. Written out here (the
- * element takes nothing but types from the core, whichever entry builds it),
+ * element imports no entry of the core, whichever entry builds it),
  * and checked against `ChartEvents`: a new event does not compile until it is listed.
  */
 const EVENTS = Object.keys({
@@ -67,22 +69,13 @@ const ATTRIBUTES = [
   'options',
 ] as const
 
-const flag = (value: string | null): boolean | undefined =>
-  value === null ? undefined : value !== 'false'
+const TAG = '<tabler-chart>'
 
-const number = (value: string | null): number | undefined => {
-  const n = value === null ? Number.NaN : Number(value)
-  return Number.isFinite(n) ? n : undefined
-}
-
-/** Parse a JSON attribute or script, naming the element in the error. */
-function parseJson(text: string, what: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch (error) {
-    throw new SyntaxError(`<tabler-chart>: invalid JSON in ${what}: ${(error as Error).message}`)
-  }
-}
+/** The option an attribute sets: `aspect-ratio` is `aspectRatio`, and `label` the `title`. */
+const optionOf = (attribute: string): string =>
+  attribute === 'label'
+    ? 'title'
+    : attribute.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase())
 
 /**
  * Create the `<tabler-chart>` element class for a setup. The class is built
@@ -188,47 +181,20 @@ export function createChartElement(setup: ChartElementSetup): new () => ChartEle
         const known = Object.keys(setup.types).join(', ')
         throw new Error(`<tabler-chart>: unknown type "${name}". Known types: ${known}.`)
       }
-      const attr = (key: string) => this.getAttribute(key)
-      const fromAttr = attr('options')
+      const json = this.getAttribute('options')
       const config: Record<string, unknown> = {
-        ...(fromAttr ? (parseJson(fromAttr, 'the options attribute') as object) : {}),
+        ...(json ? (readJson(json, TAG, 'the options attribute') as object) : {}),
         ...this.#options,
       }
       const set = (key: string, value: unknown) => {
         if (value !== undefined) config[key] = value
       }
-      set('width', number(attr('width')))
-      set('height', attr('height') === 'container' ? 'container' : number(attr('height')))
-      set('aspectRatio', number(attr('aspect-ratio')))
-      set('title', attr('label') ?? undefined)
-      set('description', attr('description') ?? undefined)
-      set('locale', attr('locale') ?? undefined)
-      set('rtl', attr('rtl') === 'auto' ? 'auto' : flag(attr('rtl')))
-      set('sync', attr('sync') ?? undefined)
-      set('shapes', flag(attr('shapes')))
-      const tip = attr('tooltip')
-      set('tooltip', tip === 'light' ? { theme: 'light' } : flag(tip))
-      set('animate', flag(attr('animate')))
-      set('keyboard', flag(attr('keyboard')))
-      const patterns = attr('patterns')
-      set('patterns', patterns === 'auto' ? patterns : flag(patterns))
-      const labels = attr('value-labels')
-      set('valueLabels', labels === 'all' ? { points: 'all' } : flag(labels))
-      const legend = attr('legend')
-      set(
-        'legend',
-        legend === null ? undefined : legend === 'bottom' ? { position: 'bottom' } : flag(legend),
-      )
-      const table = attr('table')
-      set('table', table === null ? undefined : table === 'visible' ? 'visible' : flag(table))
-      // download, download="true", download="svg png" or download="false".
-      const download = attr('download')
-      set(
-        'download',
-        download === null || download === '' || download === 'true' || download === 'false'
-          ? flag(download)
-          : download.split(/[\s,]+/).filter(Boolean),
-      )
+      for (const attribute of ATTRIBUTES) {
+        const text = this.getAttribute(attribute)
+        if (text === null || attribute === 'type' || attribute === 'options') continue
+        const option = optionOf(attribute)
+        set(option, readOption(option, text, TAG, attribute))
+      }
       set('data', this.#data ?? this.#scriptData())
       // Nothing to draw yet: the chart is created once data arrives.
       if (config.data === undefined) return undefined
@@ -248,7 +214,7 @@ export function createChartElement(setup: ChartElementSetup): new () => ChartEle
       const script = this.#dataScript()
       const text = script?.textContent?.trim() ?? ''
       this.#script = text
-      return text ? parseJson(text, 'the inline <script type="application/json">') : undefined
+      return text ? readJson(text, TAG, 'the inline <script type="application/json">') : undefined
     }
 
     /**
