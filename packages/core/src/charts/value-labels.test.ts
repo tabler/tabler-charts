@@ -180,6 +180,23 @@ describe('value labels', () => {
     expect(bars({ overMarks: true })).toEqual(bars({}))
   })
 
+  test('a heatmap row keeps its own labels when a row above is hidden', () => {
+    const svg = render({
+      type: heatmap,
+      colorBy: 'series',
+      valueLabels: false,
+      data: {
+        labels: ['x', 'y', 'z'],
+        series: [
+          { name: 'A', values: [1, 2, 3], hidden: true },
+          { name: 'B', values: [4, 5, 6], valueLabels: true },
+          { name: 'C', values: [7, 8, 9] },
+        ],
+      },
+    })
+    expect(valueLabels(svg).map((l) => l.text)).toEqual(['4', '5', '6'])
+  })
+
   test('a chart type of your own says how its values are labelled', () => {
     // A heatmap under another name: nothing depends on what a type is called.
     const grid = { ...heatmap, name: 'grid' }
