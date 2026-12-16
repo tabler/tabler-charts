@@ -4,6 +4,7 @@ import { toChartPoint } from '../interaction.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { useContainer } from './container.ts'
 import { gestures } from './gestures.ts'
+import { onKeys } from './keys.ts'
 import type { Point } from './plot.ts'
 
 /** One step of a button, a key or a double click. */
@@ -184,16 +185,15 @@ export function mapInteraction(): ChartPlugin {
         if (zoomOn() && onMap(event))
           zoomBy(ZOOM_STEP, toMapPoint(event.clientX, event.clientY), true)
       }
-      const onKey = (event: KeyboardEvent) => {
-        if (event.target !== svg() || !isMap()) return
-        const { key } = event
+      const onKey = ({ key, target }: KeyboardEvent): boolean => {
+        if (target !== svg() || !isMap()) return false
         if (zoomOn() && (key === '+' || key === '=')) zoomBy(ZOOM_STEP, null, true)
         else if (zoomOn() && key === '-') zoomBy(1 / ZOOM_STEP, null, true)
         else if (zoomOn() && key === '0') animateTo({ x: 0, y: 0, scale: 1 })
         else if (options().select && (key === 'Enter' || key === ' ') && chart.active)
           select(chart.active)
-        else return
-        event.preventDefault()
+        else return false
+        return true
       }
       const onControl = (event: MouseEvent) => {
         const button = (event.target as Element).closest('button')
@@ -203,7 +203,7 @@ export function mapInteraction(): ChartPlugin {
       // (Not passive: the wheel must be kept from scrolling the page.)
       host.addEventListener('wheel', onWheel, { passive: false })
       host.addEventListener('dblclick', onDoubleClick)
-      host.addEventListener('keydown', onKey)
+      const offKeys = onKeys(host, onKey)
       const off = chart.on('click', ({ hit }) => select(hit))
 
       const removeControls = () => {
@@ -265,7 +265,7 @@ export function mapInteraction(): ChartPlugin {
           drags.destroy()
           host.removeEventListener('wheel', onWheel)
           host.removeEventListener('dblclick', onDoubleClick)
-          host.removeEventListener('keydown', onKey)
+          offKeys()
           removeControls()
         },
       }

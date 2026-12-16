@@ -4,6 +4,7 @@ import { insets } from '../layout.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { gestures } from './gestures.ts'
 import { chartGroups } from './groups.ts'
+import { onKeys } from './keys.ts'
 import { type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
 import {
   configOf,
@@ -282,25 +283,22 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
   const onDoubleClick = (event: MouseEvent) => {
     if (on() && onPlot(event)) mark(0, countOf(chart) - 1)
   }
-  const onKey = (event: KeyboardEvent) => {
-    if (event.target !== svg() || !on()) return
-    const { key } = event
+  const onKey = ({ key, shiftKey, target }: KeyboardEvent): boolean => {
+    if (target !== svg() || !on()) return false
     const arrow = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0
     const [start, end] = rangeOf(chart)
     if (key === '0') mark(0, countOf(chart) - 1)
-    else if (event.shiftKey && arrow) {
+    else if (shiftKey && arrow) {
       const by = plot()?.reversed ? -arrow : arrow
       const last = Math.max(0, countOf(chart) - 1)
       const shift = Math.min(last - end, Math.max(-start, by))
       mark(start + shift, end + shift)
-    } else return
-    // (Shift with an arrow moves the range, not the highlight.)
-    event.stopPropagation()
-    event.preventDefault()
+    } else return false
+    return true
   }
 
-  // Keys are taken on their way down, like the zoom's.
-  host.addEventListener('keydown', onKey, true)
+  // Keys are taken first, so Shift with an arrow moves the range, not the highlight.
+  const offKeys = onKeys(host, onKey, true)
   host.addEventListener('dblclick', onDoubleClick)
 
   return {
@@ -314,7 +312,7 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     },
     destroy() {
       drags.destroy()
-      host.removeEventListener('keydown', onKey, true)
+      offKeys()
       host.removeEventListener('dblclick', onDoubleClick)
       clearMark()
       const rest = group.charts().filter((other) => other !== chart)

@@ -445,7 +445,7 @@ await downloadChart(chart, { format: 'svg' })       // saves "&lt;title&gt;.svg"
           <ul>
             <li>Every chart is a <code>role="img"</code> with an accessible name; <code>title</code> and <code>description</code> set them.</li>
             <li>A data table is there for screen readers, hidden visually unless <code>table: 'visible'</code>.</li>
-            <li>Keyboard: Left and Right walk the categories, Up and Down the series, Home and End jump to the ends, Escape clears.</li>
+            <li>Keyboard: Left and Right walk the categories, Up and Down the series, Home and End jump to the ends, Escape clears. Keys held with Ctrl, Cmd or Alt stay with the browser.</li>
             <li>The default palette is checked for colorblind separation; <code>patterns: true</code> and <code>shapes: true</code> make series independent of color.</li>
             <li><code>prefers-reduced-motion</code> turns animations off; forced colors are supported.</li>
           </ul>
