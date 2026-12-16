@@ -93,12 +93,13 @@ describe('viewWindow', () => {
     expect(seen).toEqual([3])
   })
 
-  test('dashes a line all along when it is dashed from before the range', () => {
-    const series = [{ name: 'A', values: [1, 2, 3, 4, 5, 6], dashFrom: 'b' }]
-    const before = viewWindow({ data: { ...data, series }, view: { start: 3 } })
-    expect(before.data.series[0]?.dashFrom).toBe('d')
-    const inside = viewWindow({ data: { ...data, series }, view: { end: 3 } })
-    expect(inside.data.series[0]?.dashFrom).toBe('b')
+  test('keeps telling what is a forecast when the label of dashFrom is left out', () => {
+    const series = [{ name: 'A', values: [1, 2, 3, 4, 5, 6], dashFrom: 'c' }]
+    const from = (view: object) =>
+      viewWindow({ data: { ...data, series }, view }).data.series[0]?.dashFrom
+    expect(from({ start: 3 })).toBe(Number.NEGATIVE_INFINITY)
+    expect(from({ end: 1 })).toBe(Number.POSITIVE_INFINITY)
+    expect([from({ start: 2 }), from({ end: 2 })]).toEqual(['c', 'c'])
   })
 })
 

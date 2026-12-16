@@ -247,9 +247,18 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     ]
   }
 
-  /** Index of the category a series turns dashed at (the next one, for a date between two), or -1 (not at either end). */
+  /**
+   * The index of the category a series turns dashed at (the next one, for a
+   * date between two): `0` when all of it is a forecast, the last when
+   * nothing is, `NaN` without a `dashFrom` that is on the axis.
+   */
+  const dashedAt = (s: Series) =>
+    s.dashFrom == null
+      ? Number.NaN
+      : Math.min(labels.length - 1, Math.max(0, Math.ceil(layout.place(s.dashFrom))))
+  /** Where the line is cut in a solid and a dashed part, or -1 when it is all one. */
   const cutAt = (s: Series) => {
-    const from = s.dashFrom == null ? -1 : Math.ceil(layout.place(s.dashFrom))
+    const from = dashedAt(s)
     return from > 0 && from < labels.length - 1 ? from : -1
   }
   const drawIn = options.entrance === 'draw'
@@ -275,14 +284,15 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
                   mask: gradient ? `url(#${fadeId})` : undefined,
                   'clip-path': part && `url(#${ctx.id}-${part}-${index})`,
                 })
-              if (cutAt(s) < 0) return area()
+              const all = dashedAt(s) === 0
+              if (cutAt(s) < 0 && !all) return area()
               // Past `dashFrom`, under the dashed line, the area is hatched.
               return [
-                area('solid'),
+                !all && area('solid'),
                 h(
                   'g',
                   { key: 'forecast', class: 'tc-area-forecast', mask: `url(#${hatchId})` },
-                  area('dashed'),
+                  area(all ? undefined : 'dashed'),
                 ),
               ]
             }),
@@ -323,7 +333,11 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     }
     return h(
       'g',
-      seriesAttrs(cut ? { ...s, dash: undefined } : s, index),
+      // (The dash of a forecast is not for the part before it.)
+      seriesAttrs(
+        Number.isNaN(dashedAt(s)) ? s : { ...s, dash: dashedAt(s) === 0 ? dash : undefined },
+        index,
+      ),
       bySide(index, () => [
         glowId && h('path', { key: 'glow', class: 'tc-line-glow', d, filter: `url(#${glowId})` }),
         h('path', {
@@ -409,7 +423,9 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
       gradient && fadeMask(fadeId),
       cuts,
       glowId && glowFilter(glowId, layout.area),
-      filled && series.some((s) => visible(s) && cutAt(s) >= 0) && hatchMask(hatchId),
+      filled &&
+        series.some((s) => visible(s) && dashedAt(s) < labels.length - 1) &&
+        hatchMask(hatchId),
     ),
     layout.background,
     // Layers are keyed: an annotation band or a grid that comes and goes must not
