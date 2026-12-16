@@ -1,7 +1,7 @@
 import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
 import { fadeMask, hatchMask } from '../components/fade.ts'
 import { feature } from '../features.ts'
-import { type Rect, round } from '../layout.ts'
+import { inSight, type Rect, round } from '../layout.ts'
 import { areaPath, type Curve, linePath, type Point } from '../shapes/path.ts'
 import { type ChildInput, h, type VNode } from '../vnode.ts'
 import {
@@ -382,7 +382,7 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
         let i = pts.length - 1
         while (i >= 0 && !pts[i]) i--
         const point = pts[i]
-        if (!point) return null
+        if (!point || inSight(point[1], area.y, area.y + area.height).outside) return null
         const stack = stackOf(index)
         const value = stack ? (stack[i]?.y1 ?? 0) : (s.values[i] as number)
         const threshold = thresholdOf(s)

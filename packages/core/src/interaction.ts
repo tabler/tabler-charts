@@ -11,10 +11,15 @@ export interface HitItem {
   value: number | null
   /** Value formatted for display (tooltips). */
   text: string
-  /** Anchor of the value in chart pixels (point, bar end); `y` is `null` for gaps. */
+  /**
+   * Anchor of the value in chart pixels (point, bar end); `y` is `null` for
+   * gaps. At the edge of the plot for a value that is `outside`.
+   */
   x: number
   y: number | null
-  /** The mark's rectangle (bar, segment, cell), for value labels inside it. */
+  /** The value is past the `min` or `max` of its axis, so its place is not in the plot. */
+  outside?: boolean
+  /** The mark's rectangle (bar, segment, cell) as far as it is in sight, for value labels inside it. */
   box?: Rect
 }
 

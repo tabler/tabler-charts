@@ -121,6 +121,9 @@ export function valueLabels(
   items.forEach(([key, item, hit], n) => {
     const { area } = hit
     if (!pie && !item.box && options.points !== 'all' && last.get(item.seriesIndex) !== n) return
+    const { box, outside } = item
+    // Nothing to label: the point, or all of the bar, is past the axis.
+    if (outside && !(box?.width && box.height)) return
     const value = item.value as number
     const share = value / (total || 1)
     const text = format ? format(pie ? share : value) : item.text
@@ -143,7 +146,6 @@ export function valueLabels(
     }
     const y = item.y as number
     const candidates: Placed[] = []
-    const { box } = item
     if (pie) {
       candidates.push(at(item.x, y, true))
     } else if (box) {
@@ -156,15 +158,20 @@ export function valueLabels(
         const along = y + sign * reach
         // Sideways, bars grow to the right, or to the left in a right-to-left chart.
         const side = ctx.rtl ? -sign : sign
+        // A bar cut at the edge of the plot goes on there: its label stays inside.
+        if (!outside) {
+          candidates.push(
+            horizontal ? at(item.x - side * reach, y, false) : at(item.x, along, false),
+            // A label wider than its bar may lean off a taller neighbour.
+            ...(horizontal
+              ? []
+              : [
+                  at(box.x + width / 2 - 3, along, false),
+                  at(box.x + box.width - width / 2 + 3, along, false),
+                ]),
+          )
+        }
         candidates.push(
-          horizontal ? at(item.x - side * reach, y, false) : at(item.x, along, false),
-          // A label wider than its bar may lean off a taller neighbour.
-          ...(horizontal
-            ? []
-            : [
-                at(box.x + width / 2 - 3, along, false),
-                at(box.x + box.width - width / 2 + 3, along, false),
-              ]),
           horizontal ? at(item.x + side * reach, y, true) : at(item.x, y - sign * reach, true),
         )
       } else {

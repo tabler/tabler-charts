@@ -11,7 +11,7 @@ import { grid } from '../components/grid.ts'
 import { type Features, feature, features } from '../features.ts'
 import { formatDetail, formatTicks, type NumberFormat } from '../format.ts'
 import type { Hit, HitCursor, HitItem, Interaction } from '../interaction.ts'
-import { type InsetsInput, LINE_HEIGHT, type PlotFrame, type Rect } from '../layout.ts'
+import { type InsetsInput, inSight, LINE_HEIGHT, type PlotFrame, type Rect } from '../layout.ts'
 import { type BandKey, type BandScale, band, point } from '../scales/band.ts'
 import { extent } from '../scales/extent.ts'
 import { type LinearScale, linear } from '../scales/linear.ts'
@@ -210,6 +210,8 @@ export interface CartesianLayout {
   yTicks: Tick[]
   /** Ticks of the second value axis (with `y2`). */
   y2Ticks?: Tick[]
+  /** How the (first) value axis writes its values. */
+  yFormat?: NumberFormat | undefined
   /** Grid lines, drawn below the marks. */
   background: VNode[]
   /** Axes, drawn above the marks. */
@@ -449,6 +451,7 @@ export function valueAxis(
   scale(range: [number, number]): LinearScale
   ticks(scale: LinearScale): Tick[]
   probe: Tick[]
+  format: NumberFormat | undefined
 } {
   const second = which === 'y2'
   const axis = (second ? options.y2 : options.y) ?? {}
@@ -478,7 +481,7 @@ export function valueAxis(
   const format = second ? axis.format : (layout.tickFormat ?? axis.format)
   const scale = (range: [number, number]) => valueScale(domain, range, axis)
   const ticks = (of: LinearScale) => valueTicks(of, axis, count, format, ctx.locale)
-  return { scale, ticks, probe: ticks(scale([0, 1])) }
+  return { scale, ticks, probe: ticks(scale([0, 1])), format }
 }
 
 /**
@@ -653,6 +656,7 @@ export function cartesianLayout(
     horizontal: false,
     xTicks,
     yTicks,
+    yFormat: value.format,
   }
   if (value2 && y2) {
     plot.y2 = y2
@@ -735,8 +739,8 @@ export function categoryInteraction(
   const [r0, r1] = layout.y.range
   const cursorText =
     yAxis.scale === 'log' || r0 === r1
-      ? formatDetail(yAxis.format, ctx.locale)
-      : formatTicks(Math.abs((d1 - d0) / (r1 - r0)), yAxis.format, ctx.locale)
+      ? formatDetail(layout.yFormat, ctx.locale)
+      : formatTicks(Math.abs((d1 - d0) / (r1 - r0)), layout.yFormat, ctx.locale)
   const cursorAt = (px: number, py: number): HitCursor | undefined => {
     const position = horizontal ? px : py
     const lo = Math.min(r0, r1)
@@ -753,6 +757,23 @@ export function categoryInteraction(
     return cursor
   }
 
+  // The scales run past the plot for a value beyond `min` or `max`: what is
+  // told about it stays at the edge.
+  const seen = <P extends { x: number; y: number; box?: Rect }>(point: P): P => {
+    const along = horizontal ? 'x' : 'y'
+    const { at, outside } = inSight(point[along], r0, r1)
+    const placed: P & { outside?: boolean } = { ...point, [along]: at }
+    if (outside) placed.outside = true
+    const { box } = point
+    if (box) {
+      const size = horizontal ? 'width' : 'height'
+      const start = inSight(box[along], r0, r1).at
+      const end = inSight(box[along] + box[size], r0, r1).at
+      placed.box = { ...box, [along]: start, [size]: end - start }
+    }
+    return placed
+  }
+
   const hitAt = (index: number): Hit => {
     const start = x.at(index)
     const center = start + x.bandwidth / 2
@@ -764,7 +785,7 @@ export function categoryInteraction(
       if (ctx.hidden.has(seriesKey(series))) return
       const raw = series.values[index]
       const value = plottable(raw, axes[seriesIndex]) ? raw : null
-      const point = value === null ? empty : anchor(seriesIndex, index, value)
+      const point = value === null ? empty : seen(anchor(seriesIndex, index, value))
       const item: HitItem = {
         name: series.name,
         seriesIndex,

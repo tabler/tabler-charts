@@ -4,7 +4,7 @@ import { axis, axisTitle, type Tick, thinTicks } from '../components/axis.ts'
 import { grid } from '../components/grid.ts'
 import { formatDetail, formatNumber } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
-import { type InsetsInput, round } from '../layout.ts'
+import { type InsetsInput, inSight, round } from '../layout.ts'
 import { extent } from '../scales/extent.ts'
 import type { LinearScale } from '../scales/linear.ts'
 import { circlePath } from '../shapes/circle.ts'
@@ -216,7 +216,12 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
   const fx = xText(options, locale)
   const fy = formatDetail(yOptions.format, locale)
   const fs = formatNumber(undefined, locale)
+  const seen = (p: Placed) => ({
+    x: inSight(p.cx, area.x, area.x + area.width),
+    y: inSight(p.cy, area.y, area.y + area.height),
+  })
   const hitFor = (p: Placed, index: number): Hit => {
+    const at = seen(p)
     const series = options.data.series[p.seriesIndex] as ScatterSeries
     const sz = sizeOf(p.point)
     const size = sz === undefined ? '' : ` · ${fs(sz)}`
@@ -225,15 +230,16 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
       seriesIndex: p.seriesIndex,
       value: p.point.y,
       text: `${fx(p.point.x)}, ${fy(p.point.y)}${size}`,
-      x: p.cx,
-      y: p.cy,
+      x: at.x.at,
+      y: at.y.at,
     }
+    if (at.x.outside || at.y.outside) item.outside = true
     if (series.color) item.color = series.color
     return {
       index,
       label: p.point.label ?? series.name,
       title: p.point.label ?? '',
-      x: p.cx,
+      x: at.x.at,
       area,
       items: [item],
       seriesIndex: p.seriesIndex,
@@ -262,6 +268,9 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
       for (let i = lo; i < placed.length; i++) {
         const p = placed[i] as Placed
         if (p.cx > px + reach) break
+        const at = seen(p)
+        // Not a point out of sight (the keyboard still walks it).
+        if (Math.hypot(p.cx - at.x.at, p.cy - at.y.at) > p.r) continue
         const distance = Math.hypot(p.cx - px, p.cy - py) - p.r
         if (distance < bestDistance && distance <= HIT_RADIUS) {
           best = i

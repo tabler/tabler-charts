@@ -18,17 +18,15 @@ function seriesGroup(seriesIndex: number, color: string | undefined, child: VNod
 /** A halo around the hit, in the color of its series. */
 function halo(hit: Hit, mark: Extract<Highlight, { kind: 'halo' }>): VNode | undefined {
   const item = hit.items.find((i) => i.seriesIndex === hit.seriesIndex) ?? hit.items[0]
-  return (
-    item &&
-    seriesGroup(
-      item.seriesIndex,
-      item.color,
-      h('path', {
-        class: 'tc-hover-mark',
-        d: mark.d,
-        style: `transform:translate(${round(mark.x ?? 0)}px,${round(mark.y ?? 0)}px)`,
-      }),
-    )
+  if (!item || item.outside) return undefined
+  return seriesGroup(
+    item.seriesIndex,
+    item.color,
+    h('path', {
+      class: 'tc-hover-mark',
+      d: mark.d,
+      style: `transform:translate(${round(mark.x ?? 0)}px,${round(mark.y ?? 0)}px)`,
+    }),
   )
 }
 
@@ -63,7 +61,7 @@ export function hoverUnderlay(hit: Hit, crosshair = true): VNode {
 
 /**
  * Hover marks drawn above the series: a halo (pie slices), or an active dot
- * on every value of point charts (of the series' `shape`, if given);
+ * on every value in sight of point charts (of the series' `shape`, if given);
  * `points: false` leaves the dots out.
  */
 export function hoverOverlay(
@@ -83,6 +81,7 @@ export function hoverOverlay(
           hit.items.map(
             (item) =>
               item.y !== null &&
+              !item.outside &&
               seriesGroup(
                 item.seriesIndex,
                 item.color,

@@ -71,7 +71,7 @@ export function horizontalLayout(
     ctx,
     side,
     overhang,
-    { area, labels, x, y, horizontal: true, xTicks, yTicks },
+    { area, labels, x, y, horizontal: true, xTicks, yTicks, yFormat: value.format },
     keys,
   )
 }
