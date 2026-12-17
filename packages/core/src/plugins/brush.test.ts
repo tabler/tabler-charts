@@ -324,6 +324,86 @@ describe('brush and the charts of its sync group', () => {
     expect(renders).toBeLessThanOrEqual(3)
   })
 
+  describe('between a brush of months and charts of days', () => {
+    const dates = (count: number, at: (i: number) => Date) => {
+      const all = Array.from({ length: count }, (_, i) => at(i))
+      return {
+        x: { type: 'time' as const },
+        sync: 'g',
+        data: { labels: all, series: [{ name: 'A', values: all.map((_, i) => i) }] },
+      }
+    }
+    const days = dates(365, (i) => new Date(2026, 0, 1 + i))
+    const months = dates(12, (i) => new Date(2026, i, 1))
+
+    test('the chart that is zoomed keeps its range, the others round it', () => {
+      const main = create(days)
+      const brush = create({ ...months, brush: true })
+      const other = create(days)
+      settle()
+      main.update({ view: { start: 4, end: 9 } })
+      settle()
+      expect(main.config.view).toEqual({ start: 4, end: 9 })
+      expect(other.config.view).toEqual({ start: 4, end: 9 })
+      expect(brush.config.selection).toEqual({ start: 0, end: 0 })
+      // One that comes later follows the chart that was zoomed, not the rounded brush.
+      const late = create(days)
+      settle()
+      expect(late.config.view).toEqual({ start: 4, end: 9 })
+      expect(main.config.view).toEqual({ start: 4, end: 9 })
+    })
+
+    test('the brush sets the days from its first month to its last', () => {
+      const main = create(days)
+      const brush = create({ ...months, brush: true })
+      settle()
+      brush.update({ selection: { start: 2, end: 5 } })
+      settle()
+      expect(main.config.view).toEqual({ start: 59, end: 151 })
+    })
+  })
+
+  test('a chart with nothing of the range stays as it is', () => {
+    const late = { labels: labels.slice(10), series: [{ name: 'A', values: [1, 2, 3] }] }
+    const main = create({ sync: 'g', data: late })
+    const brush = create({ sync: 'g', brush: true })
+    settle()
+    brush.update({ selection: { start: 8, end: 12 } })
+    settle()
+    expect(main.config.view).toEqual({ start: 0, end: 2 })
+    brush.update({ selection: { start: 2, end: 6 } })
+    settle()
+    expect(main.config.view).toEqual({ start: 0, end: 2 })
+    expect(brush.config.selection).toEqual({ start: 2, end: 6 })
+  })
+
+  test('a group has one range, with two brushes as well', () => {
+    const main = create({ sync: 'g' })
+    const one = create({ sync: 'g', brush: true })
+    const two = create({ sync: 'g', brush: true })
+    settle()
+    one.update({ selection: { start: 3, end: 8 } })
+    settle()
+    expect(two.config.selection).toEqual({ start: 3, end: 8 })
+    expect(main.config.view).toEqual({ start: 3, end: 8 })
+    two.update({ selection: undefined })
+    settle()
+    expect(one.config.selection).toBeUndefined()
+    expect(main.config.view).toBeUndefined()
+  })
+
+  test('a brush made last takes the view of one chart and gives it to the others', () => {
+    const main = create({ sync: 'g', view: { start: 2, end: 5 } })
+    const other = create({ sync: 'g' })
+    settle()
+    expect(other.config.view).toBeUndefined()
+    const brush = create({ sync: 'g', brush: true })
+    settle()
+    expect(brush.config.selection).toEqual({ start: 2, end: 5 })
+    expect(other.config.view).toEqual({ start: 2, end: 5 })
+    expect(main.config.view).toEqual({ start: 2, end: 5 })
+  })
+
   test('the plot of a brush starts and ends where the plot of its chart does', () => {
     const area = (chart: Chart<LineOptions>) =>
       chart.interaction?.hitIndex(0)?.area as { x: number; y: number; width: number }
