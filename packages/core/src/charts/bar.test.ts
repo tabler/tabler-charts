@@ -293,16 +293,17 @@ describe('bar', () => {
     })
     const list = findByClass(node, 'tc-series-list')[0]
     const groups = findByClass(list ?? node, 'tc-series')
-    expect(groups.map((g) => g.key)).toEqual(['Spend', 'Leads', 'Trials'])
-    // Bars only in the first group, one line in the second, area + line in the third.
+    // Bars first, then the areas, then all the lines.
+    expect(groups.map((g) => g.key)).toEqual(['Spend', 'Trials', 'Leads', 'Trials'])
     expect(findByClass(groups[0] ?? node, 'tc-bar')).toHaveLength(2)
-    expect(findByClass(groups[1] ?? node, 'tc-bar')).toHaveLength(0)
-    expect(findByClass(groups[1] ?? node, 'tc-line')).toHaveLength(1)
-    expect(findByClass(groups[2] ?? node, 'tc-area')).toHaveLength(1)
+    expect(findByClass(groups[1] ?? node, 'tc-area')).toHaveLength(1)
+    expect(findByClass(groups[1] ?? node, 'tc-line')).toHaveLength(0)
+    expect(findByClass(groups[2] ?? node, 'tc-bar')).toHaveLength(0)
     expect(findByClass(groups[2] ?? node, 'tc-line')).toHaveLength(1)
+    expect(findByClass(groups[3] ?? node, 'tc-line')).toHaveLength(1)
     // The line starts at the center of the first band, which the lone bar also fills.
     const barBox = bounds(findByClass(groups[0] ?? node, 'tc-bar')[0]?.attrs.d)
-    const lineStart = String(findByClass(groups[1] ?? node, 'tc-line')[0]?.attrs.d).match(
+    const lineStart = String(findByClass(groups[2] ?? node, 'tc-line')[0]?.attrs.d).match(
       /^M([\d.]+),([\d.]+)/,
     )
     expect(Number(lineStart?.[1])).toBeCloseTo((barBox.left + barBox.right) / 2, 0)

@@ -12,6 +12,7 @@ import {
   labelKey,
   plottable,
   resolveLabels,
+  type Series,
   seriesAttrs,
   seriesAxes,
   seriesKey,
@@ -95,6 +96,8 @@ export const bar: ChartType<BarOptions> = {
     // Series drawn as lines sit on top of the bars and stay out of the stacks.
     const isLine = (index: number) => (series[index]?.type ?? 'bar') !== 'bar'
     const lineKeys = series.filter((_, index) => isLine(index)).map(seriesKey)
+    // The drawing of lines comes with the line module, so plain bar charts do not ship it.
+    const line = lineKeys.length ? feature('line') : null
     const axisOf = seriesAxes(options)
     const onY2 = (index: number) => axisOf(series[index]).second
     // Bars on the second axis stand beside the stack, in a column of their own.
@@ -187,7 +190,8 @@ export const bar: ChartType<BarOptions> = {
         const y = scaleOf(seriesIndex)
         if (isLine(seriesIndex)) {
           const across = x.at(i) + x.bandwidth / 2
-          return horizontal ? { x: y(v), y: across } : { x: across, y: y(v) }
+          const color = line?.belowColor(series[seriesIndex] as Series, v)
+          return { ...(horizontal ? { x: y(v), y: across } : { x: across, y: y(v) }), color }
         }
         const left = barLeft(seriesIndex, i)
         const seg = segment(seriesIndex, i)
@@ -303,33 +307,34 @@ export const bar: ChartType<BarOptions> = {
       )
     })
 
-    // Lines through the band centers, drawn after (over) every bar. The path
-    // generators come with the line module, so plain bar charts do not ship them.
-    const paths = lineKeys.length ? feature('line') : null
-    const lines = series.map((s, index) => {
-      if (!paths) return null
-      if (!isLine(index) || ctx.hidden.has(seriesKey(s))) return null
-      const y = scaleOf(index)
-      const axis = axisOf(s).axis
-      const baseline = y(Math.min(Math.max(0, y.domain[0]), y.domain[1]))
-      const points = labels.map((_, i): Point => {
-        const v = s.values[i]
-        if (!plottable(v, axis)) return null
-        const center = x.at(i) + x.bandwidth / 2
-        return horizontal ? [y(v), center] : [center, y(v)]
-      })
-      // Areas need a vertical baseline; sideways they fall back to a line.
-      const filled = s.type === 'area' && !horizontal
-      return h(
-        'g',
-        seriesAttrs(s, index),
-        filled && h('path', { class: 'tc-area', d: paths.areaPath(points, baseline, { curve }) }),
-        h('path', { class: 'tc-line', d: paths.linePath(points, { curve }) }),
-      )
-    })
+    // Lines through the band centers, drawn after (over) every bar.
+    const drawing = line?.seriesLines(
+      series.map((s, index) => {
+        if (!isLine(index) || ctx.hidden.has(seriesKey(s))) return null
+        const y = scaleOf(index)
+        const axis = axisOf(s).axis
+        const points = labels.map((_, i): Point => {
+          const v = s.values[i]
+          if (!plottable(v, axis)) return null
+          const center = x.at(i) + x.bandwidth / 2
+          return horizontal ? [y(v), center] : [center, y(v)]
+        })
+        return {
+          series: s,
+          points,
+          y,
+          // Areas need a vertical baseline; sideways they fall back to a line.
+          ...(s.type === 'area' && !horizontal
+            ? { bottom: y(Math.min(Math.max(0, y.domain[0]), y.domain[1])) }
+            : {}),
+        }
+      }),
+      layout,
+      { id: ctx.id, curve },
+    )
 
     const content = [
-      h('defs', { key: 'defs' }, layout.clip.def, gradient && barFadeMasks(fadeId)),
+      h('defs', { key: 'defs' }, layout.clip.def, gradient && barFadeMasks(fadeId), drawing?.defs),
       layout.background,
       // Layers are keyed: an annotation band or a grid that comes and goes must not
       // shift the series list onto another node (that would recreate every series).
@@ -338,7 +343,8 @@ export const bar: ChartType<BarOptions> = {
         { key: 'series', class: 'tc-series-list', 'clip-path': layout.clip.url },
         tracks,
         groups,
-        lines,
+        drawing?.areas,
+        drawing?.lines,
       ),
       layout.foreground,
     ]
