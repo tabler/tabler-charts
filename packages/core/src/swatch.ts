@@ -64,12 +64,14 @@ function outline(clip: string, x: number, y: number, size: number): string {
 
 /**
  * The swatch of a legend entry on the page as SVG, its line below its dot,
- * at its place relative to `origin`. `pattern` is the fill the chart
- * gives the entry's slot, for a swatch that wears a pattern.
+ * at its place relative to `origin`. `plain` says a color as the file can
+ * keep it; `pattern` is the fill the chart gives the entry's slot, for a
+ * swatch that wears a pattern.
  */
 export function swatchSVG(
   entry: Element,
   origin: { left: number; top: number },
+  plain: (color: string) => string,
   pattern = '',
 ): Element[] {
   const out: Element[] = []
@@ -91,7 +93,7 @@ export function swatchSVG(
       x2: round(box.right - origin.left),
       y2: y,
       style:
-        `stroke:${style.getPropertyValue('--tc-series-color').trim()};stroke-width:2px` +
+        `stroke:${plain(style.getPropertyValue('--tc-series-color').trim())};stroke-width:2px` +
         (dash ? `;stroke-dasharray:${dash}` : '') +
         (hidden ? ';opacity:0.4' : ''),
     })
@@ -100,7 +102,7 @@ export function swatchSVG(
   if (dot) {
     const style = getComputedStyle(dot)
     const box = dot.getBoundingClientRect()
-    const color = style.getPropertyValue('--tc-series-color').trim()
+    const color = plain(style.getPropertyValue('--tc-series-color').trim())
     const left = box.left - origin.left
     const top = box.top - origin.top
     const d = outline(style.clipPath ?? '', left, top, box.width)
