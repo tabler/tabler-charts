@@ -54,6 +54,7 @@
         <a href="#chart-types">Chart types</a>
         <a href="#options">Options</a>
         <a href="#axes">Axes &amp; annotations</a>
+        <a href="#emphasis">Forecasts and motion</a>
         <a href="#instance">Updating a chart</a>
         <a href="#theming">Theming</a>
         <a href="#frameworks">React, Vue, elements</a>
@@ -130,8 +131,8 @@ const chart = new Chart('#sales', {
             A series takes <code>name</code> and <code>values</code>, and optionally <code>id</code>
             (a stable identity when names change), <code>color</code>, <code>dash</code>,
             <code>width</code>, <code>class</code> and <code>hidden</code>.
-            <code>dashFrom: '2025'</code> dashes a line only from that label on (a forecast), also
-            a line over the bars of a bar chart.
+            <code>dashFrom</code> marks a forecast and <code>threshold</code> colors values below a
+            limit: see <a href="#emphasis">Forecasts, thresholds and motion</a>.
           </p>
           <p>
             Other types have the shape of their data: a pie or donut takes
@@ -159,9 +160,9 @@ const chart = new Chart('#sales', {
             <table>
               <thead><tr><th>Type</th><th>Data</th><th>Notable options</th></tr></thead>
               <tbody>
-                <tr><td><code>line</code></td><td><code>{ labels, series }</code></td><td><code>curve</code> (<code>'monotone'</code>, <code>'linear'</code>, <code>'step'</code>), <code>points</code> (<code>'none'</code>, <code>'last'</code>, <code>'all'</code>), <code>stacked</code>, <code>connectNulls</code></td></tr>
+                <tr><td><code>line</code></td><td><code>{ labels, series }</code></td><td><code>curve</code> (<code>'monotone'</code>, <code>'linear'</code>, <code>'step'</code>), <code>points</code> (<code>'none'</code>, <code>'last'</code>, <code>'all'</code>, <code>'pulse'</code>), <code>stacked</code>, <code>connectNulls</code>, <code>glow</code>, <code>entrance: 'draw'</code></td></tr>
                 <tr><td><code>area</code></td><td><code>{ labels, series }</code></td><td>as <code>line</code>, filled; <code>fill: 'gradient' | 'solid'</code></td></tr>
-                <tr><td><code>bar</code></td><td><code>{ labels, series }</code></td><td><code>stacked</code> (<code>true</code> or <code>'percent'</code>), <code>orientation: 'horizontal'</code>, <code>radius</code>, <code>gap</code>; <code>series[].type: 'line'</code> mixes in a line</td></tr>
+                <tr><td><code>bar</code></td><td><code>{ labels, series }</code></td><td><code>stacked</code> (<code>true</code> or <code>'percent'</code>), <code>orientation: 'horizontal'</code>, <code>radius</code>, <code>gap</code>, <code>fill: 'gradient'</code>, <code>track</code>; <code>series[].type: 'line'</code> mixes in a line</td></tr>
                 <tr><td><code>pie</code>, <code>donut</code></td><td><code>[{ name, value }]</code></td><td><code>innerRadius</code>, <code>gap</code>, <code>cornerRadius</code>, <code>center</code> (text in the middle), <code>maxSlices</code> (the rest is grouped into <code>othersLabel</code>)</td></tr>
                 <tr><td><code>gauge</code></td><td>a number, or rings</td><td><code>max</code>, <code>startAngle</code>, <code>angle</code> (<code>270</code> for a dial), <code>thickness</code>, <code>center</code></td></tr>
                 <tr><td><code>parliament</code></td><td><code>[{ name, seats }]</code></td><td><code>total</code> (vacant seats), <code>rows</code>, <code>angle</code> (<code>180</code> for a hemicycle), <code>innerRadius</code>, <code>center</code></td></tr>
@@ -177,7 +178,7 @@ const chart = new Chart('#sales', {
                 <tr><td><code>calendar</code></td><td><code>[{ date, value }]</code></td><td><code>weeks</code>, <code>from</code>, <code>to</code>, <code>weekStart</code>, <code>levels</code>, <code>colors</code> (<code>'diverging'</code>)</td></tr>
                 <tr><td><code>map</code></td><td><code>{ PL: 80, DE: 45 }</code> (a value per region code)</td><td><code>map</code> (a map file, e.g. <code>world</code> from <code>@tabler/charts/maps/world</code>), <code>min</code>, <code>max</code>, <code>colors</code>, <code>markers</code>, <code>lines</code>, <code>scale</code>, <code>zoom</code>, <code>select</code></td></tr>
                 <tr><td><code>candlestick</code></td><td><code>[{ x, open, high, low, close }]</code></td><td>time axis, <code>maxCandleWidth</code></td></tr>
-                <tr><td><code>sparkline</code></td><td><code>number[]</code></td><td><code>variant</code> (<code>'line'</code>, <code>'area'</code>, <code>'bar'</code>, <code>'tristate'</code>), <code>markers: 'minmax'</code></td></tr>
+                <tr><td><code>sparkline</code></td><td><code>number[]</code></td><td><code>variant</code> (<code>'line'</code>, <code>'area'</code>, <code>'bar'</code>, <code>'tristate'</code>), <code>point</code> (<code>'last'</code>, <code>'pulse'</code>, <code>'none'</code>), <code>markers: 'minmax'</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -215,7 +216,7 @@ const chart = new Chart('#sales', {
                 <tr><td><code>crosshair</code></td><td><code>true</code></td><td><code>{ value: true }</code> also draws a line through the pointer, with the value under it on the value axis (line, area, bar and candlestick charts)</td></tr>
                 <tr><td><code>activePoints</code></td><td><code>true</code></td><td>The dot on every value of the hovered category; <code>false</code> leaves the crosshair and the tooltip</td></tr>
                 <tr><td><code>valueLabels</code></td><td><code>false</code></td><td>Values written on the marks; <code>{ points: 'all' }</code> for every point, <code>{ badge: true }</code> for each value in a pill of its series' color. A series' own <code>valueLabels</code> (<code>true</code> or <code>false</code>) overrides it for that series</td></tr>
-                <tr><td><code>endLabels</code></td><td><code>false</code></td><td>Line and area charts: each line named at its end, with its last value, beside the plot; <code>{ format, value: false }</code> formats the values or leaves them out</td></tr>
+                <tr><td><code>endLabels</code></td><td><code>false</code></td><td>Line and area charts: each line named at its end, with its last value, beside the plot; <code>{ format, value: false }</code> formats the values or leaves them out, <code>{ change: true }</code> adds the change since the first value (<code>▲ 12%</code>) and <code>{ change: 'previous' }</code> since the one before the last</td></tr>
                 <tr><td><code>labels</code></td><td><code>false</code></td><td>Pie and donut charts: every slice named beside the chart with its share, joined to it by a line; <code>{ value: 'value' }</code> writes the values, <code>{ value: false }</code> the names alone</td></tr>
                 <tr><td><code>animate</code></td><td><code>true</code></td><td>Transitions between data; off under <code>prefers-reduced-motion</code></td></tr>
                 <tr><td><code>sync</code></td><td></td><td>A group name: charts of one group share the hover</td></tr>
@@ -250,6 +251,7 @@ const chart = new Chart('#sales', {
     { x: 'Jun', y: 42, label: 'Peak' },     // a point: a dot with its label
     { y: 95, label: 'Target', dash: 0, labelBackground: true }, // a solid line, its label on a background
     { x: 'Jul', y: 48, label: 'Launch', stem: true, badge: true }, // an event on the series
+    { x: 'Aug', y: 51, label: 'Record month', callout: true }, // the label in a box, a line back to the point
   ],
 })</code></pre>
           <p>
@@ -258,6 +260,11 @@ const chart = new Chart('#sales', {
             annotation's <code>color</code>. Either one draws the point as a ring. Stems and rings
             take <code>--tc-annotation-line-color</code> (the annotation's color by default; set it on the chart or on one annotation's <code>class</code>), so
             they can follow the series while the status dot stays green.
+          </p>
+          <p>
+            With <code>callout: true</code> the label of a point moves into a box set off from it,
+            clear of other annotations where there is room. It can lie over the lines of the series.
+            It takes the place of a <code>badge</code>.
           </p>
           <p>
             With <code>x: { type: 'time' }</code> a date is found however it is written: text, a
@@ -290,6 +297,55 @@ const chart = new Chart('#sales', {
             right (on the left in a right-to-left chart), with its own scale. <code>y2</code> takes
             the same options as <code>y</code>. Series on it stay out of stacks, and the grid lines
             follow <code>y</code>. Line, area and vertical bar charts.
+          </p>
+        </section>
+
+        <section id="emphasis">
+          <h2>Forecasts, thresholds and motion</h2>
+          <p>
+            <code>dashFrom</code> on a series says where the actual figures end and a forecast starts:
+            the line is dashed from that label on, the area under it is hatched and bars are lighter.
+            <code>threshold</code> colors the part of a line below a value, with its area and dots:
+            a number takes red (<code>--tc-negative-color</code>), <code>{ value, color }</code> a
+            color of your own. Both also work on lines and areas over the bars of a bar chart.
+          </p>
+          <pre><code>new Chart('#el', {
+  type: area,
+  data: {
+    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'],
+    series: [
+      { name: 'Profit', values: [24, 12, -9, -16, -13, 8, 20, 30], threshold: 0, dashFrom: 'Jun' },
+    ],
+  },
+  annotations: [{ x: 'Apr', y: -16, label: 'New office', callout: true }],
+  endLabels: { change: true },
+  entrance: 'draw',
+})</code></pre>
+          <figure class="docs-figure">
+            <div id="emphasis-chart"></div>
+            <figcaption>Red below zero, and a forecast after June.</figcaption>
+          </figure>
+          <p>
+            Lines are uncovered from the start side as a chart comes in; <code>entrance: 'draw'</code>
+            traces each one along its path instead. Bars grow one after another:
+            <code>--tc-stagger</code> is how long the last one waits, as a share of
+            <code>--tc-duration</code>, and <code>0</code> grows them all at once.
+          </p>
+          <p>
+            <code>points: 'pulse'</code> draws the last point of each line with a ring pulsing out of
+            it, for live data (<code>point: 'pulse'</code> on a sparkline). <code>glow: true</code>
+            puts a soft glow under each line (<code>--tc-line-glow-opacity</code>). Nothing moves
+            under <code>prefers-reduced-motion</code>.
+          </p>
+          <p>
+            On a bar chart <code>fill: 'gradient'</code> fades each bar toward its base
+            (<code>--tc-bar-gradient-start</code>, <code>--tc-bar-gradient-end</code>), and
+            <code>track: true</code> draws a track behind every bar, across the whole value axis
+            (<code>--tc-bar-track-color</code>).
+          </p>
+          <p>
+            Pointing at a legend entry, or reaching it with the keyboard, fades the other series to
+            <code>--tc-fade-opacity</code>; <code>1</code> turns the fade off.
           </p>
         </section>
 

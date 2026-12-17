@@ -1,7 +1,7 @@
 /** The Docs page: a short guide with a few live charts between the code blocks. */
 import '@tabler/charts/style.css'
 import './site.css'
-import { bar, Chart, donut, line, sparkline } from '@tabler/charts'
+import { area, bar, Chart, donut, line, sparkline } from '@tabler/charts'
 import { setupThemeSwitch } from './theme.ts'
 
 setupThemeSwitch()
@@ -97,6 +97,21 @@ new Chart('#types-sparkline', {
   variant: 'area',
   name: 'Visitors',
   aspectRatio: 1.6,
+})
+
+new Chart('#emphasis-chart', {
+  type: area,
+  data: {
+    labels: [...MONTHS, 'Jul', 'Aug'],
+    series: [
+      { name: 'Profit', values: [24, 12, -9, -16, -13, 8, 20, 30], threshold: 0, dashFrom: 'Jun' },
+    ],
+  },
+  annotations: [{ x: 'Apr', y: -16, label: 'New office', callout: true }],
+  endLabels: { change: true },
+  entrance: 'draw',
+  locale: 'en-US',
+  aspectRatio: 2.5,
 })
 
 // Updating a chart: new data morphs in place, a new type morphs the marks.

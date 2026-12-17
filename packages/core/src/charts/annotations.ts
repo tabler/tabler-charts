@@ -51,8 +51,9 @@ export interface Annotation {
   labelBackground?: boolean
   /**
    * For a point: its label in a callout, a box set off from the point with a
-   * line leading back to it, where it covers no other label, line or point
-   * (above or below, to the right or left). Defaults to `false`.
+   * line leading back to it, above or below, to the right or left: clear of
+   * the other annotations where there is room. It can lie over the lines of
+   * the series. Defaults to `false`.
    */
   callout?: boolean
   /** Extra classes on the annotation group. */
