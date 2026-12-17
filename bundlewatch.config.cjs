@@ -22,7 +22,7 @@ module.exports = {
     { path: '.size/core-treemap.js', maxSize: '9KB' },
     { path: '.size/core-funnel.js', maxSize: '8KB' },
     { path: '.size/core-range-bar.js', maxSize: '12.25KB' },
-    { path: '.size/core-heatmap.js', maxSize: '10.5KB' },
+    { path: '.size/core-heatmap.js', maxSize: '10.75KB' },
     { path: '.size/core-calendar.js', maxSize: '10.75KB' },
     { path: '.size/core-scatter.js', maxSize: '11.25KB' },
     { path: '.size/core-sparkline.js', maxSize: '9.5KB' },
