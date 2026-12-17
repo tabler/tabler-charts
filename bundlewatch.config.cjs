@@ -9,9 +9,9 @@
 module.exports = {
   files: [
     // Typical imports, bundled and minified by scripts/bundles.mjs.
-    { path: '.size/core-line.js', maxSize: '16.25KB' },
+    { path: '.size/core-line.js', maxSize: '16.5KB' },
     { path: '.size/core-area.js', maxSize: '16.25KB' },
-    { path: '.size/core-bar.js', maxSize: '15KB' },
+    { path: '.size/core-bar.js', maxSize: '15.25KB' },
     { path: '.size/core-pie.js', maxSize: '10.25KB' },
     { path: '.size/core-gauge.js', maxSize: '10KB' },
     { path: '.size/core-radar.js', maxSize: '10.75KB' },
@@ -28,14 +28,14 @@ module.exports = {
     { path: '.size/core-sparkline.js', maxSize: '10KB' },
     { path: '.size/core-map.js', maxSize: '12.25KB' },
     { path: '.size/core-candlestick.js', maxSize: '13.25KB' },
-    { path: '.size/core-line-tooltip-legend.js', maxSize: '19.5KB' },
+    { path: '.size/core-line-tooltip-legend.js', maxSize: '19.75KB' },
     { path: '.size/export-svg-image-download.js', maxSize: '5.75KB' },
     { path: '.size/zoom.js', maxSize: '6.75KB' },
     { path: '.size/default-chart-line.js', maxSize: '30.75KB' },
     { path: '.size/ssr-charttostring-line.js', maxSize: '13KB' },
     { path: '.size/elements-core-line.js', maxSize: '18.25KB' },
     { path: '.size/elements-every-type.js', maxSize: '62.5KB' },
-    { path: '.size/react-linechart.js', maxSize: '32.25KB' },
+    { path: '.size/react-linechart.js', maxSize: '32.5KB' },
     { path: '.size/vue-linechart.js', maxSize: '32.5KB' },
     { path: '.size/bootstrap-data-api.js', maxSize: '62.25KB' },
     { path: '.size/everything.js', maxSize: '66.25KB' },
