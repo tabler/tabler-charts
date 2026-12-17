@@ -29,7 +29,8 @@
     "screenshots": "pnpm --filter @tabler/charts-screenshots capture",
     "screenshots:dev": "pnpm --filter @tabler/charts-screenshots dev",
     "changeset": "changeset",
-    "changeset:version": "changeset version && pnpm install --lockfile-only --no-frozen-lockfile"
+    "changeset:version": "changeset version && pnpm install --lockfile-only --no-frozen-lockfile",
+    "release-notes": "node scripts/release-notes.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
