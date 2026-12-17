@@ -369,6 +369,14 @@ export const markerShape = (options: object): NonNullable<Features['point-shapes
 }
 
 /**
+ * The class of a chart whose points take shapes as they are asked for
+ * (`shapes: true`), also when they show only on hover: its swatches wear the
+ * shapes at all times.
+ */
+export const shapedClass = (options: object): ClassValue =>
+  (options as { shapes?: boolean }).shapes === true && markerShape(options) && 'tc-shaped'
+
+/**
  * A point of the series in color slot `slot`: a circle, or the slot's marker
  * when the chart has point shapes (see `markerShape`).
  */

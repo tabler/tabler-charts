@@ -127,6 +127,12 @@ export interface ChartType<
     format?(model: M): NumberFormat | undefined
   }
   /**
+   * `false` for a type whose marks wear no pattern fills, since their colors
+   * show values (heatmap, calendar) or overlap (sankey): its legend and
+   * tooltip then show plain colors too, whatever `patterns` says.
+   */
+  readonly patterns?: false
+  /**
    * Plugins the chart type brings along (the zoom of a map), installed after
    * the default ones while a chart has this type.
    */
@@ -458,7 +464,7 @@ function composeChart(
   const { patterns } = config
   // [class, root style, defs] of the pattern fills, when the chart has them.
   const fills =
-    patterns === false
+    patterns === false || config.type.patterns === false
       ? undefined
       : (patterns === true ? feature('patterns') : features.patterns)?.(config, id)
   return h(
