@@ -332,3 +332,51 @@ describe('@tabler/charts-vue', () => {
     expect(host.querySelectorAll('section > svg .tc-series-list .tc-point')).toHaveLength(4)
   })
 })
+
+describe('@select of a map', () => {
+  type Select = (selected: string[], code: string) => void
+  const listener = (chart: Chart | null | undefined) =>
+    (chart?.config as { onSelect?: Select } | undefined)?.onSelect
+  const select = (chart: Chart | null | undefined, code: string) => listener(chart)?.([code], code)
+
+  test('reaches the chart, the latest listener without new options', async () => {
+    const seen: string[] = []
+    const name = ref('first')
+    const exposed = shallowRef<{ chart: Chart | null } | null>(null)
+    mount(() =>
+      h(TablerChart, {
+        ref: exposed,
+        type: line as ChartType<object>,
+        data: data(),
+        width: 300,
+        height: 150,
+        onSelect: ((_, code) => seen.push(`${name.value} ${code}`)) as Select,
+      } as never),
+    )
+    await nextTick()
+    select(exposed.value?.chart, 'PL')
+    const before = listener(exposed.value?.chart)
+    name.value = 'second'
+    await nextTick()
+    select(exposed.value?.chart, 'DE')
+    expect(seen).toEqual(['first PL', 'second DE'])
+    expect(listener(exposed.value?.chart)).toBe(before)
+  })
+
+  test('several listeners are all called', async () => {
+    const [a, b] = [vi.fn(), vi.fn()]
+    const exposed = shallowRef<{ chart: Chart | null } | null>(null)
+    mount(() =>
+      h(TablerChart, {
+        ref: exposed,
+        type: line as ChartType<object>,
+        data: data(),
+        onSelect: [a, b],
+      } as never),
+    )
+    await nextTick()
+    select(exposed.value?.chart, 'PL')
+    expect(a).toHaveBeenCalledWith(['PL'], 'PL')
+    expect(b).toHaveBeenCalledWith(['PL'], 'PL')
+  })
+})

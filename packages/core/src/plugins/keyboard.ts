@@ -96,7 +96,8 @@ export function keyboard(): ChartPlugin {
       }
 
       const isChart = (target: EventTarget | null) =>
-        (target as Element | null)?.matches?.('svg.tc-chart') === true
+        // (Not the svg of another chart in the same container.)
+        !!target && target === host.querySelector(':scope > svg.tc-chart')
       const onBlur = (event: Event) => {
         if (isChart(event.target) && chart.highlightSource !== 'pointer') chart.clearHighlight()
       }

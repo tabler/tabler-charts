@@ -4,10 +4,13 @@ import { features } from '../features.ts'
 import '../line.ts'
 import '../value-labels.ts'
 import { bar } from './bar.ts'
+import { calendar } from './calendar.ts'
+import { funnel } from './funnel.ts'
 import { heatmap } from './heatmap.ts'
 import { line } from './line.ts'
 import { donut, pie } from './pie.ts'
 import { scatter } from './scatter.ts'
+import { treemap } from './treemap.ts'
 
 const size = { width: 480, height: 240 }
 const labels = ['Q1', 'Q2', 'Q3', 'Q4']
@@ -313,5 +316,35 @@ describe('value labels per series', () => {
     expect(y).toBeCloseTo(-(height as number) / 2, 0)
     expect(width).toBeGreaterThan(height as number)
     expect(rx).toBeCloseTo((height as number) / 2, 0)
+  })
+})
+
+describe('value labels say what their mark shows', () => {
+  const texts = (config: Record<string, unknown>) =>
+    valueLabels(render(config)).map((label) => label.text)
+
+  test('the sum of a day, in a calendar with several series', () => {
+    const days = (...list: [number, number][]) =>
+      list.map(([day, value]) => ({ date: `2026-01-0${day}`, value }))
+    const data = {
+      series: [
+        { name: 'A', values: days([5, 3], [6, 1]) },
+        { name: 'B', values: days([5, 4], [7, 2]) },
+      ],
+    }
+    expect(texts({ type: calendar, data })).toEqual(['7', '1', '2'])
+    expect(texts({ type: calendar, data: { series: data.series.slice(0, 1) } })).toEqual(['3', '1'])
+  })
+
+  test.each([
+    ['treemap', treemap],
+    ['funnel', funnel],
+  ])('a %s that writes its values gets no second ones', (_, type) => {
+    const data = [
+      { name: 'A', value: 60 },
+      { name: 'B', value: 40 },
+    ]
+    expect(texts({ type, data })).toEqual([])
+    expect(texts({ type, data, labels: false }).length).toBeGreaterThan(0)
   })
 })

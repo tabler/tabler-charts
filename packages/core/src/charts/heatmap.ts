@@ -209,7 +209,10 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
     const items: HitItem[] = rows.map((s, r) => {
       const v = valueAt(i, r)
       const range = ranges && v !== null ? ranges[rangeOf(ranges, v)] : undefined
+      const painted = v === null ? undefined : paint(v, s)
       return {
+        // A cell of a range hidden from the legend is blank.
+        ...(painted?.empty ? { marked: null } : {}),
         name: s.name,
         seriesIndex: slot(s),
         value: v,
@@ -218,7 +221,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
         x: cellX(i) + cellW / 2,
         y: cellY(r) + cellH / 2,
         box: { x: cellX(i), y: cellY(r), width: cellW, height: cellH },
-        color: v === null ? 'var(--tc-grid-color)' : paint(v, s).color,
+        color: painted?.color ?? 'var(--tc-grid-color)',
       }
     })
     return {

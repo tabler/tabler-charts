@@ -105,21 +105,23 @@ export interface ChartType<
    */
   readonly keyboard?: boolean
   /**
-   * How value labels (`valueLabels`) read this chart type, when not as bars
-   * or points: `marks: 'slice'` writes each value as its share, inside its
-   * slice; `marks: 'cell'` writes it in the middle of its mark. `format`
-   * names the number format of the values in the options (by default a label
-   * shows the text of the tooltip).
-   */
-  /**
    * How the chart's marks turn to new data in the DOM, where CSS cannot
    * animate them (arcs sweeping to their new angles). A chart in the page
    * installs it; it is part of the type, not of a module that loads, so it
    * ships only with the types that use it.
    */
   readonly sweep?: Features['sweep']
+  /**
+   * How value labels (`valueLabels`) read this chart type, when not as bars
+   * or points: `marks: 'slice'` writes each value as its share, inside its
+   * slice; `marks: 'cell'` writes it in the middle of its mark. `format`
+   * names the number format of the values in the options (by default a label
+   * shows the text of the tooltip). `own` tells when the chart type writes
+   * its values itself, so they get no labels as well.
+   */
   readonly valueLabels?: {
     marks?: 'slice' | 'cell'
+    own?(model: M): boolean
     format?(model: M): NumberFormat | undefined
   }
   /**
@@ -613,6 +615,9 @@ const sameKind = (a: ChartType<never>, b: ChartType<never>): boolean =>
 
 /** The chart on each element. */
 const mounted = /* @__PURE__ */ new WeakMap<Element, Chart<object>>()
+/** The chart on an element, if any. */
+export const chartOf = (element: Element | null): Chart<object> | undefined =>
+  element ? mounted.get(element) : undefined
 
 /**
  * A chart bound to a DOM element: measures its container, renders SVG into
@@ -712,6 +717,11 @@ export class Chart<O extends object = object> {
   /** Current configuration. */
   get config(): ChartConfig<O> {
     return this.#cfg
+  }
+
+  /** Whether `destroy()` was called, also by another chart that took the element. */
+  get destroyed(): boolean {
+    return this.#destroyed
   }
 
   /** Size of the last render. */

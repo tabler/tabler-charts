@@ -14,7 +14,7 @@ export function listenPointer(chart: Chart<object>): (() => void) | undefined {
   if (listening.has(chart) || typeof el.addEventListener !== 'function') return undefined
   listening.add(chart)
   const local = (event: MouseEvent) => {
-    const svg = el.querySelector('svg.tc-chart')
+    const svg = el.querySelector(':scope > svg.tc-chart')
     if (!svg) return undefined
     const { width, height } = chart.size
     return toChartPoint(svg, event.clientX, event.clientY, width, height)
@@ -23,7 +23,8 @@ export function listenPointer(chart: Chart<object>): (() => void) | undefined {
   // the chart: hovering it clears the highlight, so the tooltip never covers it.
   const offChart = ({ target }: Event) =>
     target !== el &&
-    (target as Element | null)?.closest?.('svg.tc-chart') !== el.querySelector('svg.tc-chart')
+    (target as Element | null)?.closest?.('svg.tc-chart') !==
+      el.querySelector(':scope > svg.tc-chart')
   const onLeave = (event: PointerEvent) => {
     // On touch, keep the last highlight after the finger lifts.
     if (event.pointerType !== 'touch' && chart.highlightSource === 'pointer') {

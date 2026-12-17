@@ -124,6 +124,18 @@ export function legend(): ChartPlugin {
       /** Space between the chart and a legend beside it. */
       const gap = () => Number.parseFloat(getComputedStyle(host).columnGap) || 0
 
+      /**
+       * Whether a legend beside the chart leaves it two thirds of the container.
+       * Measured where the legend stands: moved, it would lose the keyboard focus.
+       */
+      const fitsBeside = (position: string) => {
+        if (!el) return false
+        el.dataset.position = position
+        place()
+        legendBeside(host, after ? 'end' : 'start')
+        return (el.offsetWidth + gap()) * 3 <= host.clientWidth
+      }
+
       return {
         beforeRender({ config, legend, hidden }) {
           if (!legend.show || typeof document === 'undefined') {
@@ -146,9 +158,9 @@ export function legend(): ChartPlugin {
           const auto = position === 'auto' || position === 'auto-left'
           const beside = auto ? (position === 'auto' ? 'right' : 'left') : position
           // Beside the chart, sides swap in a right-to-left chart.
-          put((chart.rtl && MIRROR[beside]) || beside)
+          const at = (chart.rtl && MIRROR[beside]) || beside
           // Beside the chart when it keeps two thirds of the container, else below it.
-          if (auto && (el.offsetWidth + gap()) * 3 > host.clientWidth) put('bottom')
+          put(auto && !fitsBeside(at) ? 'bottom' : at)
         },
         // With its margin: the gap to the chart is taken from the container too.
         reservedHeight() {
