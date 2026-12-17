@@ -94,7 +94,7 @@ export function tooltip(): ChartPlugin {
           const shown = tip
           const turn = ++turns
           waiting.push(() => {
-            const svg = el.querySelector('svg.tc-chart')
+            const svg = el.querySelector(':scope > svg.tc-chart')
             // A later render of this chart, or its end, overtook this one.
             if (!svg || turn !== turns) return undefined
             const { width, height } = chart.size

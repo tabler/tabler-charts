@@ -64,6 +64,10 @@ const own = (config: ChartConfig<object>): unknown[] => {
 const wanted = (config: ChartConfig<object>): boolean =>
   !!config.valueLabels || own(config).includes(true)
 
+/** The value a label writes on the mark of an item, if any. */
+const markedOf = ({ marked, value }: HitItem): number | null =>
+  marked === undefined ? value : marked
+
 /** The labels layer of a chart, or `null` when nothing gets one. */
 export function valueLabels(
   config: ChartConfig<object>,
@@ -75,6 +79,7 @@ export function valueLabels(
   const { fontSize, locale } = ctx
   // What the chart type says about its marks (slices, cells) and its number format.
   const spec = config.type.valueLabels
+  if (spec?.own?.(config as never)) return null
   const pie = spec?.marks === 'slice'
   const cell = spec?.marks === 'cell'
   const stacked = !!(config as { stacked?: unknown }).stacked
@@ -108,8 +113,9 @@ export function valueLabels(
   for (let i = 0; i < interaction.count; i++) {
     const hit = interaction.hitIndex(i)
     for (const item of hit?.items ?? []) {
-      if (item.value === null || item.y === null || !hit) continue
-      total += Math.abs(item.value)
+      const value = markedOf(item)
+      if (value === null || item.y === null || !hit) continue
+      total += Math.abs(value)
       if (item.box) marks.push(item.box)
       if (!isLabelled(item.seriesIndex)) continue
       if (!pie && !item.box && options.points !== 'all') last.set(item.seriesIndex, items.length)
@@ -124,7 +130,7 @@ export function valueLabels(
     const { box, outside } = item
     // Nothing to label: the point, or all of the bar, is past the axis.
     if (outside && !(box?.width && box.height)) return
-    const value = item.value as number
+    const value = markedOf(item) as number
     const share = value / (total || 1)
     const text = format ? format(pie ? share : value) : item.text
     const width = estimateTextWidth(text, fontSize) + 2 * inset

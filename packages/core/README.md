@@ -367,7 +367,7 @@ chart.highlightIndex(2)               // as keyboard navigation does
 chart.highlightLabel('Mar')           // by label; out of view, it shows once the chart has it
 chart.clearHighlight()
 chart.resize()
-chart.destroy()
+chart.destroy()                       // chart.destroyed is true from now on
 
 const off = chart.on('hover', ({ hit }) => {}) // also: click, legend-toggle, render
 ```

@@ -9,6 +9,11 @@ export interface HitItem {
   /** Custom series color, if one was set. */
   color?: string
   value: number | null
+  /**
+   * What a value label writes on the mark, when that is not `value`: the sum
+   * of several series that share a mark, or `null` for a mark left blank.
+   */
+  marked?: number | null
   /** Value formatted for display (tooltips). */
   text: string
   /**

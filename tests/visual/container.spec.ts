@@ -55,3 +55,36 @@ test('a legend beside the chart and the tooltip stay when the page sets the clas
   })
   await check()
 })
+
+test('a legend that moves below a narrow chart keeps the keyboard focus', async ({ page }) => {
+  await page.goto('/sandbox.html')
+  await page.locator('body[data-ready]').waitFor({ state: 'attached' })
+  await page.evaluate(() => {
+    const el = document.createElement('tabler-chart') as HTMLElement & { options: object }
+    el.id = 'narrow'
+    el.style.cssText = 'width: 240px; margin: 40px'
+    el.setAttribute('type', 'line')
+    el.options = {
+      data: {
+        labels: ['Mon', 'Tue', 'Wed'],
+        series: [
+          { name: 'Northern region', values: [3, 5, 4] },
+          { name: 'Southern region', values: [2, 3, 5] },
+        ],
+      },
+      height: 200,
+      animate: false,
+      legend: { position: 'auto-left' },
+    }
+    document.body.prepend(el)
+  })
+  await expect(page.locator('#narrow .tc-legend')).toHaveAttribute('data-position', 'bottom')
+  const entry = page.locator('#narrow .tc-legend-item').first()
+  await entry.focus()
+  // Each press draws the chart again.
+  for (const pressed of ['false', 'true']) {
+    await page.keyboard.press('Enter')
+    await expect(entry).toHaveAttribute('aria-pressed', pressed)
+    await expect(entry).toBeFocused()
+  }
+})

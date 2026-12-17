@@ -347,4 +347,23 @@ describe('downloadChart()', () => {
     await downloadChart(chart, { format: 'svg', filename: 'sales/q1' })
     expect(saved?.download).toBe('salesq1.svg')
   })
+
+  test('a chart without a title is saved as "chart"', async () => {
+    const { el, chart } = mount()
+    chart.update({ title: undefined } as never)
+    flush()
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:chart', revokeObjectURL: vi.fn() }),
+    )
+    const names: string[] = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download)
+    })
+    const svg = el.querySelector('svg.tc-chart') as SVGSVGElement
+    for (const target of [chart, el, svg]) await downloadChart(target, { format: 'svg' })
+    expect(names).toEqual(['chart.svg', 'chart.svg', 'chart.svg'])
+  })
 })

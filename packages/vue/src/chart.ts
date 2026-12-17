@@ -68,6 +68,12 @@ function setup<O extends object>(fixedType: ChartType<O> | undefined) {
   return (props: Record<string, unknown>, { attrs, emit, expose }: SetupContext<ChartEmits>) => {
     // Ids from useId() match between the server and the client, so hydration lines up.
     const id = idFrom(useId() ?? '')
+    /** `@select` of a map, an option of the chart that Vue passes as a listener (or a list of them). */
+    const onSelect = (...args: unknown[]) => {
+      for (const listener of [attrs.onSelect].flat()) {
+        if (typeof listener === 'function') listener(...args)
+      }
+    }
     const config = (): ChartConfig<O> => {
       const out: Record<string, unknown> = {}
       for (const [key, value] of Object.entries(attrs)) {
@@ -77,6 +83,8 @@ function setup<O extends object>(fixedType: ChartType<O> | undefined) {
         // Vue passes an attribute without a value, such as `stacked`, as no text.
         out[name] = value === '' ? bareOption(name) : toRaw(value)
       }
+      // The same function every time, so a new listener is no new option.
+      if (attrs.onSelect) out.onSelect = onSelect
       out.data = toRaw(props.data)
       out.type = fixedType ?? toRaw(props.type)
       out.id ??= id

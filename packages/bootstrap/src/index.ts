@@ -38,7 +38,9 @@ const pending = new WeakSet<Element>()
 
 /** The chart created for an element by `init()`, if any; `O` types its options (e.g. `LineOptions`). */
 export function getChart<O extends object = object>(element: Element): Chart<O> | undefined {
-  return charts.get(element) as Chart<O> | undefined
+  const chart = charts.get(element)
+  // Destroyed by the page, or by another chart on the same element.
+  return chart?.destroyed ? undefined : (chart as Chart<O> | undefined)
 }
 
 /** Destroy the chart of an element (it can be initialized again later). */
@@ -90,7 +92,7 @@ function setup(
   element: HTMLElement,
   known: Readonly<Record<string, ChartType<never>>>,
 ): Chart<object> | Promise<Chart<object> | undefined> | undefined {
-  const existing = charts.get(element)
+  const existing = getChart(element)
   if (existing || pending.has(element)) return existing
   const name = element.dataset.tcChart ?? ''
   const type = known[name] as ChartType<object> | undefined
@@ -157,7 +159,7 @@ export function observe(root: Element = document.body, options: InitOptions = {}
     for (const record of records) {
       // A chart changing its own content (every hover, every update) adds no charts.
       const owner = (record.target as Element).closest?.(SELECTOR)
-      if (owner && charts.has(owner)) continue
+      if (owner && getChart(owner)) continue
       for (const node of record.removedNodes) {
         if (!(node instanceof Element)) continue
         if (charts.has(node)) dispose(node)

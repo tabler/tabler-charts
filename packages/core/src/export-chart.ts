@@ -11,7 +11,7 @@
  * without carrying them into every bundle: the `/export` entry registers the
  * `download` menu's saver on top.
  */
-import { type Chart, chartModel, type TableContext } from './chart.ts'
+import { type Chart, chartModel, chartOf, type TableContext } from './chart.ts'
 import { type CartesianOptions, seriesTable } from './charts/cartesian.ts'
 import { round } from './layout.ts'
 import { swatchSVG } from './swatch.ts'
@@ -373,9 +373,10 @@ export async function downloadChart(
       : format === 'svg'
         ? new Blob([exportSVG(target, options)], { type: 'image/svg+xml' })
         : await exportImage(target, { ...options, type: `image/${format}` })
-  const name = (options.filename ?? svg.getAttribute('aria-label') ?? 'chart')
-    .replace(/[\\/:*?"<>|]+/g, '')
-    .trim()
+  // A chart without a title is named after its type and series for screen readers, not for files.
+  const chart = 'config' in target ? target : chartOf(svg.parentElement)
+  const title = chart ? chart.config.title : svg.getAttribute('aria-label')
+  const name = (options.filename ?? title ?? 'chart').replace(/[\\/:*?"<>|]+/g, '').trim()
   const link = svg.ownerDocument.createElement('a')
   link.href = URL.createObjectURL(blob)
   link.download = `${name || 'chart'}.${format === 'jpeg' ? 'jpg' : format}`

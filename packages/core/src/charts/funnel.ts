@@ -304,4 +304,5 @@ export const funnel: ChartType<FunnelOptions> = {
   clean: cleanData(cleanStages),
   render: renderFunnel,
   table: funnelTable,
+  valueLabels: { own: (options) => options.labels !== false },
 }

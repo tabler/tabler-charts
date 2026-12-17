@@ -190,3 +190,27 @@ describe('data API', () => {
     stop()
   })
 })
+
+describe('a chart destroyed by the page', () => {
+  const declare = () => {
+    document.body.innerHTML = `<div data-tc-chart="line" data-tc-data='${JSON.stringify(data)}'></div>`
+    return document.body.firstElementChild as HTMLElement
+  }
+
+  test('is made again by init()', async () => {
+    const el = declare()
+    const [first] = await init()
+    first?.destroy()
+    expect(getChart(el)).toBeUndefined()
+    const [second] = await init()
+    expect(second).not.toBe(first)
+    expect(getChart(el)).toBe(second)
+    expect(el.querySelector('svg.tc-chart')).not.toBeNull()
+  })
+
+  test('a live one is left alone', async () => {
+    declare()
+    const [first] = await init()
+    expect((await init())[0]).toBe(first)
+  })
+})
