@@ -117,11 +117,13 @@ export interface ChartType<
    * slice; `marks: 'cell'` writes it in the middle of its mark. `format`
    * names the number format of the values in the options (by default a label
    * shows the text of the tooltip). `own` tells when the chart type writes
-   * its values itself, so they get no labels as well.
+   * its values itself, so they get no labels as well. `scaled` tells when the
+   * colors of the marks show values, not series: badges keep the series color.
    */
   readonly valueLabels?: {
     marks?: 'slice' | 'cell'
     own?(model: M): boolean
+    scaled?(model: M): boolean
     format?(model: M): NumberFormat | undefined
   }
   /**

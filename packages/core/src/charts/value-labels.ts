@@ -37,6 +37,7 @@ const GAP = 4
 interface Placed {
   key: string
   series: number
+  color: string | undefined
   text: string
   x: number
   y: number
@@ -68,6 +69,17 @@ const wanted = (config: ChartConfig<object>): boolean =>
 const markedOf = ({ marked, value }: HitItem): number | null =>
   marked === undefined ? value : marked
 
+/**
+ * The way a bar grows on the screen, along x or y: 1 is right or down. It is
+ * read from the bar itself, whose anchor is its data end. A bar with no length
+ * has no such end: its sign tells.
+ */
+function growth({ x, y, value }: HitItem, box: Rect, horizontal: boolean, rtl?: boolean): number {
+  const past = horizontal ? x - box.x - box.width / 2 : (y as number) - box.y - box.height / 2
+  if (Math.abs(past) > 0.01) return Math.sign(past)
+  return (value ?? 0) < 0 === (horizontal && !rtl) ? -1 : 1
+}
+
 /** The labels layer of a chart, or `null` when nothing gets one. */
 export function valueLabels(
   config: ChartConfig<object>,
@@ -82,7 +94,8 @@ export function valueLabels(
   if (spec?.own?.(config as never)) return null
   const pie = spec?.marks === 'slice'
   const cell = spec?.marks === 'cell'
-  const stacked = !!(config as { stacked?: unknown }).stacked
+  // Colors that show a value are not those of the series: a badge leaves them.
+  const scaled = spec?.scaled?.(config as never)
   const format = options.format
     ? formatNumber(options.format, locale)
     : pie
@@ -134,6 +147,9 @@ export function valueLabels(
     const share = value / (total || 1)
     const text = format ? format(pie ? share : value) : item.text
     const width = estimateTextWidth(text, fontSize) + 2 * inset
+    // Nor is the color of what stands beside a series' mark (the target of a bullet).
+    const main = hit.items.find((other) => other.seriesIndex === item.seriesIndex) === item
+    const color = scaled || !main ? undefined : item.color
     const at = (x: number, y: number, inside: boolean): Placed => {
       // A point's label at the plot's edge (the last point) moves in.
       if (!item.box && !pie) {
@@ -142,6 +158,7 @@ export function valueLabels(
       return {
         key,
         series: item.seriesIndex,
+        color,
         text,
         x,
         y,
@@ -156,18 +173,15 @@ export function valueLabels(
       candidates.push(at(item.x, y, true))
     } else if (box) {
       const horizontal = hit.axis === 'y'
-      const down = value < 0
-      if (!stacked && !cell) {
+      if (!item.stacked && !cell) {
         // Beyond the bar's end, then just inside it.
-        const reach = (horizontal ? width / 2 : height / 2) + GAP
-        const sign = down ? 1 : -1
-        const along = y + sign * reach
-        // Sideways, bars grow to the right, or to the left in a right-to-left chart.
-        const side = ctx.rtl ? -sign : sign
+        const reach =
+          growth(item, box, horizontal, ctx.rtl) * ((horizontal ? width : height) / 2 + GAP)
+        const along = y + reach
         // A bar cut at the edge of the plot goes on there: its label stays inside.
         if (!outside) {
           candidates.push(
-            horizontal ? at(item.x - side * reach, y, false) : at(item.x, along, false),
+            horizontal ? at(item.x + reach, y, false) : at(item.x, along, false),
             // A label wider than its bar may lean off a taller neighbour.
             ...(horizontal
               ? []
@@ -177,9 +191,7 @@ export function valueLabels(
                 ]),
           )
         }
-        candidates.push(
-          horizontal ? at(item.x + side * reach, y, true) : at(item.x, y - sign * reach, true),
-        )
+        candidates.push(horizontal ? at(item.x - reach, y, true) : at(item.x, y - reach, true))
       } else {
         candidates.push(at(box.x + box.width / 2, box.y + box.height / 2, true))
       }
@@ -216,7 +228,11 @@ export function valueLabels(
     { key: 'value-labels', class: 'tc-value-labels', 'aria-hidden': 'true' },
     placed.map((p) => {
       const series = ['tc-series', `tc-series-${p.series + 1}`]
-      const style = `transform:translate(${round(p.x)}px,${round(p.y)}px)`
+      // A map, so a color from data cannot inject CSS (see normalizeStyle).
+      const style = {
+        transform: `translate(${round(p.x)}px,${round(p.y)}px)`,
+        '--tc-series-color': p.color,
+      }
       const text = (attrs: object) =>
         h('text', { ...attrs, 'text-anchor': 'middle', dy: '0.35em' }, p.text)
       return badge

@@ -757,7 +757,7 @@ export function categoryInteraction(
     seriesIndex: number,
     index: number,
     value: number,
-  ) => { x: number; y: number; box?: Rect; color?: string },
+  ) => Pick<HitItem, 'x' | 'box' | 'color' | 'stacked'> & { y: number },
   markAt?: (x: number, y: number, index: number) => number | undefined,
 ): Interaction {
   const { area, x, labels, horizontal } = layout

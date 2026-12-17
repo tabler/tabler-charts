@@ -196,7 +196,7 @@ export const bar: ChartType<BarOptions> = {
         // The bar's box, for value labels inside it.
         const lo = Math.min(end, base)
         const length = Math.abs(end - base)
-        return horizontal
+        const mark = horizontal
           ? {
               x: end,
               y: left + barWidth / 2,
@@ -207,6 +207,7 @@ export const bar: ChartType<BarOptions> = {
               y: end,
               box: { x: left, y: lo, width: barWidth, height: length },
             }
+        return inStack(seriesIndex) ? { ...mark, stacked: true } : mark
       },
       (px, py, i) => {
         // Pointer position across the categories and along the values.

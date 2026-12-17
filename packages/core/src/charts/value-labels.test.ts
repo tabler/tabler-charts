@@ -1,14 +1,23 @@
 import { describe, expect, test } from 'vitest'
-import { type ChartConfig, chartToString } from '../chart.ts'
+import {
+  type ChartConfig,
+  type ChartType,
+  chartToString,
+  type RenderContext,
+  type RenderResult,
+} from '../chart.ts'
 import { features } from '../features.ts'
 import '../line.ts'
 import '../value-labels.ts'
 import { bar } from './bar.ts'
+import { bullet } from './bullet.ts'
 import { calendar } from './calendar.ts'
+import { candlestick } from './candlestick.ts'
 import { funnel } from './funnel.ts'
 import { heatmap } from './heatmap.ts'
 import { line } from './line.ts'
 import { donut, pie } from './pie.ts'
+import { sankey } from './sankey.ts'
 import { scatter } from './scatter.ts'
 import { treemap } from './treemap.ts'
 
@@ -27,7 +36,7 @@ interface Label {
 function valueLabels(svg: string): Label[] {
   return [
     ...svg.matchAll(
-      /class="tc-value-label[^"]*" style="transform:translate\(([-\d.]+)px,([-\d.]+)px\)"[^>]*>([^<]*)</g,
+      /class="tc-value-label[^"]*" style="transform:translate\(([-\d.]+)px,([-\d.]+)px\)[^>]*>([^<]*)</g,
     ),
   ].map(([, x, y, text]) => ({ text: text as string, x: Number(x), y: Number(y) }))
 }
@@ -346,5 +355,137 @@ describe('value labels say what their mark shows', () => {
     ]
     expect(texts({ type, data })).toEqual([])
     expect(texts({ type, data, labels: false }).length).toBeGreaterThan(0)
+  })
+})
+
+describe('value labels read their mark from the hit', () => {
+  const signs = { labels: ['a', 'b'], series: [{ name: 's', values: [4, -3] }] }
+
+  /** The data end and the base of each bar, caught on their way to the labels. */
+  const endsOf = (config: Record<string, unknown>) => {
+    const items: {
+      x: number
+      y: number
+      box: { x: number; y: number; width: number; height: number }
+    }[] = []
+    const type = {
+      ...bar,
+      render(options: never, ctx: RenderContext) {
+        const out = (bar as ChartType<never>).render(options, ctx) as RenderResult
+        for (let i = 0; i < 2; i++) items.push(out.interaction?.hitIndex(i)?.items[0] as never)
+        return out
+      },
+    }
+    return { found: valueLabels(render({ ...config, type, data: signs })), items }
+  }
+
+  describe.each(['vertical', 'horizontal'])('%s bars', (orientation) => {
+    test.each([
+      ['', {}, false],
+      [' on a reversed axis', { min: 10, max: -10 }, false],
+      [', right to left', {}, true],
+      [' on a reversed axis, right to left', { min: 10, max: -10 }, true],
+    ])('labels past the data end%s', (_, y, rtl) => {
+      // Room past both ends, so a label never has to move in.
+      const { found, items } = endsOf({ orientation, y: { min: -10, max: 10, ...y }, rtl })
+      expect(found.map((l) => l.text)).toEqual(['4', '-3'])
+      found.forEach((label, i) => {
+        const { x, y, box } = items[i] as (typeof items)[number]
+        if (orientation === 'horizontal') {
+          const right = x > box.x + box.width / 2
+          if (right) expect(label.x).toBeGreaterThan(box.x + box.width)
+          else expect(label.x).toBeLessThan(box.x)
+        } else {
+          const down = y > box.y + box.height / 2
+          if (down) expect(label.y).toBeGreaterThan(box.y + box.height)
+          else expect(label.y).toBeLessThan(box.y)
+        }
+      })
+    })
+  })
+
+  test('a bar on the second axis, beside a stack, is labelled past its end', () => {
+    const svg = render({
+      type: bar,
+      stacked: true,
+      y2: { min: 0, max: 60 },
+      data: {
+        labels: ['a'],
+        series: [
+          { name: 's', values: [4] },
+          { name: 't', values: [6] },
+          { name: 'u', values: [40], axis: 'y2' },
+        ],
+      },
+    })
+    const tops = [...svg.matchAll(/class="tc-bar"[^>]*? d="([^"]+)"/g)].map(([, d]) =>
+      Math.min(
+        ...[...(d as string).matchAll(/[ML][-\d.]+,([-\d.]+)|V([-\d.]+)/g)].map((m) =>
+          Number(m[1] ?? m[2]),
+        ),
+      ),
+    )
+    const [low, high, alone] = valueLabels(svg) as [Label, Label, Label]
+    expect(low.y).toBeGreaterThan(tops[0] as number)
+    expect(high.y).toBeGreaterThan(tops[1] as number)
+    expect(alone.y).toBeLessThan(tops[2] as number)
+  })
+
+  /** The color each badge sets, `undefined` for the palette color of its series. */
+  const badges = (config: Record<string, unknown>) =>
+    [
+      ...render({ valueLabels: { badge: true, points: 'all' }, ...config }).matchAll(
+        /class="tc-value-badge [^"]*" style="transform:[^;"]*(?:;--tc-series-color:([^"]*))?"/g,
+      ),
+    ].map(([, color]) => color)
+
+  test('badges take the color of the series, or of the point', () => {
+    const values = [3, 5, -4]
+    const data = (more: object) => ({
+      labels: ['a', 'b', 'c'],
+      series: [{ name: 's', values, ...more }],
+    })
+    const own = ['#f0f', '#f0f', '#f0f']
+    expect(badges({ type: line, data: data({ color: '#f0f' }) })).toEqual(own)
+    expect(badges({ type: bar, y: { min: -10, max: 10 }, data: data({ color: '#f0f' }) })).toEqual(
+      own,
+    )
+    expect(badges({ type: line, data: data({}) })).toEqual([undefined, undefined, undefined])
+    const threshold = { value: 0, color: 'red' }
+    expect(badges({ type: line, data: data({ threshold }) })).toEqual([undefined, undefined, 'red'])
+  })
+
+  test('badges of a candlestick and a sankey take the color of their mark', () => {
+    const candles = badges({
+      type: candlestick,
+      data: [{ x: 'a', open: 2, high: 9, low: 1, close: 8 }],
+    })
+    expect(candles.length).toBeGreaterThan(1)
+    expect(new Set(candles).size).toBe(1)
+    expect(candles[0]).toContain('--tc-up-color')
+    const nodes = [
+      { name: 'A', color: '#f0f' },
+      { name: 'B', color: '#0ff' },
+    ]
+    const links = [{ from: 'A', to: 'B', value: 5 }]
+    const flows = badges({ type: sankey, data: { nodes, links } })
+    expect(flows).toContain('#f0f')
+    expect(flows).toContain('#0ff')
+  })
+
+  test('badges keep the series color where the mark is colored by value', () => {
+    const cells = badges({ type: heatmap, data: { labels, series: series(1) } })
+    expect(cells).toEqual([undefined, undefined, undefined, undefined])
+    const tiles = [
+      { name: 'A', value: 6 },
+      { name: 'B', value: 4 },
+    ]
+    expect(badges({ type: treemap, labels: false, colorBy: 'value', data: tiles })).toEqual([
+      undefined,
+      undefined,
+    ])
+    // The target beside the bar of a bullet is in the color of the text.
+    const bullets = [{ name: 'A', value: 50, max: 100, target: 80, color: '#f0f' }]
+    expect(badges({ type: bullet, data: bullets })).toEqual(['#f0f', undefined])
   })
 })
