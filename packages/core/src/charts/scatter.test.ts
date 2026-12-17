@@ -308,6 +308,32 @@ describe('scatter', () => {
     })
   })
 
+  test('a bubble on a larger one is hit, and the larger one around it', () => {
+    const points = [
+      { x: 5, y: 5, size: 100, label: 'large' },
+      { x: 5.1, y: 5.1, size: 1, label: 'small' },
+      { x: 0, y: 0, size: 1 },
+      { x: 10, y: 10, size: 1 },
+    ]
+    for (const order of [points, [...points].reverse()]) {
+      const interaction = interactionOf({ data: { series: [{ name: 'S', points: order }] } })
+      const at = (label: string) =>
+        [0, 1, 2, 3].map((i) => interaction.hitIndex(i)).find((hit) => hit?.label === label)
+          ?.highlight as { x: number; y: number }
+      const small = at('small')
+      expect(interaction.hitTest(small.x, small.y)?.label).toBe('small')
+      const large = at('large')
+      expect(interaction.hitTest(large.x - 12, large.y + 12)?.label).toBe('large')
+    }
+  })
+
+  test('a large dot is hit up to its edge', () => {
+    const points = [0, 5, 10].map((x) => ({ x, y: x }))
+    const interaction = interactionOf({ radius: 60, data: { series: [{ name: 'S', points }] } })
+    const mark = interaction.hitIndex(1)?.highlight as { x: number; y: number }
+    expect(interaction.hitTest(mark.x + 58, mark.y)).not.toBeNull()
+  })
+
   test('finds the nearest of many points quickly', () => {
     const many = {
       series: [

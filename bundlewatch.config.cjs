@@ -15,7 +15,7 @@ module.exports = {
     { path: '.size/core-pie.js', maxSize: '10.25KB' },
     { path: '.size/core-gauge.js', maxSize: '10KB' },
     { path: '.size/core-radar.js', maxSize: '10.75KB' },
-    { path: '.size/core-sankey.js', maxSize: '9.25KB' },
+    { path: '.size/core-sankey.js', maxSize: '9.5KB' },
     { path: '.size/core-parliament.js', maxSize: '8.5KB' },
     { path: '.size/core-percentage-bar.js', maxSize: '7.5KB' },
     { path: '.size/core-bullet.js', maxSize: '7.5KB' },

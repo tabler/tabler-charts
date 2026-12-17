@@ -290,6 +290,8 @@ The shares on the slices of a `pie` or `donut` are white with a dark halo in bot
 
 A chart type of your own gets labels from its hits like the built-in ones. Its `valueLabels` says what its marks are, when not bars or points (`{ marks: 'slice' }` for shares inside slices, `{ marks: 'cell' }` for values in the middle of cells), and where its number format is (`{ format: (options) => options.format }`). A hit item with a `box` is a bar, with its `x` and `y` at the end it grows to; `stacked: true` on the item makes it a segment of a stack, with its label in the middle.
 
+Pointing at a legend entry fades every mark of another entry. A mark belongs to the entry in its color slot (`tc-series-{n}`). When the legend of your type lists something else, such as ranges of values, put the key of the entry on the mark (`data-entry`) and on its hit item (`entry`, for the value label). An empty key is a mark that several entries share: it never fades.
+
 ### Right to left
 
 `rtl` mirrors line, area, bar, range bar, candlestick, scatter, heatmap, sparkline, sankey and percentage bar charts for right-to-left pages: the value axis on the right, categories from the right, flows running to the left, the arrow keys following the screen. The legend, the tooltip and the download menu follow the chart: they read right to left (the menu in the left corner) even on a left-to-right page.

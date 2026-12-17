@@ -5,6 +5,7 @@ import {
   formatDate,
   formatDetail,
   formatNumber,
+  type Locale,
   type NumberFormat,
 } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
@@ -89,7 +90,7 @@ export interface CalendarOptions {
   radius?: number
   /** Format of the values (tooltip, table). */
   format?: NumberFormat
-  /** Format of the day in the tooltip and the table. Defaults to e.g. "Oct 26, 2026". */
+  /** Format of the day in the tooltip and the table, the same in every time zone. Defaults to e.g. "Oct 26, 2026". */
   dateFormat?: DateFormat
   /** Month names above the columns where a month begins. */
   x?: { show?: boolean; format?: (date: Date) => string }
@@ -123,6 +124,24 @@ const dayOf = (ms: number, utc: boolean): number => {
 
 /** The calendar day as a date at UTC midnight (format it with `timeZone: 'UTC'`). */
 const dateOf = (day: number): Date => new Date(day * DAY)
+
+/**
+ * A formatter of calendar days. `Intl` options read the day in UTC, whatever
+ * the time zone of the reader. A function gets a moment in the middle of the
+ * day that is on this day both in UTC and in local time, so it may read either.
+ */
+function dayFormat(format: DateFormat, locale: Locale): (day: number) => string {
+  if (typeof format !== 'function') {
+    const read = formatDate({ ...format, timeZone: 'UTC' }, locale)
+    return (day) => read(day * DAY)
+  }
+  return (day) => {
+    const noon = day * DAY + DAY / 2
+    return format(new Date(noon + new Date(noon).getTimezoneOffset() * 30_000))
+  }
+}
+
+const DATE: DateFormat = { year: 'numeric', month: 'short', day: 'numeric' }
 
 /** Weekday of a day number, `0` Sunday … `6` Saturday (day 0 was a Thursday). */
 const weekday = (day: number): number => (((day + 4) % 7) + 7) % 7
@@ -247,15 +266,11 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
   const visible = series.filter((s) => !ctx.hidden.has(keyOf(s)))
   const value = formatNumber(options.format, locale)
   const detail = formatDetail(options.format, locale)
-  const dates = { timeZone: 'UTC' as const }
-  const title = formatDate(
-    options.dateFormat ?? { year: 'numeric', month: 'short', day: 'numeric', ...dates },
-    locale,
-  )
-  const month = options.x?.format ?? formatDate({ month: 'short', ...dates }, locale)
-  const dayName = options.y?.format ?? formatDate({ weekday: 'short', ...dates }, locale)
-  const year = formatDate({ year: 'numeric', ...dates }, locale)
-  const shortYear = formatDate({ year: '2-digit', ...dates }, locale)
+  const title = dayFormat(options.dateFormat ?? DATE, locale)
+  const month = dayFormat(options.x?.format ?? { month: 'short' }, locale)
+  const dayName = dayFormat(options.y?.format ?? { weekday: 'short' }, locale)
+  const year = dayFormat({ year: 'numeric' }, locale)
+  const shortYear = dayFormat({ year: '2-digit' }, locale)
 
   // Values by day, per series and in total (the shade), over the visible series.
   const totals = new Map<number, number | null>()
@@ -301,7 +316,7 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
   const low = scaleText.low ?? (stops ? value(lo) : 'Less')
   const high = scaleText.high ?? (stops ? value(hi) : 'More')
   // Day 3 (4 January 1970) was a Sunday: the row's weekday, on a date of that weekday.
-  const rowLabels = Array.from({ length: 7 }, (_, r) => dayName(dateOf(3 + ((weekStart + r) % 7))))
+  const rowLabels = Array.from({ length: 7 }, (_, r) => dayName(3 + ((weekStart + r) % 7)))
   const left = showY
     ? axisSize(
         'left',
@@ -313,9 +328,10 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
   // Bands are named by their years, in the corner over the weekday names.
   const multi = bands.length > 1
   const bandLabels = bands.map((band) => {
-    const a = dateOf(band.start)
-    const b = dateOf(band.end)
-    return a.getUTCFullYear() === b.getUTCFullYear() ? year(a) : `${year(a)}–${shortYear(b)}`
+    const { start, end } = band
+    return dateOf(start).getUTCFullYear() === dateOf(end).getUTCFullYear()
+      ? year(start)
+      : `${year(start)}–${shortYear(end)}`
   })
   const named = multi && showX
   const yearWidth = named
@@ -365,7 +381,7 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
       const v = byDay[k]?.get(day) ?? null
       return {
         // Several series share the cell, which shows their sum.
-        ...(visible.length > 1 ? { marked: k ? null : (totals.get(day) ?? null) } : {}),
+        ...(visible.length > 1 ? { marked: k ? null : (totals.get(day) ?? null), entry: '' } : {}),
         name: s.name,
         seriesIndex: series.indexOf(s),
         value: v,
@@ -379,7 +395,7 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
     return {
       index: i,
       label: dateOf(day).toISOString().slice(0, 10),
-      title: title(dateOf(day)),
+      title: title(day),
       x,
       area: grid,
       items,
@@ -440,7 +456,7 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
         months.push({
           value: start,
           position: area.x + c * step + step / 2,
-          label: month(dateOf(start)),
+          label: month(start),
         })
       }
     }
@@ -565,10 +581,7 @@ function calendarTable(options: CalendarOptions, ctx: TableContext, limit: numbe
   const series = seriesOf(options.data).filter((s) => !ctx.hidden.has(keyOf(s)))
   const utc = options.utc === true
   const value = numberCell(options.format, ctx)
-  const read = formatDate(
-    options.dateFormat ?? { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' },
-    ctx.locale,
-  )
+  const read = dayFormat(options.dateFormat ?? DATE, ctx.locale)
   // Every day with an entry, in order (the grid's blank days say nothing).
   const days = new Map<number, (number | null)[]>()
   series.forEach((s, k) => {
@@ -583,14 +596,16 @@ function calendarTable(options: CalendarOptions, ctx: TableContext, limit: numbe
     }
   })
   const sorted = [...days.keys()].sort((a, b) => a - b)
-  const stamps = sorted.map((day) => dateOf(day).getTime())
-  const title = ctx.plain?.dates(stamps, true) ?? read
+  const plain = ctx.plain?.dates(
+    sorted.map((day) => day * DAY),
+    true,
+  )
   return {
     columns: ['', ...series.map((s) => s.name)],
     total: sorted.length,
     rows: sorted
       .slice(0, limit)
-      .map((day) => [title(dateOf(day).getTime()), ...(days.get(day) ?? []).map(value)]),
+      .map((day) => [plain ? plain(day * DAY) : read(day), ...(days.get(day) ?? []).map(value)]),
   }
 }
 
