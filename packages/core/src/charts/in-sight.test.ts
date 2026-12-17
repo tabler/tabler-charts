@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest'
 import { type ChartConfig, chartToString, renderChart } from '../chart.ts'
 import { hoverOverlay } from '../components/hover.ts'
-import { area, bar, candlestick, line, scatter } from '../index.ts'
+import { area, bar, candlestick, line, rangeBar, scatter } from '../index.ts'
 import type { Hit } from '../interaction.ts'
 import { renderToString } from '../render/string.ts'
 import { hitAnchor } from '../tooltip.ts'
@@ -30,11 +30,21 @@ const candles = [
   { x: 'd', open: 60, high: 90, low: 50, close: 80 },
 ]
 
+const ranges = [
+  { name: 'a', from: 10, to: 40 },
+  { name: 'b', from: 110, to: 130 },
+  { name: 'c', from: 2, to: 5 },
+  { name: 'd', from: 30, to: 60 },
+]
+
 const size = { width: 420, height: 200 }
 const full = (config: object) => ({ locale: 'en-US', ...config }) as ChartConfig<object>
 const render = (config: object) => renderChart(full(config), size, 'i')
 const hitOf = (config: object, index: number) => render(config).interaction?.hitIndex(index) as Hit
 const svgOf = (config: object) => chartToString(full(config), size)
+
+/** The same chart on an axis that runs the other way. */
+const reversed = { min: y.max, max: y.min }
 
 describe.each([
   ['line', { type: line, ...base }],
@@ -46,6 +56,13 @@ describe.each([
   ['stacked bar', { type: bar, ...stacked }],
   ['candlestick', { type: candlestick, data: candles, y }],
   ['scatter', { type: scatter, data: { series: [{ name: 'A', points }] }, y }],
+  ['range bar', { type: rangeBar, data: ranges, x: y }],
+  ['right-to-left range bar', { type: rangeBar, data: ranges, x: y, rtl: true }],
+  ['reversed line', { type: line, ...base, y: reversed }],
+  ['reversed bar', { type: bar, ...base, y: reversed }],
+  ['reversed stacked bar', { type: bar, ...stacked, y: reversed }],
+  ['reversed candlestick', { type: candlestick, data: candles, y: reversed }],
+  ['reversed range bar', { type: rangeBar, data: ranges, x: reversed }],
 ])('%s', (_, config) => {
   test.each([0, 1, 2, 3])('the hit of category %i stays in the plot', (index) => {
     const hit = hitOf(config, index)
@@ -55,8 +72,16 @@ describe.each([
       expect(item.x).toBeLessThanOrEqual(plot.x + plot.width)
       expect(item.y).toBeGreaterThanOrEqual(plot.y)
       expect(item.y).toBeLessThanOrEqual(plot.y + plot.height)
+      const { box } = item
+      if (!box) continue
+      expect(box.x).toBeGreaterThanOrEqual(plot.x)
+      expect(box.x + box.width).toBeLessThanOrEqual(plot.x + plot.width + 0.01)
+      expect(box.y).toBeGreaterThanOrEqual(plot.y)
+      expect(box.y + box.height).toBeLessThanOrEqual(plot.y + plot.height + 0.01)
     }
     const anchor = hitAnchor(hit)
+    expect(anchor.x).toBeGreaterThanOrEqual(plot.x)
+    expect(anchor.x).toBeLessThanOrEqual(plot.x + plot.width)
     expect(anchor.y).toBeGreaterThanOrEqual(plot.y)
     expect(anchor.y).toBeLessThanOrEqual(plot.y + plot.height)
     // The last of them is what the stack adds up to.
@@ -146,4 +171,76 @@ test('the crosshair of a percent stack reads the axis as its ticks do', () => {
       /^50(\.0+)?%$/,
     )
   }
+})
+
+describe('range bar', () => {
+  const x = { min: 0, max: 10 }
+  const chart = (data: object[], more: object = {}) => ({ type: rangeBar, data, x, ...more })
+  const labelled = (config: object) =>
+    [
+      ...svgOf({ valueLabels: true, ...config }).matchAll(
+        /class="tc-value-label([^"]*)" style="transform:translate\(([-\d.]+)px[^>]*>([^<]*)</g,
+      ),
+    ].map(([, cls, at, text]) => ({ text, at: Number(at), inside: !!cls?.includes('inside') }))
+
+  test('a range is outside when its end is, and its label stays inside', () => {
+    const config = chart([
+      { name: 'A', from: 2, to: 40 },
+      { name: 'B', from: -5, to: 5 },
+      { name: 'C', from: 12, to: 20 },
+    ])
+    const { area: plot, items } = hitOf(config, 0)
+    expect(items[0]).toMatchObject({ outside: true, text: '2 – 40' })
+    expect(items[0]?.x).toBeCloseTo(plot.x + plot.width)
+    // Cut where it starts: its end is in sight.
+    expect(hitOf(config, 1).items[0]).not.toHaveProperty('outside')
+    expect(hitOf(config, 1).items[0]?.box?.x).toBeCloseTo(plot.x)
+    // All of it is out of sight: told at the edge, with no label.
+    expect(hitOf(config, 2).items[0]).toMatchObject({ outside: true, box: { width: 0 } })
+    expect(labelled(config).map(({ text, inside }) => [text, inside])).toEqual([
+      ['2 – 40', true],
+      ['-5 – 5', false],
+    ])
+  })
+
+  test.each([
+    ['left to right', {}, 1],
+    ['right to left', { rtl: true }, -1],
+    ['reversed', { x: { min: 10, max: 0 } }, -1],
+    ['reversed, right to left', { x: { min: 10, max: 0 }, rtl: true }, 1],
+  ])('%s: the hit and its label are at the end of the range', (_, more, way) => {
+    const config = chart([{ name: 'A', from: 4, to: 6 }], more)
+    const [item] = hitOf(config, 0).items
+    const box = item?.box as { x: number; width: number }
+    expect(item?.x).toBeCloseTo(way > 0 ? box.x + box.width : box.x)
+    const [found] = labelled(config)
+    expect(found?.inside).toBe(false)
+    expect(Math.sign((found?.at as number) - (item?.x as number))).toBe(way)
+  })
+
+  test('the pointer finds a range out of sight only in a row that shows no other', () => {
+    for (const data of [
+      [
+        { name: 'A', from: 1, to: 3 },
+        { name: 'A', from: 12, to: 20 },
+        { name: 'B', from: 12, to: 20 },
+      ],
+      [
+        { name: 'A', from: 12, to: 20 },
+        { name: 'A', from: 1, to: 3 },
+        { name: 'B', from: 12, to: 20 },
+      ],
+    ]) {
+      const { interaction } = render(chart(data))
+      const { area: plot, y: first } = hitOf(chart(data), 0)
+      const right = plot.x + plot.width - 5
+      expect(interaction?.hitTest(right, first as number)?.items[0]?.text).toBe('1 – 3')
+      const second = interaction?.hitIndex(2)?.y as number
+      const hidden = interaction?.hitTest(right, second)
+      expect(hidden?.items[0]).toMatchObject({ text: '12 – 20', outside: true })
+      expect(hidden?.x).toBeCloseTo(plot.x + plot.width)
+      // The keyboard walks them all.
+      expect(interaction?.count).toBe(3)
+    }
+  })
 })

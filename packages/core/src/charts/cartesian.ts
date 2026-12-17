@@ -738,6 +738,30 @@ export function seriesAttrs(series: Series, index: number): Props {
   }
 }
 
+/**
+ * A mark as far as it is in sight along the value axis (`range`, in pixels).
+ * The scales run past the plot for a value beyond `min` or `max`: what is told
+ * about it stays at the edge, and it is `outside`.
+ */
+export function seenMark<P extends { x: number; y: number; box?: Rect }>(
+  point: P,
+  [r0, r1]: readonly [number, number],
+  horizontal: boolean,
+): P & { outside?: boolean } {
+  const along = horizontal ? 'x' : 'y'
+  const { at, outside } = inSight(point[along], r0, r1)
+  const placed: P & { outside?: boolean } = { ...point, [along]: at }
+  if (outside) placed.outside = true
+  const { box } = point
+  if (box) {
+    const size = horizontal ? 'width' : 'height'
+    const start = inSight(box[along], r0, r1).at
+    const end = inSight(box[along] + box[size], r0, r1).at
+    placed.box = { ...box, [along]: start, [size]: end - start }
+  }
+  return placed
+}
+
 /** Pixels around the plot area that still count as hovering it. */
 const HOVER_SLOP = 8
 
@@ -792,23 +816,6 @@ export function categoryInteraction(
     return cursor
   }
 
-  // The scales run past the plot for a value beyond `min` or `max`: what is
-  // told about it stays at the edge.
-  const seen = <P extends { x: number; y: number; box?: Rect }>(point: P): P => {
-    const along = horizontal ? 'x' : 'y'
-    const { at, outside } = inSight(point[along], r0, r1)
-    const placed: P & { outside?: boolean } = { ...point, [along]: at }
-    if (outside) placed.outside = true
-    const { box } = point
-    if (box) {
-      const size = horizontal ? 'width' : 'height'
-      const start = inSight(box[along], r0, r1).at
-      const end = inSight(box[along] + box[size], r0, r1).at
-      placed.box = { ...box, [along]: start, [size]: end - start }
-    }
-    return placed
-  }
-
   const hitAt = (index: number): Hit => {
     const start = x.at(index)
     const center = start + x.bandwidth / 2
@@ -820,7 +827,10 @@ export function categoryInteraction(
       if (ctx.hidden.has(seriesKey(series))) return
       const raw = series.values[index]
       const value = plottable(raw, axes[seriesIndex]) ? raw : null
-      const point = value === null ? empty : seen(anchor(seriesIndex, index, value))
+      const point =
+        value === null
+          ? empty
+          : seenMark(anchor(seriesIndex, index, value), layout.y.range, horizontal)
       const item: HitItem = {
         name: series.name,
         seriesIndex,
