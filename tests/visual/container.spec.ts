@@ -129,3 +129,33 @@ for (const position of ['right', 'left', 'auto']) {
     }
   })
 }
+
+test('a token set on the container reaches every chart type', async ({ page }) => {
+  await page.goto('/sandbox.html')
+  await page.locator('body[data-ready]').waitFor({ state: 'attached' })
+  const read = (tag: string, css: string) =>
+    page.evaluate(
+      ([name, style]) => {
+        const draw = (type: string, data: object, mark: string) => {
+          const el = document.createElement(name) as HTMLElement & { options: object }
+          el.style.cssText = `display:block;width:300px;${style}`
+          el.setAttribute('type', type)
+          el.options = { data, height: 100, animate: false }
+          document.body.append(el)
+          const found = (el.shadowRoot ?? el).querySelector(mark)
+          if (!found) throw new Error(`no ${mark}`)
+          return getComputedStyle(found)
+        }
+        const links = [{ from: 'a', to: 'b', value: 2 }]
+        return [
+          draw('sparkline', [1, 2, 3], '.tc-line').strokeWidth,
+          draw('sankey', { links }, '.tc-sankey-link').fillOpacity,
+        ]
+      },
+      [tag, css] as const,
+    )
+  for (const tag of ['tabler-chart', 'tabler-chart-shadow']) {
+    expect(await read(tag, '')).toEqual(['1.5px', '0.35'])
+    expect(await read(tag, '--tc-stroke-width:4px;--tc-area-opacity:0.8')).toEqual(['4px', '0.8'])
+  }
+})

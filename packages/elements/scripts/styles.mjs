@@ -42,6 +42,10 @@ export function shadowStyles() {
     ':where([data-theme="dark"]) {',
     ':host([data-theme="dark"]),\n:host([data-tc-theme="dark"]) {',
   )
+  // The page sets tokens on the element, not on the container inside: so do the types.
+  for (const type of ['sankey', 'sparkline']) {
+    css = swap(css, `:where(:has(> .tc-chart-${type}))`, `:host([type="${type}"])`)
+  }
   // Custom elements are inline by default.
   return minify(`:host{display:block}${css}`)
 }

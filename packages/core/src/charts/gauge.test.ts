@@ -177,6 +177,24 @@ describe('gauge', () => {
     expect(highlightOf(hit, 'halo')?.d).toContain('A')
   })
 
+  test('a gauge that is not a full circle answers only where its track is', () => {
+    const half = interactionOf({ data: 40, startAngle: -90, angle: 180, center: false })
+    const { x, width, y } = half.hitIndex(0)?.area ?? { x: 0, width: 0, y: 0 }
+    const [cx, cy, r] = [x + width / 2, y + width / 2, width / 2 - 6]
+    const at = (degrees: number) => {
+      const angle = (degrees * Math.PI) / 180
+      return half.hitTest(cx + r * Math.sin(angle), cy - r * Math.cos(angle))
+    }
+    // The empty part of the track answers too, the open side does not.
+    for (const angle of [-90, -45, 0, 80, 90]) expect(at(angle)?.items[0]?.value).toBe(40)
+    for (const angle of [100, 180, 260]) expect(at(angle)).toBeNull()
+    const full = interactionOf({ data: 40, startAngle: 30 })
+    for (const angle of [0, 29, 31, 180, 359]) {
+      const turn = (angle * Math.PI) / 180
+      expect(full.hitTest(100 + 88 * Math.sin(turn), 100 - 88 * Math.cos(turn))).not.toBeNull()
+    }
+  })
+
   test('renders to a string without a DOM', () => {
     const svg = chartToString({ ...base, data: { name: 'used', value: 82 } }, size)
     expect(svg).toContain('class="tc-gauge-arc"')

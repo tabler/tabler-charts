@@ -58,6 +58,7 @@ export interface GaugeOptions {
 
 /** Space kept around the gauge for the hover halo. */
 const HALF_PI = Math.PI / 2
+const FULL = Math.PI * 2
 
 interface Ring {
   data: GaugeRing
@@ -204,6 +205,10 @@ function renderGauge(options: GaugeOptions, ctx: RenderContext): RenderResult {
     },
     hitTest(px, py) {
       const r = Math.hypot(px - cx, py - cy)
+      // How far past the start of the track, clockwise; the ends reach 2px further, like the sides.
+      const reach = 2 / Math.max(r, 2)
+      const turn = (Math.atan2(px - cx, cy - py) - start + reach) % FULL
+      if ((turn + FULL) % FULL > sweep + reach * 2) return null
       const ring = rings.find((ring) => {
         const { innerRadius, outerRadius } = radii(ring, 2)
         return r >= innerRadius && r <= outerRadius

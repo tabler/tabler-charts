@@ -481,7 +481,9 @@
   stroke: none;
 }
 
-.tc-chart-sankey {
+/* A type's own value of a token goes on the container, with no weight: set on
+   the chart, it would hide the value the page gives the container. */
+:where(:has(> .tc-chart-sankey)) {
   --tc-area-opacity: 0.35;
 }
 
@@ -533,7 +535,7 @@
 }
 
 /* Sparklines: thinner strokes, min/max markers in text colors. */
-.tc-chart-sparkline {
+:where(:has(> .tc-chart-sparkline)) {
   --tc-stroke-width: 1.5px;
   --tc-area-gradient-start: 0.3;
 }

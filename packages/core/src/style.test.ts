@@ -153,7 +153,7 @@ describe('style.css', () => {
       'tc-table-wrap',
     ]
     for (const name of classes) {
-      expect(css, name).toMatch(new RegExp(`\\.${name}[\\s,{:]`))
+      expect(css, name).toMatch(new RegExp(`\\.${name}[\\s,{:)]`))
     }
   })
 
