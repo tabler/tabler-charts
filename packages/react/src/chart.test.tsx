@@ -55,7 +55,9 @@ afterEach(() => {
 describe('@tabler/charts-react', () => {
   test('renders the chart on the server, with ids from useId', () => {
     const html = renderToString(<LineChart data={data} width={400} height={200} locale="en-US" />)
-    expect(html).toMatch(/^<div class="tc-container"><svg [^>]*class="tc-chart tc-chart-line[ "]/)
+    expect(html).toMatch(
+      /^<div class="tc-container"><div class="tc-legend".*<svg [^>]*class="tc-chart tc-chart-line[ "]/,
+    )
     expect(html).toContain('viewBox="0 0 400 200"')
     // React ids contain colons or other marks; the chart ids stay plain.
     const clip = html.match(/clipPath id="([^"]+)"/)?.[1] ?? ''
@@ -100,6 +102,28 @@ describe('@tabler/charts-react', () => {
     expect(host.querySelector('.tc-series-1 .tc-line')).toBe(line)
     expect(host.querySelectorAll('svg.tc-chart')).toHaveLength(1)
     expect(host.querySelector('.tc-legend')).not.toBeNull()
+  })
+
+  test('the server puts a legend beside the chart, and hydration keeps it', () => {
+    const tree = (title: string) => (
+      <LineChart data={data} width={400} legend={{ position: 'right' }} title={title} />
+    )
+    host = document.createElement('div')
+    host.innerHTML = renderToString(tree('One'))
+    document.body.append(host)
+    const container = host.firstElementChild
+    const legend = host.querySelector('.tc-legend')
+    expect(container?.getAttribute('data-tabler-legend')).toBe('end')
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    act(() => {
+      root = hydrateRoot(host, tree('One'))
+    })
+    act(() => root?.render(tree('Two')))
+    flush()
+    expect(errors).not.toHaveBeenCalled()
+    errors.mockRestore()
+    expect(host.querySelector('.tc-legend')).toBe(legend)
+    expect(container?.getAttribute('data-tabler-legend')).toBe('end')
   })
 
   test('mounted in the browser alone, the chart is built once', () => {

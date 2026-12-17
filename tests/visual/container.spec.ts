@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test'
 
+/** The library as the sandbox page puts it on `window.tc`: what these tests call. */
+interface Sandbox {
+  line: object
+  Chart: new (el: Element, config: object) => { destroy(): void }
+  renderContainer(config: object): { html: string; attributes: Record<string, string> }
+}
+
 /**
  * A chart's element belongs to the page, which may set its class at any time.
  * What the library lays beside and over the chart keeps its place, so this
@@ -166,4 +173,50 @@ test('a token of the page reaches every chart type', async ({ page }) => {
   for (const tag of ['tabler-chart', 'tabler-chart-shadow']) {
     expect(await read(tag, '')).toEqual(['3px', '0.6'])
   }
+})
+
+test('markup from renderContainer() takes the room the chart has in the browser', async ({
+  page,
+}) => {
+  await page.goto('/sandbox.html')
+  await page.locator('body[data-ready]').waitFor({ state: 'attached' })
+  const sizes = await page.evaluate(() => {
+    const { tc } = window as unknown as { tc: Sandbox }
+    const data = {
+      labels: ['a', 'b', 'c'],
+      series: [
+        { name: 'North', values: [3, 5, 4] },
+        { name: 'South', values: [2, 3, 5] },
+      ],
+    }
+    const out: [string, string, string][] = []
+    for (const width of [320, 900]) {
+      for (const position of ['top', 'bottom', 'left', 'right'] as const) {
+        const config = { type: tc.line, id: 'ssr', data, animate: false, legend: { position } }
+        const el = document.createElement('div')
+        el.style.width = `${width}px`
+        const { html, attributes } = tc.renderContainer(config)
+        el.innerHTML = html
+        for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value)
+        document.body.append(el)
+        const boxes = () =>
+          ['svg.tc-chart', '.tc-legend']
+            .map((part) => {
+              const { x, y, width, height } = (
+                el.querySelector(part) as Element
+              ).getBoundingClientRect()
+              return [x, y, width, height].map(Math.round).join()
+            })
+            .join(' ')
+        const before = boxes()
+        const chart = new tc.Chart(el, config)
+        out.push([`${position} ${width}`, before, boxes()])
+        chart.destroy()
+        el.remove()
+      }
+    }
+    return out
+  })
+  expect(sizes).toHaveLength(8)
+  for (const [name, server, browser] of sizes) expect(server, name).toBe(browser)
 })

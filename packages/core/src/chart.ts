@@ -317,6 +317,16 @@ function sizeOf(options: ChartConfig<object>, measured?: Partial<Size>): Size {
   return { width, height: Math.max(0, Math.round(height)) }
 }
 
+/**
+ * Whether the height of a chart follows its width by a ratio: markup made
+ * without knowing the width can then scale to it.
+ */
+export const fluidHeight = ({ width, height, aspectRatio, type }: ChartConfig<object>): boolean =>
+  !Number.isFinite(width) &&
+  !Number.isFinite(height) &&
+  height !== 'container' &&
+  ((aspectRatio ?? 0) > 0 || !type.height)
+
 /** Chart models by the config they were worked out from. */
 const models = /* @__PURE__ */ new WeakMap<object, object>()
 
@@ -381,7 +391,7 @@ export function renderContext<O extends object>(
  * numbers nothing can be drawn with (NaN, ±Infinity, from a division or a
  * parse gone wrong outside): their defaults apply, as if they were left out.
  */
-function cleanData<O extends object>(config: ChartConfig<O>): ChartConfig<O> {
+export function cleanData<O extends object>(config: ChartConfig<O>): ChartConfig<O> {
   const out = {
     ...(config.type?.clean ? (config.type.clean(config) as object) : config),
   } as Record<string, unknown>

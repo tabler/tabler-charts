@@ -150,6 +150,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Markup from a server that did not know the width: it scales until the chart is laid out. */
+.tc-chart[data-fluid] {
+  min-width: 100%;
+}
+
 /* Labels take the chart's font, even when the page styles every `text`. */
 .tc-chart :where(text) {
   font: inherit;
