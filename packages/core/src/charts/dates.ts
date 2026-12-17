@@ -32,3 +32,17 @@ export function dateLabels(
     return Number.isFinite(ms) ? fmt(ms) : String(label)
   }
 }
+
+/**
+ * Formatter for the labels of a category axis, which are shown as they are
+ * written. A `Date` was not written as text at all: it reads as on a time axis.
+ */
+export function categoryLabels(
+  labels: readonly Label[],
+  utc: boolean | undefined,
+  locale: Locale,
+): (label: Label) => string {
+  if (!labels.some((label) => label instanceof Date)) return String
+  const date = dateLabels(labels, utc, locale)
+  return (label) => (label instanceof Date ? date(label) : String(label))
+}

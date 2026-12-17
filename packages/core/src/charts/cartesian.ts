@@ -20,6 +20,7 @@ import { type ClassValue, h, type Props, type StyleValue, type VNode } from '../
 import type { Annotation } from './annotations.ts'
 import { numberCell } from './cell.ts'
 import { finite } from './clean.ts'
+import { categoryLabels } from './dates.ts'
 import { axisFrame } from './frame.ts'
 import { toMs } from './moment.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
@@ -335,8 +336,8 @@ export function labelFormatter(
   ctx: TableContext,
 ): (label: Label, index: number) => string {
   if (options.x?.format) return options.x.format
-  if (!isTimeAxis(options)) return (label) => String(label)
-  return feature('dates')(resolveLabels(options.data), options.x?.utc, ctx.locale)
+  const read = isTimeAxis(options) ? feature('dates') : categoryLabels
+  return read(resolveLabels(options.data), options.x?.utc, ctx.locale)
 }
 
 /** Value scale for a domain: linear, or logarithmic with positive-only ticks. */
