@@ -54,9 +54,11 @@ export function legend(): ChartPlugin {
 
       /**
        * The legend entry in focus: pointed at with a mouse or reached with the
-       * keyboard. Its series stays as it is and the others fade (`[data-focus]`
+       * keyboard. Its marks stay as they are and the others fade (`[data-focus]`
        * on the svg, `.tc-series-focus` on its marks), so one series can be read
-       * among many. Touch has no hover: a tap only toggles.
+       * among many. A mark names its entry by key (`data-entry`, empty when
+       * several share it); without one, it is of the entry in its color slot.
+       * Touch has no hover: a tap only toggles.
        */
       let focus: Element | null = null
       const applyFocus = () => {
@@ -67,8 +69,12 @@ export function legend(): ChartPlugin {
           : undefined
         const on = !!slot && !focus?.classList.contains('tc-legend-item-hidden')
         svg.toggleAttribute('data-focus', on)
-        for (const mark of svg.querySelectorAll('.tc-series')) {
-          mark.classList.toggle('tc-series-focus', on && mark.classList.contains(slot as string))
+        const key = focus?.getAttribute('data-key')
+        for (const mark of svg.querySelectorAll('.tc-series,[data-entry]')) {
+          const entry = mark.getAttribute('data-entry')
+          const its =
+            entry === null ? mark.classList.contains(slot as string) : !entry || entry === key
+          mark.classList.toggle('tc-series-focus', on && its)
         }
       }
       const setFocus = (next: Element | null) => {

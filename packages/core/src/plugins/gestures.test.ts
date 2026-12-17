@@ -97,12 +97,44 @@ test('two fingers pinch, around the point between them', () => {
   fire('pointerdown', 30, { pointerId: 2 })
   expect(vi.mocked(on.press).mock.calls.map((call) => call[2])).toEqual([true, false])
   fire('pointermove', 50, { pointerId: 2 })
-  expect(pinch).toHaveBeenCalledWith(2, [30, 0])
+  expect(pinch).toHaveBeenCalledWith(2, [30, 0], [20, 0])
   expect(on.drag).not.toHaveBeenCalled()
   fire('pointerup', 10, {}, document)
   expect(on.end).not.toHaveBeenCalled()
   fire('pointerup', 50, { pointerId: 2 }, document)
   expect(on.end).toHaveBeenCalledTimes(1)
+})
+
+test('two fingers that move together drag, and are as far apart as before in the end', () => {
+  const pinch = vi.fn()
+  install({ pinch })
+  fire('pointerdown', 0)
+  fire('pointerdown', 100, { pointerId: 2 })
+  for (const by of [10, 20]) {
+    fire('pointermove', by)
+    fire('pointermove', 100 + by, { pointerId: 2 })
+  }
+  const calls = pinch.mock.calls as [number, number[], number[]][]
+  // The factor counts from the start, so nothing adds up.
+  expect(calls.map(([factor]) => factor)).toEqual([0.9, 1, 0.9, 1])
+  const moved = calls.reduce(
+    (sum, [, now, was]) => sum + (now[0] as number) - (was[0] as number),
+    0,
+  )
+  expect(moved).toBe(20)
+  // A third finger is left alone.
+  fire('pointerdown', 500, { pointerId: 3 })
+  fire('pointermove', 600, { pointerId: 3 })
+  expect(pinch).toHaveBeenCalledTimes(4)
+})
+
+test('fingers level along the axis do not magnify with every shake', () => {
+  const pinch = vi.fn()
+  install({ pinch })
+  fire('pointerdown', 50)
+  fire('pointerdown', 50, { pointerId: 2 })
+  fire('pointermove', 55, { pointerId: 2 })
+  expect(pinch).toHaveBeenLastCalledWith(1, [52.5, 0], [50, 0])
 })
 
 test('without a pinch, a second finger is left alone', () => {

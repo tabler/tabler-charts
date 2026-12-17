@@ -2,6 +2,7 @@ import type { MapHit, MapInteraction, MapOptions } from '../charts/map.ts'
 import { fitView, type MapView } from '../charts/map-view.ts'
 import { toChartPoint } from '../interaction.ts'
 import type { ChartPlugin } from '../plugin.ts'
+import { cancel, schedule } from '../scheduler.ts'
 import { useContainer } from './container.ts'
 import { gestures } from './gestures.ts'
 import { onKeys } from './keys.ts'
@@ -22,7 +23,8 @@ const ICONS = ['M12 5v14M5 12h14', 'M5 12h14']
 /**
  * What makes a map more than a picture: with `zoom` it is magnified with its
  * buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys,
- * and dragged around; with `select` a click (or Enter) selects a region. The
+ * and dragged around, and the arrow keys bring the region they walk to into
+ * sight; with `select` a click (or Enter) selects a region. The
  * `map` chart type brings it along, so it needs no import of its own; it
  * keeps no state, the view and the selection live in the options.
  */
@@ -110,12 +112,14 @@ export function mapInteraction(): ChartPlugin {
       /**
        * Magnifies by a factor around a point of the map, which stays where it
        * is on the screen. Without a point, around the middle of the view.
+       * Returns whether that changed anything: it stops at the ends of the zoom.
        */
-      const zoomBy = (factor: number, anchor: Point | null, animate = false) => {
+      const zoomBy = (factor: number, anchor: Point | null, animate = false): boolean => {
         const l = layout()
         const view = current()
-        if (!l || !view || !(l.k > 0)) return
+        if (!l || !view || !(l.k > 0)) return false
         const next = Math.min(l.max, Math.max(1, view.scale * factor))
+        if (next === view.scale) return false
         const unit = l.k * view.scale
         const [ax, ay] = anchor ?? [view.x + l.width / unit / 2, view.y + l.height / unit / 2]
         const target = {
@@ -128,6 +132,17 @@ export function mapInteraction(): ChartPlugin {
           stop()
           setView(target)
         }
+        return true
+      }
+      /** Moves the map from one point of the screen to another. */
+      const pan = (from: Point, to: Point) => {
+        const view = current()
+        const l = layout()
+        if (!view || !l) return
+        const unit = l.k * view.scale
+        const [x0, y0] = toChart(...from)
+        const [x1, y1] = toChart(...to)
+        setView({ x: view.x - (x1 - x0) / unit, y: view.y - (y1 - y0) / unit, scale: view.scale })
       }
 
       /** Selects the region of a hit, or takes it out when it is selected. */
@@ -147,25 +162,23 @@ export function mapInteraction(): ChartPlugin {
         o.onSelect?.(next, code)
       }
 
-      /** One pointer drags the map, two pinch it, in pixels of the screen. */
+      /** How much the map was magnified when a second finger went down. */
+      let pinched = 1
+      /** One pointer drags the map, two pinch it and drag it, in pixels of the screen. */
       const drags = gestures(chart, {
         at: (event) => (layout() ? [event.clientX, event.clientY] : undefined),
         distance: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
-        press(_, event) {
+        press(_, event, first) {
           if (!zoomOn() || !onMap(event)) return false
           stop()
+          if (!first) pinched = current()?.scale ?? 1
           return true
         },
-        drag(now, previous) {
-          const view = current()
-          const l = layout()
-          if (!view || !l) return
-          const unit = l.k * view.scale
-          const [x0, y0] = toChart(previous[0], previous[1])
-          const [x1, y1] = toChart(now[0], now[1])
-          setView({ x: view.x - (x1 - x0) / unit, y: view.y - (y1 - y0) / unit, scale: view.scale })
+        drag: (now, previous) => pan(previous, now),
+        pinch(factor, middle, previous) {
+          zoomBy((pinched * factor) / (current()?.scale ?? 1), toMapPoint(...previous))
+          pan(previous, middle)
         },
-        pinch: (factor, middle) => zoomBy(factor, toMapPoint(...middle)),
         end(dragged) {
           // The cursor of a drag goes with the next render.
           if (dragged) chart.update({})
@@ -174,19 +187,28 @@ export function mapInteraction(): ChartPlugin {
       const onWheel = (event: WheelEvent) => {
         const { zoom } = options()
         if (!zoomOn() || (typeof zoom === 'object' && zoom.wheel === false) || !onMap(event)) return
-        // The page must not scroll while the wheel zooms the map.
-        event.preventDefault()
-        zoomBy(
+        const changed = zoomBy(
           Math.exp(-event.deltaY * (event.ctrlKey ? WHEEL_SPEED_PINCH : WHEEL_SPEED)),
           toMapPoint(event.clientX, event.clientY),
         )
+        // The page must not scroll while the wheel zooms the map, and scrolls on
+        // at the ends of the zoom. (A pinch there would zoom the page instead.)
+        if (changed || event.ctrlKey) event.preventDefault()
       }
       const onDoubleClick = (event: MouseEvent) => {
         if (zoomOn() && onMap(event))
           zoomBy(ZOOM_STEP, toMapPoint(event.clientX, event.clientY), true)
       }
+      /** Moves the map to what the keyboard walked to, when that is out of sight. */
+      const reveal = () => {
+        if (!zoomOn() || chart.highlightSource !== 'index' || !chart.active) return
+        const to = (chart.interaction as Partial<MapInteraction>).reveal?.(chart.active.index)
+        if (to) animateTo(to)
+      }
       const onKey = ({ key, target }: KeyboardEvent): boolean => {
         if (target !== svg() || !isMap()) return false
+        // (Once the keyboard plugin has taken the key too.)
+        if (/^(Arrow|Home$|End$)/.test(key)) schedule(reveal, reveal)
         if (zoomOn() && (key === '+' || key === '=')) zoomBy(ZOOM_STEP, null, true)
         else if (zoomOn() && key === '-') zoomBy(1 / ZOOM_STEP, null, true)
         else if (zoomOn() && key === '0') animateTo({ x: 0, y: 0, scale: 1 })
@@ -261,6 +283,7 @@ export function mapInteraction(): ChartPlugin {
         afterRender: renderControls,
         destroy() {
           stop()
+          cancel(reveal)
           off()
           drags.destroy()
           host.removeEventListener('wheel', onWheel)

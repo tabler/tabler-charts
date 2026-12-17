@@ -37,6 +37,7 @@ const GAP = 4
 interface Placed {
   key: string
   series: number
+  entry: string | undefined
   color: string | undefined
   text: string
   x: number
@@ -121,6 +122,8 @@ export function valueLabels(
     const on = series[index]
     return typeof on === 'boolean' ? on : !!option
   }
+  // Points of a line stand close together; slices and cells each get their label.
+  const lastOnly = (item: HitItem) => !pie && !cell && !item.box && options.points !== 'all'
   const items: [string, HitItem, Hit][] = []
   // Marks a label must not cover: every bar and cell but its own, labelled or not.
   const marks: Rect[] = []
@@ -134,7 +137,7 @@ export function valueLabels(
       total += Math.abs(value)
       if (item.box) marks.push(item.box)
       if (!isLabelled(item.seriesIndex)) continue
-      if (!pie && !item.box && options.points !== 'all') last.set(item.seriesIndex, items.length)
+      if (lastOnly(item)) last.set(item.seriesIndex, items.length)
       items.push([`${i}-${item.seriesIndex}`, item, hit])
     }
   }
@@ -147,8 +150,7 @@ export function valueLabels(
     format?: (value: number) => string,
   ): boolean => {
     const { area } = hit
-    if (!pie && !item.box && options.points !== 'all' && last.get(item.seriesIndex) !== n)
-      return true
+    if (lastOnly(item) && last.get(item.seriesIndex) !== n) return true
     const { box, outside } = item
     // Nothing to label: the point, or all of the bar, is past the axis.
     if (outside && !(box?.width && box.height)) return true
@@ -167,6 +169,7 @@ export function valueLabels(
       return {
         key,
         series: item.seriesIndex,
+        entry: item.entry,
         color,
         text,
         x,
@@ -204,6 +207,8 @@ export function valueLabels(
       } else {
         candidates.push(at(box.x + box.width / 2, box.y + box.height / 2, true))
       }
+    } else if (cell) {
+      candidates.push(at(item.x, y, false))
     } else {
       // Above the point, below it, or beside it (the end of a line, at the plot's edge).
       const side = width / 2 + GAP + 4
@@ -251,7 +256,7 @@ export function valueLabels(
       return badge
         ? h(
             'g',
-            { key: p.key, class: ['tc-value-badge', ...series], style },
+            { key: p.key, class: ['tc-value-badge', ...series], style, 'data-entry': p.entry },
             h('rect', {
               class: 'tc-value-badge-box',
               x: round(-p.width / 2),
@@ -266,6 +271,7 @@ export function valueLabels(
             key: p.key,
             class: ['tc-value-label', ...series, p.inside && 'tc-value-label-inside'],
             style,
+            'data-entry': p.entry,
           })
     }),
   )

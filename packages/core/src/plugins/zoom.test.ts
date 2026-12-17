@@ -300,6 +300,37 @@ describe('zoom', () => {
     expect(el.querySelector('.tc-zoom-selection')).toBeNull()
   })
 
+  test('two fingers moving together move the range', () => {
+    create({ view: { start: 5, end: 10 } })
+    const [x, y] = spot(3)
+    const step = spot(1)[0] - spot(0)[0]
+    const touch = (type: string, at: number, pointerId: number) =>
+      pointer(type, [at, y], { pointerId, pointerType: 'touch' })
+    touch('pointerdown', x - 40, 1)
+    touch('pointerdown', x + 40, 2)
+    for (let i = 1; i <= 4; i++) {
+      touch('pointermove', x - 40 - (i * step) / 2, 1)
+      touch('pointermove', x + 40 - (i * step) / 2, 2)
+      flush()
+    }
+    expect(view()).toEqual({ start: 7, end: 12 })
+  })
+
+  test('two fingers moving together over everything leave everything in view', () => {
+    create()
+    const [x, y] = spot(10)
+    const touch = (type: string, at: number, pointerId: number) =>
+      pointer(type, [at, y], { pointerId, pointerType: 'touch' })
+    touch('pointerdown', x - 20, 1)
+    touch('pointerdown', x + 20, 2)
+    for (let i = 1; i <= 4; i++) {
+      touch('pointermove', x - 20 + i * 8, 1)
+      touch('pointermove', x + 20 + i * 8, 2)
+      flush()
+    }
+    expect(view()).toBeUndefined()
+  })
+
   test('horizontal bars zoom along y', () => {
     const bars = new Chart<BarOptions>(el, {
       ...(base as object),

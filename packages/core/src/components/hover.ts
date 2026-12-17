@@ -3,13 +3,19 @@ import { estimateTextWidth, LINE_HEIGHT, round } from '../layout.ts'
 import { h, type VNode } from '../vnode.ts'
 
 /** Series wrapper so hover marks pick up the series color from CSS. */
-function seriesGroup(seriesIndex: number, color: string | undefined, child: VNode): VNode {
+function seriesGroup(
+  seriesIndex: number,
+  color: string | undefined,
+  child: VNode,
+  clip?: string,
+): VNode {
   return h(
     'g',
     {
       key: seriesIndex,
       class: ['tc-series', `tc-series-${seriesIndex + 1}`],
       style: { '--tc-series-color': color },
+      'clip-path': clip,
     },
     child,
   )
@@ -27,6 +33,7 @@ function halo(hit: Hit, mark: Extract<Highlight, { kind: 'halo' }>): VNode | und
       d: mark.d,
       style: `transform:translate(${round(mark.x ?? 0)}px,${round(mark.y ?? 0)}px)`,
     }),
+    mark.clip,
   )
 }
 

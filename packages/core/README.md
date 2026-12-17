@@ -98,7 +98,7 @@ A feature you use but did not import throws an error that names the import. Only
 | `rangeBar` | `[{ name, from, to }]` (dates, or numbers) | `x: { type: 'time' }` for dates (`min`, `max`, `format`, `utc`), `radius`, `maxBarWidth`, `annotations` (`x`: a moment or a period, `y`: a row); ranges with the same `name` share a row |
 | `scatter` | `{ labels?, series: [{ name, points: [{ x, y, size? }] }] }` | `radius`, `size` (bubble radii); points with `size` are bubbles; with `labels` (or a text `x`) the x axis shows categories and each point stands at the label its `x` names |
 | `heatmap` | `{ labels, series }` (rows) | `min`, `max`, `ranges`, `colors` + `mid` (a scale of colors, `'diverging'` around zero), `colorBy: 'series'` |
-| `calendar` | `[{ date, value }]`, or `{ series }` of them (added up per day) | `weeks`, `from`, `to` (more than a year is split into bands of twelve months), `weekStart`, `levels`, `min`, `max`, `colors` + `mid` (a scale of colors, `'diverging'` around zero), `scale`, `dateFormat`; the height follows the range unless `aspectRatio` or `height` is set |
+| `calendar` | `[{ date, value }]`, or `{ series }` of them (added up per day) | `weeks`, `from`, `to` (more than a year is split into bands of twelve months; days out of the range are left out everywhere), `weekStart`, `levels`, `min`, `max`, `colors` + `mid` (a scale of colors, `'diverging'` around zero), `scale`, `dateFormat`; the height follows the range unless `aspectRatio` or `height` is set |
 | `map` | `{ PL: 80, DE: 45 }` (a value per region code) | `map` (a map file such as `world` from `@tabler/charts/maps/world`, or the name given with `addMap()`), `min`, `max`, `colors` + `mid` (a scale of colors, `'diverging'` around zero), `markers` (`{ name, lat, lng }`), `lines` (`{ from, to }`), `markerRadius`, `scale`, `zoom`, `view`, `select`, `selected`, `onSelect`; the proportions follow the map unless `aspectRatio` or `height` is set |
 | `candlestick` | `[{ x, open, high, low, close }]` | time axes, `maxCandleWidth` |
 | `sparkline` | `number[]` | `variant` (`'line'`, `'area'`, `'bar'`, `'tristate'`), `point` (`'last'`, `'pulse'`, `'none'`), `markers: 'minmax'` |
@@ -241,7 +241,7 @@ new Chart('#visits', {
 
 Regions take one hue from the empty shade to the full color (`--tc-heat-color` and `--tc-heat-empty`, as heatmap cells do), or a scale through `colors`. Countries too small for a shape are drawn as a dot when they have a value. `--tc-map-marker-color` and `--tc-map-line-color` color the markers and the lines. The `click` event gives the region code in `hit.region` (or the marker's name in `hit.marker`).
 
-`zoom: true` lets the map be magnified with its buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys, and dragged around; `zoom: { max: 16, wheel: false }` sets the limit and leaves the wheel to the page. The part in sight is the `view` option (`{ x, y, scale }` in the coordinates of the map file): zooming writes it, and you can set it to start on a part of the map, or `chart.update({ view: undefined })` to show all of it again. The view and the selection of the reader stay when you call `chart.setConfig()` again, until you give another value than the last time.
+`zoom: true` lets the map be magnified with its buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys, and dragged around with one finger or two; `zoom: { max: 16, wheel: false }` sets the limit and leaves the wheel to the page. An arrow key that reaches a region out of sight moves the map to it. The part in sight is the `view` option (`{ x, y, scale }` in the coordinates of the map file): zooming writes it, and you can set it to start on a part of the map, or `chart.update({ view: undefined })` to show all of it again. The view and the selection of the reader stay when you call `chart.setConfig()` again, until you give another value than the last time.
 
 `select: 'single'` or `'multiple'` lets a click (or Enter on the region the keyboard is on) select regions; a click on a selected region takes it out. The codes are the `selected` option, and `onSelect(selected, code)` is called when they change. `.tc-region-selected` styles the outline.
 
@@ -290,6 +290,8 @@ The shares on the slices of a `pie` or `donut` are white with a dark halo in bot
 
 A chart type of your own gets labels from its hits like the built-in ones. Its `valueLabels` says what its marks are, when not bars or points (`{ marks: 'slice' }` for shares inside slices, `{ marks: 'cell' }` for values in the middle of cells), and where its number format is (`{ format: (options) => options.format }`). A hit item with a `box` is a bar, with its `x` and `y` at the end it grows to; `stacked: true` on the item makes it a segment of a stack, with its label in the middle.
 
+Pointing at a legend entry fades every mark of another entry. A mark belongs to the entry in its color slot (`tc-series-{n}`). When the legend of your type lists something else, such as ranges of values, put the key of the entry on the mark (`data-entry`) and on its hit item (`entry`, for the value label). An empty key is a mark that several entries share: it never fades.
+
 ### Right to left
 
 `rtl` mirrors line, area, bar, range bar, candlestick, scatter, heatmap, sparkline, sankey and percentage bar charts for right-to-left pages: the value axis on the right, categories from the right, flows running to the left, the arrow keys following the screen. The legend, the tooltip and the download menu follow the chart: they read right to left (the menu in the left corner) even on a left-to-right page.
@@ -330,6 +332,7 @@ const chart = new Chart('#traffic', { type: line, data, zoom: true })
 | Input | What it does |
 | --- | --- |
 | Wheel, or a pinch | Zooms around the category under the pointer |
+| Two fingers dragged together | Moves the range |
 | Drag over the plot | Shows the range dragged over |
 | Shift + drag, Shift + wheel, or a sideways wheel | Moves the range |
 | Double click | Shows everything again |
@@ -352,7 +355,7 @@ What the reader zoomed to stays when you call `chart.setConfig()` again, as the 
 
 #### Brush
 
-`brush: true` (same import) turns a chart into an overview of all its data with a range marked on it. The reader drags the range to move it, drags one of its ends to resize it, drags elsewhere to draw a new one, and double clicks (or presses `0`) to mark everything; Shift with an arrow key moves the range by one category.
+`brush: true` (same import) turns a chart into an overview of all its data with a range marked on it. The reader drags the range to move it, drags one of its ends to resize it, drags elsewhere to draw a new one, and double clicks (or presses `0`) to mark everything; Shift with an arrow key moves the range by one category. A finger takes an end from up to 22 pixels beside it.
 
 Charts in the same `sync` group show the range of the brush as their `view`, and a chart of the group that is zoomed moves the range of the brush. Categories are matched by label, so the charts need not have the same data. On time axes each end goes to the closest date, so a brush of months can drive a chart of days; a chart that has nothing of the range stays as it is.
 

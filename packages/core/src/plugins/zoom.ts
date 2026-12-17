@@ -141,7 +141,9 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
     for (const [name, value] of Object.entries(box)) selection.setAttribute(name, `${value}`)
   }
 
-  /** One pointer picks a range (or moves it, with Shift), two pinch. */
+  /** Two fingers at work: how many categories were shown at first, and the one between the fingers. */
+  let pinched: { size: number; anchor: number | undefined } | undefined
+  /** One pointer picks a range (or moves it, with Shift), two pinch and move it. */
   const drags = gestures(chart, {
     at: (event) => locate(event.clientX, event.clientY)?.at,
     distance(a, b) {
@@ -152,6 +154,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
       if (!on() || !onPlot(event)) return false
       const p = plot()
       press = first && p ? { from: at, range: drawn, plot: p, pan: event.shiftKey } : undefined
+      pinched = undefined
       clearSelection()
       return true
     },
@@ -165,7 +168,16 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
       const i = p.vertical ? 1 : 0
       set(press.plot.slide(press.range, press.from[i] - now[i]))
     },
-    pinch: (factor, middle) => zoomBy(factor, indexAt(middle)),
+    pinch(factor, middle, previous) {
+      const [a, b] = edges()
+      const size = b - a || 1
+      // (The category stays the same: what is drawn now can be a range behind.)
+      pinched ??= { size, anchor: indexAt(previous) }
+      zoomBy((size / pinched.size) * factor, pinched.anchor)
+      const p = plot()
+      const i = p?.vertical ? 1 : 0
+      if (p) set(p.slide(edges(), previous[i] - middle[i]))
+    },
     drop(at) {
       if (!press || press.pan) return
       const from = indexAt(press.from)

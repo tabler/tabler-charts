@@ -5,6 +5,7 @@ import {
   estimateTextWidth,
   type InsetsInput,
   innerRect,
+  inSight,
   insets,
   LINE_HEIGHT,
   round,
@@ -125,6 +126,11 @@ export interface MapHit extends Hit {
 /** The interaction of a map, with where the map was drawn. */
 export interface MapInteraction extends Interaction {
   map: MapLayout
+  /**
+   * The view with an entry in its middle, as magnified as now, or `undefined`
+   * when the middle of the entry is in sight already.
+   */
+  reveal(index: number): MapView | undefined
 }
 
 /** The selected regions of the options that are allowed: one when only one can be selected. */
@@ -145,6 +151,8 @@ const SCALE_HEIGHT = 8
 /** How far a line bends away from the straight one, as a share of its length. */
 const LINE_CURVE = 0.2
 const RADIANS = Math.PI / 180
+/** Places tried along each side to find the part of a region that is in sight. */
+const SEARCH = 7
 
 const maps: Record<string, MapData> = {}
 
@@ -350,6 +358,7 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
   const py = (y: number) => ty + y * k
   // A magnified map is cut at the edges of its room.
   const clipped = view.scale > 1
+  const clip = `${ctx.id}-map`
   const selected = new Set(selectedOf(options))
 
   // Markers, placed with the projection the map file was made with.
@@ -384,13 +393,63 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
     entries.push({ shape, value: null })
   }
 
-  const hitAt = (i: number): MapHit | null => {
+  const right = area.x + area.width
+  const bottom = area.y + area.height
+  /** The middle of a marker, a dot or a region, in chart pixels, in sight or not. */
+  const middleOf = ({ shape, marker }: Entry): [number, number] =>
+    marker ? [marker.x, marker.y] : [px(shape?.x ?? 0), py(shape?.y ?? 0)]
+  const seen = (x: number, y: number) =>
+    !inSight(x, area.x, right).outside && !inSight(y, area.y, bottom).outside
+
+  /**
+   * Where an entry is in sight: its middle, or a place on the part of it that
+   * a magnified map still shows (`at`, under the pointer, when it is hard to
+   * find). Nothing for an entry that is out of sight.
+   */
+  const placeOf = (entry: Entry, at?: [number, number]): [number, number] | undefined => {
+    const middle = middleOf(entry)
+    const [x, y] = middle
+    if (!clipped || seen(x, y)) return middle
+    const { shape } = entry
+    if (!shape || shape.point) {
+      const nearX = inSight(x, area.x, right).at
+      const nearY = inSight(y, area.y, bottom).at
+      return Math.hypot(nearX - x, nearY - y) < radius ? [nearX, nearY] : at
+    }
+    const [x0, y0, x1, y1] = shape.box
+    const left = Math.max(area.x, px(x0))
+    const top = Math.max(area.y, py(y0))
+    const w = Math.min(right, px(x1)) - left
+    const h = Math.min(bottom, py(y1)) - top
+    let best = at
+    let least = Number.POSITIVE_INFINITY
+    if (w > 0 && h > 0)
+      for (let n = 0; n < SEARCH * SEARCH; n++) {
+        const u = ((n % SEARCH) + 0.5) / SEARCH
+        const v = (Math.floor(n / SEARCH) + 0.5) / SEARCH
+        const far = Math.hypot((u - 0.5) * w, (v - 0.5) * h)
+        const sx = left + u * w
+        const sy = top + v * h
+        if (far < least && inside(shape.rings, (sx - tx) / k, (sy - ty) / k)) {
+          best = [sx, sy]
+          least = far
+        }
+      }
+    return best
+  }
+
+  const hitAt = (i: number, at?: [number, number]): MapHit | null => {
     const entry = entries[i]
     if (!entry) return null
     const { shape, marker } = entry
-    const dot = marker ?? (shape?.point ? { x: px(shape.x), y: py(shape.y) } : undefined)
-    const x = dot?.x ?? px(shape?.x ?? 0)
-    const y = dot?.y ?? py(shape?.y ?? 0)
+    const middle = middleOf(entry)
+    const dot = (marker || shape?.point) && { x: middle[0], y: middle[1] }
+    const place = placeOf(entry, at)
+    // Out of sight: at the edge on its side, like a value past its axis.
+    const [x, y] = place ?? [
+      inSight(middle[0], area.x, right).at,
+      inSight(middle[1], area.y, bottom).at,
+    ]
     const name = marker?.name ?? shape?.name ?? ''
     const v = entry.value
     return {
@@ -409,11 +468,13 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
           text: v === null ? '' : detail(v),
           x,
           y,
+          ...(place ? {} : { outside: true }),
           color: marker ? MARKER : v === null ? EMPTY : paint(position(v)).color,
         },
       ],
       highlight: {
         kind: 'halo',
+        clip: clipped ? `url(#${clip})` : undefined,
         d: dot
           ? circlePath(dot.x, dot.y, radius + 3)
           : (shape?.rings ?? [])
@@ -431,25 +492,35 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
   const interaction: MapInteraction = {
     count,
     map: layout,
-    hitIndex: hitAt,
+    hitIndex: (i) => hitAt(i),
+    reveal(i) {
+      const entry = entries[i]
+      if (!entry || !clipped) return undefined
+      const [x, y] = middleOf(entry)
+      if (seen(x, y)) return undefined
+      return {
+        x: (x - tx - area.width / 2) / k,
+        y: (y - ty - area.height / 2) / k,
+        scale: view.scale,
+      }
+    },
     hitTest(x, y) {
       if (!(k > 0)) return null
-      if (x < area.x || x > area.x + area.width || y < area.y || y > area.y + area.height)
-        return null
+      if (x < area.x || x > right || y < area.y || y > bottom) return null
       const near = (dot: { x: number; y: number }) => Math.hypot(dot.x - x, dot.y - y) <= radius + 4
       // What is drawn on top is hit first: markers, then dots, then shapes.
       for (let i = count - 1; i >= firstMarker; i--)
-        if (near(entries[i]?.marker as { x: number; y: number })) return hitAt(i)
+        if (near(entries[i]?.marker as { x: number; y: number })) return hitAt(i, [x, y])
       for (let i = 0; i < valued; i++) {
         const shape = entries[i]?.shape as Shape
-        if (shape.point && near({ x: px(shape.x), y: py(shape.y) })) return hitAt(i)
+        if (shape.point && near({ x: px(shape.x), y: py(shape.y) })) return hitAt(i, [x, y])
       }
       const mx = (x - tx) / k
       const my = (y - ty) / k
       for (const [shape, i] of indexOf) {
         const [x0, y0, x1, y1] = shape.box
         if (shape.point || mx < x0 || mx > x1 || my < y0 || my > y1) continue
-        if (inside(shape.rings, mx, my)) return hitAt(i)
+        if (inside(shape.rings, mx, my)) return hitAt(i, [x, y])
       }
       return null
     },
@@ -517,8 +588,6 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
   const scaleY = area.y + area.height + 8 + (scaleHeight - 8) / 2
 
   const selectable = options.select === 'single' || options.select === 'multiple'
-  const clip = `${ctx.id}-map`
-
   const content = [
     clipped &&
       h(
@@ -667,7 +736,7 @@ export const map: ChartType<MapOptions> = {
   render: renderMap,
   height: heightOf,
   table: mapTable,
-  valueLabels: { scaled: () => true },
+  valueLabels: { marks: 'cell', scaled: () => true },
   // Zoom, drag and selection: at work only with `zoom` or `select`.
   plugins: [mapInteraction()],
 }
