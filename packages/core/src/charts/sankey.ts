@@ -27,7 +27,7 @@ export interface SankeyNode {
    * Values that could inject CSS (`;`, quotes, `url()` …) are ignored, so colors from user data are safe.
    */
   color?: string
-  /** Start hidden (toggle it back from the legend, with every node of its color). */
+  /** Start hidden, with every node of its color (toggle it back from the legend). */
   hidden?: boolean
 }
 
@@ -113,6 +113,34 @@ const HOVER_SLOP = 2
 /** The color of a node for hover and tooltip swatches. */
 const colorOf = (node: Node): string => node.data.color ?? `var(--tc-color-${node.slot})`
 
+/** The links that lead back to a node their flow came from, followed from the sources on. */
+function backLinks(nodes: readonly Node[]): Set<Link> {
+  const back = new Set<Link>()
+  const seen = new Set<Node>()
+  const path = new Set<Node>()
+  for (const start of [...nodes.filter((n) => !n.ins.length), ...nodes]) {
+    if (seen.has(start)) continue
+    // (A stack of its own: a long chain would run out of the call stack.)
+    const stack = [{ node: start, next: 0 }]
+    seen.add(start)
+    path.add(start)
+    while (stack.length) {
+      const top = stack[stack.length - 1] as { node: Node; next: number }
+      const link = top.node.outs[top.next++]
+      if (!link) {
+        path.delete(top.node)
+        stack.pop()
+      } else if (path.has(link.target)) back.add(link)
+      else if (!seen.has(link.target)) {
+        seen.add(link.target)
+        path.add(link.target)
+        stack.push({ node: link.target, next: 0 })
+      }
+    }
+  }
+  return back
+}
+
 /** The visible nodes and links, in data order, with their columns. */
 function graph(data: SankeyData, hidden: ReadonlySet<string>, justify: boolean) {
   const byName = new Map<string, Node>()
@@ -159,11 +187,13 @@ function graph(data: SankeyData, hidden: ReadonlySet<string>, justify: boolean) 
       n.ins.reduce((sum, l) => sum + l.data.value, 0),
     )
   }
-  // Column: the longest path from a source, passes bounded so cycles end.
+  // Flows that close a cycle go back: they push no node further right.
+  const back = backLinks(nodes)
+  // Column: the longest path from a source.
   for (let pass = 0; pass < nodes.length; pass++) {
     let changed = false
     for (const link of links) {
-      if (link.data.value > 0 && link.target.column <= link.source.column) {
+      if (link.data.value > 0 && !back.has(link) && link.target.column <= link.source.column) {
         link.target.column = link.source.column + 1
         changed = true
       }
@@ -382,6 +412,8 @@ function renderSankey(options: SankeyOptions, ctx: RenderContext): RenderResult 
       color: colorOf(n),
       entry: entryOf(n.data),
       value: n.value,
+      // The node has its value under its name: value labels are for the flows.
+      marked: null,
       text: formatValue(n.value),
       x: n.x + nodeWidth / 2,
       y: n.y + n.height / 2,
@@ -515,15 +547,33 @@ function renderSankey(options: SankeyOptions, ctx: RenderContext): RenderResult 
   return { content, interaction }
 }
 
-/** One legend entry per custom color, named after the first node wearing it. */
+/**
+ * One legend entry per custom color, named after the first node wearing it,
+ * and one per node that starts hidden in the color of the palette, so it can
+ * be shown again.
+ */
 function sankeyLegend(options: SankeyOptions): LegendItem[] {
   const seen = new Map<string, LegendItem>()
+  let slots: Map<string, number> | undefined
   for (const n of options.data.nodes ?? []) {
-    if (n.color && !seen.has(n.color)) {
-      const item: LegendItem = { key: n.name, name: n.name, index: seen.size, color: n.color }
-      if (n.hidden) item.hidden = true
-      seen.set(n.color, item)
+    if (!n.color && !n.hidden) continue
+    const id = n.color ?? `\n${n.name}`
+    let item = seen.get(id)
+    if (!item) {
+      item = { key: n.name, name: n.name, index: seen.size }
+      if (n.color) item.color = n.color
+      else {
+        slots ??= new Map(
+          graph(options.data, new Set(), options.align !== 'left').nodes.map((node) => [
+            node.data.name,
+            node.slot - 1,
+          ]),
+        )
+        item.index = slots.get(n.name) ?? 0
+      }
+      seen.set(id, item)
     }
+    if (n.hidden) item.hidden = true
   }
   return [...seen.values()]
 }
@@ -577,4 +627,6 @@ export const sankey: ChartType<SankeyOptions> = {
   legend: sankeyLegend,
   patterns: false,
   table: sankeyTable,
+  // Each flow gets its value, in its middle.
+  valueLabels: { marks: 'cell' },
 }

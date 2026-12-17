@@ -358,7 +358,11 @@ const CONTROLS: Control[] = [
     types: ALL,
     path: 'legend',
     kind: 'toggle',
-    default: true,
+    // Shown for two or more entries.
+    default: ({ type, get }: Context) =>
+      ROUND.includes(type) ||
+      (get('series') as number) > 1 ||
+      (type === 'bar' && get('target') === true),
   },
   {
     id: 'valueLabels',
