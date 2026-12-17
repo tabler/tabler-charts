@@ -14,6 +14,7 @@
 import { type Chart, chartModel, chartOf, type TableContext } from './chart.ts'
 import { type CartesianOptions, seriesTable } from './charts/cartesian.ts'
 import { round } from './layout.ts'
+import { atRest } from './render/tween.ts'
 import { swatchSVG } from './swatch.ts'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -163,7 +164,7 @@ function legendLayer(container: Element): { svg: Element; box: DOMRect } | undef
 
 /**
  * The chart as a standalone SVG document: the computed styles are inlined,
- * hover marks left out and running animations finished first.
+ * hover marks left out and the chart at rest, also while it moves.
  *
  * ```ts
  * const svg = exportSVG(chart)
@@ -171,8 +172,10 @@ function legendLayer(container: Element): { svg: Element; box: DOMRect } | undef
  */
 export function exportSVG(target: ExportTarget, options: ExportOptions = {}): string {
   const svg = rootOf(target)
-  // Read the resting state, not a frame in the middle of an entrance or update.
-  for (const animation of svg.getAnimations?.({ subtree: true }) ?? []) animation.finish()
+  return atRest(svg, () => draw(svg, options))
+}
+
+function draw(svg: SVGSVGElement, options: ExportOptions): string {
   const copy = svg.cloneNode(true) as SVGSVGElement
   inline(svg, copy)
   const doc = svg.ownerDocument

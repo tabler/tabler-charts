@@ -1,11 +1,21 @@
 /**
- * Paths redrawn frame by frame, shared by `morph` and `sweep`: numbers go
- * from where they are to where they end with an ease-out curve, and each
- * frame draws the `d` of the numbers in between.
+ * What moves in a chart, and where it comes to rest. Paths redrawn frame by
+ * frame are shared by `morph` and `sweep`: numbers go from where they are to
+ * where they end with an ease-out curve, and each frame draws the `d` of the
+ * numbers in between.
  */
 
-/** The running tween of each path: its frame request and the numbers drawn now. */
-const running = /* @__PURE__ */ new WeakMap<Element, { frame: number; now: number[] }>()
+/** A mark moved by script: its frame request, the numbers drawn now, and its last frame. */
+export interface Running {
+  frame: number
+  now: number[]
+  end: readonly number[]
+  /** Draw the last frame. */
+  finish(): void
+}
+
+/** Every mark moved by script now: tweened paths and counting texts. */
+export const running: WeakMap<Element, Running> = /* @__PURE__ */ new WeakMap()
 
 /** Stop the tween of `el`, if any; returns the numbers it had reached. */
 export function stop(el: Element): number[] | undefined {
@@ -27,7 +37,12 @@ export function tween(
   draw: (now: number[]) => string,
   to: string,
 ): void {
-  const state = { frame: 0, now: origin.slice() }
+  const state: Running = {
+    frame: 0,
+    now: origin.slice(),
+    end,
+    finish: () => el.setAttribute('d', to),
+  }
   const begin = performance.now()
   const step = (time: number) => {
     const t = Math.min(1, Math.max(0, (time - begin) / duration))
@@ -40,4 +55,33 @@ export function tween(
   }
   running.set(el, state)
   state.frame = requestAnimationFrame(step)
+}
+
+/**
+ * Run `read` with the chart in `svg` at rest: entrances, transitions and
+ * moves by script jump to their end and stay there, and an animation that
+ * never ends (a pulse, the dashes of a map line) is left out for as long as
+ * `read` runs.
+ */
+export function atRest<T>(svg: Element, read: () => T): T {
+  for (const el of svg.querySelectorAll('path,text')) {
+    const current = running.get(el)
+    stop(el)
+    current?.finish()
+  }
+  const endless: [Animation, CSSNumberish | null][] = []
+  for (const animation of svg.getAnimations?.({ subtree: true }) ?? []) {
+    if (animation.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY) {
+      endless.push([animation, animation.currentTime])
+      animation.cancel()
+    } else animation.finish()
+  }
+  try {
+    return read()
+  } finally {
+    for (const [animation, time] of endless) {
+      animation.play()
+      animation.currentTime = time
+    }
+  }
 }
