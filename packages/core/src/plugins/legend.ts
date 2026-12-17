@@ -1,3 +1,4 @@
+import type { ResolvedLegend } from '../chart.ts'
 import { swatchShape } from '../features.ts'
 import { legendContent } from '../legend.ts'
 import type { ChartPlugin } from '../plugin.ts'
@@ -6,6 +7,30 @@ import { legendBeside } from './container.ts'
 
 /** The side a legend beside the chart takes in a right-to-left chart. */
 const MIRROR: Record<string, string | undefined> = { left: 'right', right: 'left' }
+
+/** Whether a legend at `position` stands beside the chart. */
+export const besideChart = (position: string | undefined): boolean =>
+  position === 'left' || position === 'right'
+
+/**
+ * The side of the chart a legend takes: the `position` asked for, with left and
+ * right swapped in a right-to-left chart. `'auto'` is beside the chart when
+ * `fits` says the legend leaves it enough room there, and below it otherwise.
+ */
+export function legendSide(
+  position: ResolvedLegend['position'],
+  rtl: boolean,
+  fits: (position: string) => boolean,
+): string {
+  const auto = position === 'auto' || position === 'auto-left'
+  const asked = auto ? (position === 'auto' ? 'right' : 'left') : position
+  const at = (rtl && MIRROR[asked]) || asked
+  return auto && !fits(at) ? 'bottom' : at
+}
+
+/** Whether a legend at `position` comes after the chart, on a page that reads right to left or not. */
+export const followsChart = (position: string | undefined, rtl: boolean): boolean =>
+  position === 'bottom' || (besideChart(position) && (position === 'right') !== rtl)
 
 /**
  * An HTML legend (`.tc-legend`) with toggle buttons, above, below or beside the SVG.
@@ -89,10 +114,7 @@ export function legend(): ChartPlugin {
 
       /** Whether the legend follows the SVG in the container (below it, or beside it at the end). */
       let after = false
-      const side = () => {
-        const position = el?.dataset.position
-        return position === 'left' || position === 'right'
-      }
+      const side = () => besideChart(el?.dataset.position)
 
       /** Keep the legend right before or after the SVG, whatever else lives in the container. */
       const place = () => {
@@ -113,9 +135,7 @@ export function legend(): ChartPlugin {
       const put = (position: string) => {
         if (!el) return
         el.dataset.position = position
-        after =
-          position === 'bottom' ||
-          (side() && (position === 'right') !== (getComputedStyle(host).direction === 'rtl'))
+        after = followsChart(position, side() && getComputedStyle(host).direction === 'rtl')
         place()
         // The container lays a legend beside the chart out in two columns (style.css).
         legendBeside(host, side() ? (after ? 'end' : 'start') : null)
@@ -154,13 +174,7 @@ export function legend(): ChartPlugin {
           el.dir = chart.rtl ? 'rtl' : ''
           render(el, legendContent(legend.items, hidden, swatchShape(config)), adopt)
           adopt = null
-          const { position } = legend
-          const auto = position === 'auto' || position === 'auto-left'
-          const beside = auto ? (position === 'auto' ? 'right' : 'left') : position
-          // Beside the chart, sides swap in a right-to-left chart.
-          const at = (chart.rtl && MIRROR[beside]) || beside
-          // Beside the chart when it keeps two thirds of the container, else below it.
-          put(auto && !fitsBeside(at) ? 'bottom' : at)
+          put(legendSide(legend.position, chart.rtl, fitsBeside))
         },
         // With its margin: the gap to the chart is taken from the container too.
         reservedHeight() {

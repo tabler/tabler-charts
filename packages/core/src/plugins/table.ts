@@ -4,13 +4,48 @@ import { getNumberFormat } from '../format.ts'
 import { cancelIdle, scheduleIdle } from '../idle.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { render } from '../render/dom.ts'
+import type { VNode } from '../vnode.ts'
+
+const DEFAULT_MAX_ROWS = 1000
+
+/** Whether the table is on the page for everyone, not for screen readers alone. */
+export const tableVisible = ({ table }: ChartConfig<object>): boolean =>
+  table === 'visible' || (typeof table === 'object' && table.visible === true)
+
+/** The table of a chart; `undefined` without one. */
+export function tableMarkup(
+  config: ChartConfig<object>,
+  hidden: ReadonlySet<string>,
+  rtl: boolean,
+): VNode | undefined {
+  const option = config.table ?? true
+  if (option === false) return
+  const maxRows = typeof option === 'object' && option.maxRows ? option.maxRows : DEFAULT_MAX_ROWS
+  const table = config.type.table?.(
+    chartModel(config),
+    { locale: config.locale, hidden, rtl },
+    maxRows,
+  )
+  if (!table) return
+  // Huge tables help nobody and cost real time to build; keep the first rows.
+  let caption = config.title
+  const total = table.total ?? table.rows.length
+  const rows =
+    table.rows.length > maxRows
+      ? { columns: table.columns, rows: table.rows.slice(0, maxRows) }
+      : table
+  if (total > rows.rows.length) {
+    const n = getNumberFormat(config.locale)
+    const note = `${n.format(rows.rows.length)} of ${n.format(total)} rows`
+    caption = caption ? `${caption} (${note})` : note
+  }
+  return tableContent(rows, caption)
+}
 
 /**
  * The chart data as an HTML table next to the SVG: visually hidden for
  * screen readers by default, visible with `table: 'visible'`.
  */
-const DEFAULT_MAX_ROWS = 1000
-
 export function dataTable(): ChartPlugin {
   return {
     name: 'table',
@@ -33,38 +68,15 @@ export function dataTable(): ChartPlugin {
       }
 
       const update = (config: ChartConfig<object>, hidden: ReadonlySet<string>) => {
-        const option = config.table ?? true
-        const maxRows =
-          typeof option === 'object' && option.maxRows ? option.maxRows : DEFAULT_MAX_ROWS
         const table =
-          option !== false && typeof document !== 'undefined'
-            ? config.type.table?.(
-                chartModel(config),
-                { locale: config.locale, hidden, rtl: chart.rtl },
-                maxRows,
-              )
-            : undefined
+          typeof document !== 'undefined' ? tableMarkup(config, hidden, chart.rtl) : undefined
         if (!table) {
           remove()
           return
         }
-        const visible =
-          option === 'visible' || (typeof option === 'object' && option.visible === true)
-        // Huge tables help nobody and cost real time to build; keep the first rows.
-        let caption = config.title
-        const total = table.total ?? table.rows.length
-        const rows =
-          table.rows.length > maxRows
-            ? { columns: table.columns, rows: table.rows.slice(0, maxRows) }
-            : table
-        if (total > rows.rows.length) {
-          const n = getNumberFormat(config.locale)
-          const note = `${n.format(rows.rows.length)} of ${n.format(total)} rows`
-          caption = caption ? `${caption} (${note})` : note
-        }
         if (!el) el = host.ownerDocument.createElement('div')
-        el.className = visible ? 'tc-table-wrap' : 'tc-table-wrap tc-sr-only'
-        render(el, tableContent(rows, caption), adopt)
+        el.className = tableVisible(config) ? 'tc-table-wrap' : 'tc-table-wrap tc-sr-only'
+        render(el, table, adopt)
         adopt = null
         const svg = host.querySelector(':scope > svg.tc-chart')
         // After a legend below or beside (after) the chart.

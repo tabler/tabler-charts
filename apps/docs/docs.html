@@ -485,7 +485,17 @@ const svg = chartToString(
   { width: 600, height: 300 },
 )</code></pre>
           <p>
-            Put the SVG in the chart's container. A <code>Chart</code> created on the same element
+            <code>chartToString()</code> gives the SVG alone. For a chart that the browser takes
+            over, <code>renderContainer()</code> also gives its legend and a visible table, so the
+            page does not jump.
+          </p>
+          <pre><code>import { line, renderContainer } from '@tabler/charts'
+
+const { html, attributes } = renderContainer({
+  type: line, data, id: 'sales', locale: 'en-US', fontSize: 12,
+})</code></pre>
+          <p>
+            Put <code>html</code> in the chart's container and <code>attributes</code> on it. A <code>Chart</code> created on the same element
             later takes the markup over node by node. Set <code>id</code>, <code>locale</code> and
             <code>fontSize</code> so the server and browser layouts match. The React and Vue
             components do this for you.

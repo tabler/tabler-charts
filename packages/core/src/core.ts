@@ -159,6 +159,8 @@ export {
 export { render } from './render/dom.ts'
 export type { RenderToStringOptions } from './render/string.ts'
 export { escapeAttr, escapeText, renderToString } from './render/string.ts'
+export type { ContainerMarkup } from './render-container.ts'
+export { renderContainer } from './render-container.ts'
 export type { BandKey, BandScale, BandScaleOptions } from './scales/band.ts'
 export { band, point } from './scales/band.ts'
 export { extent } from './scales/extent.ts'

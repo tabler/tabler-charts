@@ -53,7 +53,9 @@ describe('@tabler/charts-vue', () => {
     const html = await renderToString(
       createSSRApp(() => h(LineChart, { data: data(), width: 400, height: 200, locale: 'en-US' })),
     )
-    expect(html).toMatch(/^<div class="tc-container"><svg [^>]*class="tc-chart tc-chart-line[ "]/)
+    expect(html).toMatch(
+      /^<div class="tc-container"><div class="tc-legend".*<svg [^>]*class="tc-chart tc-chart-line[ "]/,
+    )
     expect(html).toContain('viewBox="0 0 400 200"')
     const clip = html.match(/clipPath id="([^"]+)"/)?.[1] ?? ''
     expect(clip).toMatch(/^tc-[a-zA-Z0-9]+-clip$/)
@@ -94,6 +96,33 @@ describe('@tabler/charts-vue', () => {
     expect(host.querySelector('.tc-series-1 .tc-line')).toBe(line)
     expect(host.querySelectorAll('svg.tc-chart')).toHaveLength(1)
     expect(host.querySelector('.tc-legend')).not.toBeNull()
+  })
+
+  test('the server puts a legend beside the chart, and hydration keeps it', async () => {
+    const title = ref('One')
+    const root = () =>
+      h(LineChart, {
+        data: data(),
+        width: 400,
+        legend: { position: 'right' },
+        title: title.value,
+      })
+    host = document.createElement('div')
+    host.innerHTML = await renderToString(createSSRApp(root))
+    document.body.append(host)
+    const container = host.firstElementChild
+    const legend = host.querySelector('.tc-legend')
+    expect(container?.getAttribute('data-tabler-legend')).toBe('end')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    app = createSSRApp(root)
+    app.mount(host)
+    title.value = 'Two'
+    await nextTick()
+    flush()
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+    expect(host.querySelector('.tc-legend')).toBe(legend)
+    expect(container?.getAttribute('data-tabler-legend')).toBe('end')
   })
 
   test('mounted in the browser alone, the chart is built once', () => {

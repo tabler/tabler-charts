@@ -5,7 +5,7 @@
  * know. Not `data-tc-*`: those are chart options in the Bootstrap package.
  */
 const OVERLAY = 'data-tabler-overlay'
-const LEGEND = 'data-tabler-legend'
+export const LEGEND = 'data-tabler-legend'
 
 /** How many plugins need each marked container. */
 const users = /* @__PURE__ */ new WeakMap<Element, number>()

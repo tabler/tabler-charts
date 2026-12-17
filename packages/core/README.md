@@ -458,7 +458,17 @@ const svg = chartToString(
 )
 ```
 
-Put the SVG in the chart's container. A `Chart` created on the same element later takes the markup over node by node (with `@tabler/charts`, or `@tabler/charts/hydrate` on the core). Set `id`, `locale` and `fontSize` explicitly so the server and browser layouts match. The React and Vue adapters do all of this for you.
+`chartToString()` gives the SVG alone, for a page without JavaScript or a file. For a chart that the browser takes over, `renderContainer()` gives all that goes into its container, so the page does not jump when it does: the legend, the SVG and a visible table.
+
+```js
+import { line, renderContainer } from '@tabler/charts'
+
+const { html, attributes } = renderContainer({ type: line, data, id: 'sales', locale: 'en-US', fontSize: 12 })
+```
+
+Put `html` in the container and `attributes` on it (a legend beside the chart needs one). A `Chart` created on the same element later takes the markup over node by node (with `@tabler/charts`, or `@tabler/charts/hydrate` on the core). Set `id`, `locale` and `fontSize` explicitly so the server and browser layouts match. The React and Vue adapters do all of this for you.
+
+The server does not know the width of the container. A chart without a `height` scales to it, and its labels with it, until the browser lays it out; pass the size as the second argument (`{ width: 900 }`) when you know it. A legend with `position: 'auto'` starts below the chart.
 
 ## Content Security Policy
 

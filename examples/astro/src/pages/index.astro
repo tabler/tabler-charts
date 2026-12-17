@@ -1,8 +1,8 @@
 ---
 // Rendered at build time. The first chart ships no JavaScript at all; the
-// second is a <tabler-chart> whose SVG is rendered here and taken over in
+// second is a <tabler-chart> whose legend and SVG are rendered here and taken over in
 // the browser, where it becomes interactive.
-import { bar, chartToString, line } from '@tabler/charts'
+import { bar, chartToString, line, renderContainer } from '@tabler/charts'
 import '@tabler/charts/style.css'
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -40,10 +40,14 @@ const staticSvg = chartToString(
   { width: 900, height: 300 },
 )
 // Island: the same markup the element would render, so there is no layout shift.
-const liveSvg = chartToString(
-  { type: line, data: revenue, id: 'revenue', locale: 'en-US', title: 'Revenue and costs, 2026' },
-  { width: 900, height: 300 },
-)
+const live = renderContainer({
+  type: line,
+  data: revenue,
+  id: 'revenue',
+  locale: 'en-US',
+  title: 'Revenue and costs, 2026',
+  aspectRatio: 3,
+})
 ---
 
 <html lang="en">
@@ -67,7 +71,7 @@ const liveSvg = chartToString(
       <section>
         <h2>&lt;tabler-chart&gt; island</h2>
         <tabler-chart type="line" label="Revenue and costs, 2026" aspect-ratio="3" locale="en-US">
-          <Fragment set:html={liveSvg} />
+          <Fragment set:html={live.html} />
           <script type="application/json" is:inline set:html={JSON.stringify(revenue)} />
         </tabler-chart>
       </section>

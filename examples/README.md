@@ -17,7 +17,7 @@ pnpm --filter @tabler/charts-example-astro build && pnpm --filter @tabler/charts
 | --- | --- | --- |
 | [`next`](next) | `@tabler/charts-react` | App Router: charts in a Server Component, a Client Component with `onHover` |
 | [`nuxt`](nuxt) | `@tabler/charts-vue` | SSR with hydration, `@hover`, reactive data changed in place |
-| [`astro`](astro) | `@tabler/charts`, `@tabler/charts-elements` | `chartToString()` as static SVG, and a `<tabler-chart>` island around server-rendered SVG |
+| [`astro`](astro) | `@tabler/charts`, `@tabler/charts-elements` | `chartToString()` as static SVG, and a `<tabler-chart>` island around markup from `renderContainer()` |
 | [`static`](static) | `@tabler/charts` | A Node script that writes a dashboard into one HTML file, without a framework or any JavaScript in the page, and prints it to PDF |
 
 The PDF is printed by Chromium, which Playwright downloads once:

@@ -4,8 +4,7 @@ import {
   type ChartEvents,
   type ChartType,
   chartEvents,
-  chartToString,
-  resolveSize,
+  renderContainer,
 } from '@tabler/charts'
 import {
   type DefineSetupFnComponent,
@@ -97,7 +96,7 @@ function setup<O extends object>(fixedType: ChartType<O> | undefined) {
     // in the browser alone, the chart is built once, by the Chart.
     const initial = config()
     const server = inject(ssrContextKey, null) !== null || getCurrentInstance()?.vnode.el != null
-    const html = server ? chartToString(initial, resolveSize(initial)) : ''
+    const { html, attributes } = server ? renderContainer(initial) : { html: '', attributes: {} }
 
     const element = shallowRef<HTMLElement | null>(null)
     const chart = shallowRef<Chart<O> | null>(null)
@@ -137,6 +136,7 @@ function setup<O extends object>(fixedType: ChartType<O> | undefined) {
     expose({ chart })
     return () =>
       h('div', {
+        ...attributes,
         ref: element,
         class: ['tc-container', attrs.class],
         ...(attrs.style ? { style: attrs.style } : {}),
