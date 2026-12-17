@@ -1,5 +1,5 @@
 import type { ChartType, DataTable, RenderContext, RenderResult, TableContext } from '../chart.ts'
-import { formatDetail, formatNumber, type NumberFormat } from '../format.ts'
+import { formatDetail, type NumberFormat } from '../format.ts'
 import type { Hit, Interaction } from '../interaction.ts'
 import {
   estimateTextWidth,
@@ -310,7 +310,6 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
   if (!isMap(map)) return { content: null }
   const shapes = shapesOf(map)
   const data = options.data ?? {}
-  const value = formatNumber(options.format, locale)
   const detail = formatDetail(options.format, locale)
   const radius = Math.max(0, finite(options.markerRadius) ?? 4)
 
@@ -579,8 +578,8 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
 
   // The scale, centered below the map: the lowest value, a bar of the colors, the highest.
   const scaleText = typeof options.scale === 'object' ? options.scale : {}
-  const low = scaleText.low ?? value(lo)
-  const high = scaleText.high ?? value(hi)
+  const low = scaleText.low ?? detail(lo)
+  const high = scaleText.high ?? detail(hi)
   const lowWidth = estimateTextWidth(low, fontSize)
   const barWidth = SCALE_STEPS * SCALE_STEP
   const scaleWidth = lowWidth + 8 + barWidth + 8 + estimateTextWidth(high, fontSize)

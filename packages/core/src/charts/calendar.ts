@@ -4,7 +4,6 @@ import {
   type DateFormat,
   formatDate,
   formatDetail,
-  formatNumber,
   type Locale,
   type NumberFormat,
 } from '../format.ts'
@@ -296,7 +295,6 @@ function renderCalendar(options: CalendarModel, ctx: RenderContext) {
   const { radius = 2, series } = options
   const levels = Math.min(64, Math.max(1, Math.floor(finite(options.levels) ?? 4)))
   const visible = series.filter((s) => !ctx.hidden.has(keyOf(s)))
-  const value = formatNumber(options.format, locale)
   const detail = formatDetail(options.format, locale)
   const title = dayFormat(options.dateFormat ?? DATE, locale)
   const month = dayFormat(options.x?.format ?? { month: 'short' }, locale)
@@ -335,8 +333,8 @@ function renderCalendar(options: CalendarModel, ctx: RenderContext) {
   const showY = options.y?.show !== false && count > 0
   const scale = options.scale !== false && count > 0
   const scaleText = typeof options.scale === 'object' ? options.scale : {}
-  const low = scaleText.low ?? (stops ? value(lo) : 'Less')
-  const high = scaleText.high ?? (stops ? value(hi) : 'More')
+  const low = scaleText.low ?? (stops ? detail(lo) : 'Less')
+  const high = scaleText.high ?? (stops ? detail(hi) : 'More')
   // Day 3 (4 January 1970) was a Sunday: the row's weekday, on a date of that weekday.
   const rowLabels = Array.from({ length: 7 }, (_, r) => dayName(3 + ((weekStart + r) % 7)))
   const left = showY
