@@ -1,0 +1,9 @@
+{
+  "name": "tabler-charts-claude-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Pull request review with the Claude Agent SDK. Run by .github/workflows/claude-review.yml.",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.331"
+  }
+}
