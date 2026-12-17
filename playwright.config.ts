@@ -46,10 +46,10 @@ export default defineConfig({
   projects: [
     { name: 'chromium' },
     // Firefox and Safari's engine run every check but the pixel baselines of the
-    // page, with export baselines of their own.
+    // page, with export baselines of their own (and real touches, which only Chromium can be given).
     ...(['firefox', 'webkit'] as const).map((name) => ({
       name,
-      testIgnore: /(charts|mobile)\.spec\.ts/,
+      testIgnore: /(charts|mobile|touch)\.spec\.ts/,
       snapshotPathTemplate: '{testDir}/__screenshots__/{platform}/{projectName}/{arg}{ext}',
       use: {
         ...devices[name === 'firefox' ? 'Desktop Firefox' : 'Desktop Safari'],

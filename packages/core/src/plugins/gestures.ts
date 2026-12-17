@@ -3,6 +3,11 @@ import type { Point } from './plot.ts'
 
 /** How far a pointer has to move, in pixels, before a press becomes a drag and stops being a click. */
 const DRAG_THRESHOLD = 4
+/**
+ * Two fingers count as at least this far apart, in pixels. Along one axis they
+ * can be level, where a shake of one of them would magnify without end.
+ */
+const LEAST_SPREAD = 20
 
 /** What a plugin makes of the presses on a chart, in coordinates of its own choice. */
 export interface GestureHandlers {
@@ -17,8 +22,12 @@ export interface GestureHandlers {
   press(at: Point, event: PointerEvent, first: boolean): boolean
   /** One pointer drags, from where it was last seen. */
   drag(now: Point, previous: Point): void
-  /** Two fingers pinch: how much further apart they are, and the point between them. Without it, one pointer at a time. */
-  pinch?(factor: number, middle: Point): void
+  /**
+   * Two fingers pinch, or drag together: how much further apart they are than
+   * when the second one went down, and the point between them, now and where it
+   * was last. Without it, one pointer at a time.
+   */
+  pinch?(factor: number, middle: Point, previous: Point): void
   /** A pointer goes up after a drag (not when the browser takes it away, e.g. to scroll). */
   drop?(at: Point): void
   /** The last pointer is gone. */
@@ -44,6 +53,14 @@ export function gestures(chart: Chart<object>, on: GestureHandlers): Gestures {
   const pointers = new Map<number, Point>()
   /** Whether they have moved; kept after the last one is up, for the click that follows. */
   let dragged = false
+  /** How far apart two fingers were when the second one went down. */
+  let spread = LEAST_SPREAD
+
+  /** How far apart the two fingers are, and the point between them. */
+  const pair = (): [number, Point] => {
+    const [a, b] = [...pointers.values()] as [Point, Point]
+    return [Math.max(LEAST_SPREAD, on.distance(a, b)), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]]
+  }
 
   const listen = (add: boolean) => {
     for (const type of ['pointerup', 'pointercancel'] as const) {
@@ -63,11 +80,13 @@ export function gestures(chart: Chart<object>, on: GestureHandlers): Gestures {
   const onDown = (event: PointerEvent) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
     const first = !pointers.size
-    if (!first && !on.pinch) return
+    // (A third finger is left alone.)
+    if (!first && (!on.pinch || pointers.size > 1)) return
     const at = on.at(event)
     if (!at || !on.press(at, event, first)) return
     if (first) dragged = false
     pointers.set(event.pointerId, at)
+    if (!first) spread = pair()[0]
     listen(true)
   }
   const onMove = (event: PointerEvent) => {
@@ -87,16 +106,15 @@ export function gestures(chart: Chart<object>, on: GestureHandlers): Gestures {
     }
     event.stopPropagation()
     chart.clearHighlight()
-    pointers.set(event.pointerId, now)
     if (pointers.size === 1) {
+      pointers.set(event.pointerId, now)
       on.drag(now, previous)
       return
     }
-    const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1] as Point
-    const before = on.distance(previous, other)
-    const after = on.distance(now, other)
-    if (before > 0 && after > 0)
-      on.pinch?.(after / before, [(now[0] + other[0]) / 2, (now[1] + other[1]) / 2])
+    const from = pair()[1]
+    pointers.set(event.pointerId, now)
+    const [apart, middle] = pair()
+    on.pinch?.(apart / spread, middle, from)
   }
   const onClick = (event: MouseEvent) => {
     if (dragged) event.stopPropagation()
