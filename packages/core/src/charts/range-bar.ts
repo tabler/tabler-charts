@@ -16,6 +16,7 @@ import {
   categoryPlaces,
   domainOf,
   finishLayout,
+  seenMark,
   TICK_SPACING_X,
   tickCount,
 } from './cartesian.ts'
@@ -331,27 +332,39 @@ function renderRangeBar(model: RangeBarModel, ctx: RenderContext): RenderResult 
   }
 
   const text = valueFormat(model, ctx.locale)
-  const hitFor = (i: number): Hit => {
-    const bar = bars[i] as Bar
+  /** Whether higher values lie to the left: right-to-left, or on a reversed axis. */
+  const leftward = along(1) < along(0)
+  /** What is in sight of a bar: its box, and the end it runs to. */
+  const seen = (bar: Bar) => {
     const [lo, hi] = ends(bar)
     const y = top(bar)
+    return seenMark(
+      {
+        x: leftward ? lo : hi,
+        y: y + thickness / 2,
+        box: { x: lo, y, width: hi - lo, height: thickness },
+      },
+      along.range,
+      true,
+    )
+  }
+  const hitFor = (i: number): Hit => {
+    const bar = bars[i] as Bar
+    const mark = seen(bar)
     const item: HitItem = {
       name: bar.item.name,
       seriesIndex: 0,
       // The length of the range; value labels write the range itself.
       value: bar.to - bar.from,
       text: `${text(bar.from)} – ${text(bar.to)}`,
-      // The end the bar runs to.
-      x: ctx.rtl ? lo : hi,
-      y: y + thickness / 2,
-      box: { x: lo, y, width: hi - lo, height: thickness },
+      ...mark,
     }
     if (bar.item.color) item.color = bar.item.color
     return {
       index: i,
       label: bar.item.name,
       title: '',
-      x: (lo + hi) / 2,
+      x: mark.box.x + mark.box.width / 2,
       y: across.at(bar.row) + across.bandwidth / 2,
       axis: 'y',
       area,
@@ -378,15 +391,20 @@ function renderRangeBar(model: RangeBarModel, ctx: RenderContext): RenderResult 
       ) {
         return null
       }
-      // The bar under the pointer in its row (the one drawn last), or the nearest one there.
+      // The bar under the pointer in its row (the one drawn last), or the nearest
+      // one there. One out of sight only when the row shows no other.
       const row = across.indexAt(py)
       let found = -1
       let nearest = Number.POSITIVE_INFINITY
+      let shown = false
       bars.forEach((bar, i) => {
         if (bar.row !== row) return
+        const { width } = seen(bar).box
+        if (shown && !width) return
         const [lo, hi] = ends(bar)
         const distance = Math.max(lo - px, px - hi, 0)
-        if (distance <= nearest) {
+        if (distance <= nearest || (width && !shown)) {
+          shown = width > 0
           nearest = distance
           found = i
         }
