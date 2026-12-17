@@ -29,7 +29,7 @@ module.exports = {
     { path: '.size/core-map.js', maxSize: '12.25KB' },
     { path: '.size/core-candlestick.js', maxSize: '13.25KB' },
     { path: '.size/core-line-tooltip-legend.js', maxSize: '19.25KB' },
-    { path: '.size/export-svg-image-download.js', maxSize: '4.75KB' },
+    { path: '.size/export-svg-image-download.js', maxSize: '5KB' },
     { path: '.size/zoom.js', maxSize: '6.25KB' },
     { path: '.size/default-chart-line.js', maxSize: '30.5KB' },
     { path: '.size/ssr-charttostring-line.js', maxSize: '12.75KB' },
@@ -41,7 +41,7 @@ module.exports = {
     { path: '.size/everything.js', maxSize: '65KB' },
     // Shipped as they are.
     { path: 'packages/core/dist/style.css', maxSize: '5.5KB' },
-    { path: 'packages/elements/dist/tabler-charts.min.js', maxSize: '76KB' },
+    { path: 'packages/elements/dist/tabler-charts.min.js', maxSize: '76.25KB' },
     { path: 'packages/bootstrap/dist/tabler-charts-bootstrap.min.js', maxSize: '76.25KB' },
     { path: 'packages/bootstrap/dist/bootstrap.css', maxSize: '600B' },
     { path: 'packages/bootstrap/dist/tabler.css', maxSize: '600B' },

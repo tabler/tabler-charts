@@ -4,6 +4,7 @@ import { features } from '../features.ts'
 import { h } from '../vnode.ts'
 import { render } from './dom.ts'
 import { arcNode, countNode, sweep } from './sweep.ts'
+import { atRest } from './tween.ts'
 
 /** Frames requested so far, run by hand at chosen times. */
 let frames: FrameRequestCallback[] = []
@@ -221,4 +222,52 @@ test('the DOM patcher counts a text up as it comes in, and to new numbers', () =
   expect(value()).toBe('7')
   expect(frames).toHaveLength(0)
   features.sweep = installed
+})
+
+describe('atRest()', () => {
+  const svgWith = (...children: Element[]) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.append(...children)
+    return svg
+  }
+
+  test('a sweep and a count jump to their end and stay there', () => {
+    const el = path(d(0, 1))
+    sweep(el, node(0, 1), node(0, 3))
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    text.textContent = '1,000'
+    const count = (value: number) => countNode({}, value, (v) => v.toLocaleString('en-US'))
+    sweep(text, count(1000), count(5000))
+    tick(100)
+    const svg = svgWith(el, text)
+    expect(el.getAttribute('d')).not.toBe(d(0, 3))
+    expect(atRest(svg, () => [el.getAttribute('d'), text.textContent])).toEqual([d(0, 3), '5,000'])
+    tick(200)
+    expect([el.getAttribute('d'), text.textContent]).toEqual([d(0, 3), '5,000'])
+  })
+
+  test('an endless animation is left out while reading, and goes on from where it was', () => {
+    const log: string[] = []
+    const animation = (name: string, endTime: number) => ({
+      currentTime: 70,
+      effect: { getComputedTiming: () => ({ endTime }) },
+      finish: () => log.push(`${name} finish`),
+      cancel() {
+        this.currentTime = 0
+        log.push(`${name} cancel`)
+      },
+      play: () => log.push(`${name} play`),
+    })
+    const entrance = animation('entrance', 400)
+    const pulse = animation('pulse', Number.POSITIVE_INFINITY)
+    const svg = Object.assign(svgWith(), { getAnimations: () => [entrance, pulse] })
+    expect(() =>
+      atRest(svg as never, () => {
+        log.push('read')
+        throw new Error('no')
+      }),
+    ).toThrow('no')
+    expect(log).toEqual(['entrance finish', 'pulse cancel', 'read', 'pulse play'])
+    expect(pulse.currentTime).toBe(70)
+  })
 })
