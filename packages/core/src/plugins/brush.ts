@@ -5,7 +5,7 @@ import { cancel, run, schedule } from '../scheduler.ts'
 import { gestures } from './gestures.ts'
 import { chartGroups } from './groups.ts'
 import { onKeys } from './keys.ts'
-import { type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
+import { type Point, plotTools, SVG_NS } from './plot.ts'
 import {
   configOf,
   countOf,
@@ -17,6 +17,7 @@ import {
   rangeKey,
   rangeOf,
   setRange,
+  TYPES,
   whole,
 } from './range.ts'
 
@@ -224,11 +225,12 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     const low = p.vertical ? p.area.y : p.area.x
     const length = p.vertical ? p.area.height : p.area.width
     const within = (value: number) => Math.min(low + length, Math.max(low, value))
-    // Half a step past the first and the last category, kept on the plot.
+    // As far as the first and the last category reach, kept on the plot.
     const a = p.at(start) ?? low
     const b = p.at(end) ?? low + length
-    const from = within(Math.min(a, b) - p.step / 2)
-    const to = within(Math.max(a, b) + p.step / 2)
+    const sides = [p.reach(start, -1), p.reach(end, 1)] as const
+    const from = within(Math.min(a, b) - sides[p.reversed ? 1 : 0])
+    const to = within(Math.max(a, b) + sides[p.reversed ? 0 : 1])
     const box = (node: SVGRectElement, at: number, size: number) => {
       const attrs = p.vertical
         ? { x: p.area.x, y: at, width: p.area.width, height: size }
@@ -237,7 +239,7 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     }
     box(nodes[1], from, to - from)
     // The ends: the one at the start of the data first, wherever it is drawn.
-    const ends = a <= b ? [from, to] : [to, from]
+    const ends = p.reversed ? [to, from] : [from, to]
     box(nodes[2], (ends[0] as number) - 3, 6)
     box(nodes[3], (ends[1] as number) - 3, 6)
   }
@@ -275,11 +277,8 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       const [start, end] = press.range
       const index = indexAt(now)
       if (press.mode === 'move') {
-        const moved = (now[i] - press.from[i]) / p.step
-        const by = Math.round(p.reversed ? -moved : moved)
-        const last = Math.max(0, countOf(chart) - 1)
-        const shift = Math.min(last - end, Math.max(-start, by))
-        mark(start + shift, end + shift)
+        const moved = p.slide(press.range, now[i] - press.from[i])
+        mark(moved.start, moved.end)
       } else if (index === undefined) {
         return
       } else if (press.mode === 'new') {

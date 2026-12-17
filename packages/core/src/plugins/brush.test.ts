@@ -167,6 +167,43 @@ describe('brush', () => {
     pointer(mark(chart), 'pointerup', spot(chart, 9))
   })
 
+  describe('on a time axis with a gap in the data', () => {
+    // Days 1 to 10, and 101 to 110.
+    const dates = Array.from({ length: 20 }, (_, i) => new Date(2026, 0, i < 10 ? i + 1 : i + 91))
+    const gap = {
+      x: { type: 'time' as const },
+      data: { labels: dates, series: [{ name: 'A', values: dates.map((_, i) => i) }] },
+      brush: true,
+    }
+
+    test('the mark covers only the categories of its range', () => {
+      const chart = create({ ...gap, selection: { start: 3, end: 5 } })
+      const x = (i: number) => chart.interaction?.hitIndex(i)?.x as number
+      const ends = () => {
+        const from = num(mark(chart), 'x')
+        return [from, from + num(mark(chart), 'width')] as const
+      }
+      const day = x(1) - x(0)
+      expect(ends()[0]).toBeCloseTo(x(3) - day / 2, 5)
+      expect(ends()[1]).toBeCloseTo(x(5) + day / 2, 5)
+      // Next to the gap it reaches a day into it, not half of it.
+      chart.update({ selection: { start: 3, end: 9 } })
+      flush()
+      expect(ends()[1]).toBeCloseTo(x(9) + day, 5)
+      chart.update({ rtl: true })
+      flush()
+      expect(ends()[0]).toBeCloseTo(x(9) - day, 5)
+      expect(ends()[1]).toBeCloseTo(x(3) + day / 2, 5)
+    })
+
+    test('a drag keeps the length of the range in time', () => {
+      const chart = create({ ...gap, selection: { start: 1, end: 5 } })
+      drag(mark(chart), spot(chart, 3), spot(chart, 13))
+      flush()
+      expect(chart.config.selection).toEqual({ start: 11, end: 15 })
+    })
+  })
+
   test('a double click and 0 mark everything, Shift with an arrow moves the range', () => {
     const chart = create({ brush: true, selection: { start: 5, end: 9 } })
     key(chart, 'ArrowRight', { shiftKey: true })

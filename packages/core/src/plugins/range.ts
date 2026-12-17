@@ -3,10 +3,12 @@ import { type CartesianData, labelKey, resolveLabels } from '../charts/cartesian
 import { finite } from '../charts/clean.ts'
 import { toMs } from '../charts/moment.ts'
 import { categoryCount, type ViewWindow, viewRange, type Zoomable } from '../charts/view.ts'
-import { TYPES } from './plot.ts'
 
 /** The first and the last category of a range, both included. */
 export type Range = [number, number]
+
+/** The chart types whose categories can be zoomed and brushed. */
+export const TYPES: ReadonlySet<string> = new Set(['line', 'area', 'bar', 'candlestick'])
 
 /** The options the zoom and the brush read. */
 export type Config = Zoomable & {
@@ -40,7 +42,7 @@ const isTimed = (chart: Chart<object>): boolean => configOf(chart).x?.type === '
 /** The keys of a chart's labels, in order, once per data; as timestamps when `timed`. */
 const keys = /* @__PURE__ */ new WeakMap<object, (string | number)[]>()
 const times = /* @__PURE__ */ new WeakMap<object, (string | number)[]>()
-function labelKeys(chart: Chart<object>, timed = false): (string | number)[] {
+export function labelKeys(chart: Chart<object>, timed = false): (string | number)[] {
   const { data, x } = configOf(chart)
   const cache = timed ? times : keys
   let list = cache.get(data)

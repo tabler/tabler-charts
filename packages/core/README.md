@@ -336,6 +336,8 @@ const chart = new Chart('#traffic', { type: line, data, zoom: true })
 | The buttons in the corner (`.tc-zoom`) | Zoom in, zoom out, reset |
 | `+`, `-`, `0`, Shift + arrow (chart in focus) | Zoom in, zoom out, reset, move the range |
 
+On a time axis a range that is dragged or scrolled keeps its length in time, so where the data has gaps it can hold fewer or more categories.
+
 The range shown is the `view` option: the indexes of the first and last category, both included. Set it to start zoomed in or to zoom from your own controls, and read it from `chart.config.view` (it is `undefined` when everything is shown). The chart draws the categories of the view like any other data, so the value axis, stacks, the tooltip and the table follow the range, and `hit.index` in events counts from the start of the view (`hit.label` names the category).
 
 ```js
