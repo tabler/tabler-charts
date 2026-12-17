@@ -171,7 +171,9 @@ function legendLayer(container: Element, plain: Plain): { svg: Element; box: DOM
   const items = legend ? Array.from(legend.querySelectorAll('.tc-legend-item')) : []
   if (!legend || !items.length) return undefined
   const doc = container.ownerDocument
-  const patterned = container.querySelector(':scope > svg.tc-patterned')
+  // The default, `'auto'`, wears them in forced colors.
+  const forced = matchMedia('(forced-colors: active)').matches
+  const patterned = container.querySelector(`:scope > svg.${forced ? 'tc-chart' : 'tc-patterned'}`)
   const box = legend.getBoundingClientRect()
   const g = doc.createElementNS(SVG_NS, 'g')
   for (const item of items) {

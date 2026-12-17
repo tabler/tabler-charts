@@ -24,6 +24,7 @@ import {
   seriesAttrs,
   seriesKey,
   seriesTable,
+  shapedClass,
   tickCount,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
@@ -373,7 +374,7 @@ function renderRadar(options: RadarOptions, ctx: RenderContext): RenderResult {
       'g',
       {
         key: 'series',
-        class: 'tc-series-list tc-radar-series',
+        class: ['tc-series-list tc-radar-series', shapedClass(options)],
         style: `transform-origin:${round(cx)}px ${round(cy)}px`,
       },
       groups,

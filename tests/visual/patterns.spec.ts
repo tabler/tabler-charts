@@ -163,3 +163,142 @@ test('an export keeps the patterns, in the chart and its legend', async ({ page 
   // The legend dots wear the patterns too.
   expect(svg).toMatch(/<circle[^>]*fill:url\(#x-pattern-2\)/)
 })
+
+/** How the marks and swatches of a chart are filled, with its first category or mark highlighted. */
+async function look(page: Page, type: string, options: object) {
+  await page.goto('/sandbox.html')
+  await page.locator('body[data-ready]').waitFor({ state: 'attached' })
+  return page.evaluate(
+    ([name, config]) => {
+      const { tc } = window as unknown as {
+        tc: { types: Record<string, object>; Chart: new (el: Element, config: object) => Chart }
+      }
+      interface Chart {
+        highlightIndex(index: number): void
+        render(): void
+      }
+      const el = document.createElement('div')
+      el.style.width = '360px'
+      document.body.append(el)
+      const chart = new tc.Chart(el, {
+        type: tc.types[name],
+        height: 200,
+        animate: false,
+        ...config,
+      })
+      const swatches = (where: string) =>
+        Array.from(el.querySelectorAll(`.tc-${where}-swatch`), (swatch) => {
+          const { backgroundImage, width, clipPath, boxShadow, backgroundColor } =
+            getComputedStyle(swatch)
+          const worn = backgroundImage !== 'none'
+          return { worn, width, clipPath, boxShadow, backgroundColor }
+        })
+      const legend = swatches('legend')
+      const fills = Array.from(
+        el.querySelectorAll('svg .tc-series:not(pattern) > *'),
+        (mark) => getComputedStyle(mark).fill,
+      )
+      chart.highlightIndex(0)
+      chart.render()
+      return { fills, legend, hovered: swatches('legend'), tooltip: swatches('tooltip') }
+    },
+    [type, options] as const,
+  )
+}
+
+const parts = [
+  { name: 'One', value: 5 },
+  { name: 'Two', value: 3 },
+]
+const series = {
+  labels: ['a', 'b'],
+  series: [
+    { name: 'One', values: [3, 5] },
+    { name: 'Two', values: [2, 4] },
+  ],
+}
+const wearing: [string, object][] = [
+  ['bar', series],
+  ['donut', parts],
+  ['gauge', parts],
+  ['percentage-bar', parts],
+  ['treemap', parts],
+  ['parliament', parts.map(({ name, value }) => ({ name, seats: value }))],
+  ['bullet', parts.map((part) => ({ ...part, target: 6 }))],
+  ['scatter', { series: parts.map(({ name, value }) => ({ name, points: [{ x: value, y: 1 }] })) }],
+]
+
+for (const [type, data] of wearing) {
+  test(`${type}: marks wear the patterns their legend shows`, async ({ page, browserName }) => {
+    // Without shapes, which the points of a scatter chart would take instead.
+    const options = { data, legend: true, patterns: true, shapes: false }
+    const { fills, legend, tooltip } = await look(page, type, options)
+    expect(fills.filter((fill) => fill.startsWith('url(')).length).toBeGreaterThan(1)
+    expect(legend.map((swatch) => swatch.worn)).toEqual([true, true])
+    expect(tooltip[0]?.worn).toBe(true)
+    if (browserName !== 'chromium') return
+    await page.emulateMedia({ forcedColors: 'active' })
+    const forced = await look(page, type, { data, legend: true })
+    expect(forced.fills.filter((fill) => fill.startsWith('url(')).length).toBeGreaterThan(1)
+    expect(forced.legend.map((swatch) => swatch.worn)).toEqual([true, true])
+  })
+}
+
+test('a heatmap shows values in its colors: no patterns, in the legend neither', async ({
+  page,
+  browserName,
+}) => {
+  const options = { data: series, colorBy: 'series', legend: true, patterns: true }
+  const { fills, legend } = await look(page, 'heatmap', options)
+  expect(fills.some((fill) => fill.startsWith('url('))).toBe(false)
+  expect(legend.map((swatch) => swatch.worn)).toEqual([false, false])
+  // Its cells keep their colors in forced colors, and so do the swatches.
+  if (browserName !== 'chromium') return
+  await page.emulateMedia({ forcedColors: 'active' })
+  const forced = await look(page, 'heatmap', { data: series, colorBy: 'series', legend: true })
+  expect(forced.legend[0]?.backgroundColor).not.toBe(forced.legend[1]?.backgroundColor)
+})
+
+for (const options of [{ patterns: true }, { shapes: true }]) {
+  test(`legend swatches stay as they are on hover, ${Object.keys(options)}`, async ({ page }) => {
+    const { legend, hovered } = await look(page, 'line', { data: series, ...options })
+    expect(hovered).toEqual(legend)
+    // Shapes that were asked for show in the legend before a point does.
+    expect(legend[1]?.clipPath === 'none').toBe(!('shapes' in options))
+  })
+}
+
+for (const options of [{ patterns: true }, { shapes: true }]) {
+  test(`a hidden entry has a hollow swatch, ${Object.keys(options)}`, async ({
+    page,
+    browserName,
+  }) => {
+    const data = { ...series, series: series.series.map((s, i) => ({ ...s, hidden: i === 1 })) }
+    for (const forcedColors of ['none', 'active'] as const) {
+      if (forcedColors === 'active' && browserName !== 'chromium') continue
+      await page.emulateMedia({ forcedColors })
+      const { legend } = await look(page, 'line', { data, ...options })
+      expect(legend[1]).toMatchObject({ worn: false, clipPath: 'none' })
+      expect(legend[1]?.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+      expect(legend[1]?.boxShadow).toContain('inset')
+    }
+  })
+}
+
+test('an export in forced colors has the patterns in its legend too', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'forced colors are emulated in Chromium')
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto('/sandbox.html')
+  await page.locator('body[data-ready]').waitFor({ state: 'attached' })
+  const svg = await page.evaluate((data) => {
+    const { tc } = window as unknown as { tc: Sandbox }
+    const el = document.createElement('div')
+    el.style.width = '360px'
+    document.body.append(el)
+    return tc.exportSVG(new tc.Chart(el, { type: tc.bar, id: 'x', animate: false, data })) as string
+  }, series)
+  expect(svg).toMatch(/<circle[^>]*fill:url\(#x-pattern-2\)/)
+})
