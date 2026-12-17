@@ -10,6 +10,7 @@ import { areaPath, type Curve, linePath, type Point } from '../shapes/path.ts'
 import { h } from '../vnode.ts'
 import { domainOf, type Label, labelKey, markerShape, pointMark } from './cartesian.ts'
 import { cleanData, label, numbers } from './clean.ts'
+import { dateLabels } from './dates.ts'
 
 export interface SparklineOptions {
   /** The values; `null` leaves a gap. */
@@ -83,9 +84,11 @@ function renderSparkline(options: SparklineOptions, ctx: RenderContext) {
   const points: Point[] = values.map((v, i) => (v === null ? null : [xAt(i), y(v)]))
 
   const format = formatDetail(options.format, ctx.locale)
+  const { labels = [] } = options
+  const date = dateLabels(labels, false, ctx.locale)
   const labelOf = (i: number) => {
-    const label = options.labels?.[i]
-    return label === undefined ? '' : String(label)
+    const label = labels[i]
+    return label instanceof Date ? date(label) : String(label ?? '')
   }
   // Where a value is drawn: a tristate bar ends at its sign, not its magnitude.
   const yOf = (v: number) => y(tristate ? Math.sign(v) : v)
