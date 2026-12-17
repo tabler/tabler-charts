@@ -88,9 +88,10 @@ export function viewWindow<O extends object>(options: O): O {
   if (start === 0 && end >= categoryCount(data) - 1) return options
   const cut = <T>(list: readonly T[]): T[] => list.slice(start, end + 1)
   const out = { ...options } as Windowed
-  // A custom format still gets the index of the label in the whole data.
+  // A custom format still gets the index of the label in the whole data (`-1` for a time tick).
   const format = x?.format
-  if (format) out.x = { ...x, format: (label, index) => format(label, index + start) }
+  if (format)
+    out.x = { ...x, format: (label, index) => format(label, index < 0 ? index : index + start) }
   if (Array.isArray(data)) {
     out.data = cut(data)
     return out as O

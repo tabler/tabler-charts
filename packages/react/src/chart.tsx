@@ -50,6 +50,10 @@ const EVENTS = {
   render: 'onRender',
 } as const satisfies Record<keyof ChartEvents, keyof ChartEventProps>
 
+type Select = (selected: string[], code: string) => void
+/** The options of a chart whose marks can be selected (a map). */
+type Selectable = { onSelect?: Select }
+
 /** Whether two configs have the same values, key by key (not deep). */
 function shallowEqual(a: object, b: object): boolean {
   const ka = Object.keys(a)
@@ -78,14 +82,19 @@ export interface UseChart<O extends object> {
  * ```
  */
 export function useChart<O extends object>(
-  config: ChartConfig<O>,
+  options: ChartConfig<O>,
   events: ChartEventProps = {},
 ): UseChart<O> {
   const [element, setElement] = useState<HTMLElement | null>(null)
   const [chart, setChart] = useState<Chart<O> | null>(null)
+  const { onSelect } = options as Selectable
   // Latest values for the effects and event handlers, without re-subscribing.
-  const latest = useRef({ config, events })
-  latest.current = { config, events }
+  const latest = useRef({ config: options, events, onSelect })
+  // `onSelect` of a map is an option of the chart, often written inline: the chart
+  // gets the same function every time, so a new one does not draw the map again.
+  const select = useRef<Select>((...args) => latest.current.onSelect?.(...args))
+  const config = typeof onSelect === 'function' ? { ...options, onSelect: select.current } : options
+  latest.current = { config, events, onSelect }
   const applied = useRef<ChartConfig<O> | null>(null)
 
   useEffect(() => {

@@ -184,6 +184,8 @@ export interface CartesianLayoutOptions {
   scale: 'point' | 'band'
   /** Values spanning the y domain, when they differ from the raw data (stacks). */
   values?: readonly (number | null | undefined)[]
+  /** The same with no series hidden: the y domain when all of them are. */
+  allValues?: () => readonly (number | null | undefined)[]
   /** Format of the value axis ticks, when it differs from `y.format` (percent stacks). */
   tickFormat?: NumberFormat
   /** Default for `y.zero`. */
@@ -409,8 +411,9 @@ export function valueDomain(
   extra: readonly number[] = [],
 ): [number, number] {
   // (extra: values to include besides the data, e.g. annotation targets)
-  const values =
-    override ?? data.series.filter((s) => !hidden.has(seriesKey(s))).flatMap((s) => s.values)
+  const shown = data.series.filter((s) => !hidden.has(seriesKey(s)))
+  // With all its series hidden, the axis keeps its scale instead of jumping to 0…1.
+  const values = override ?? (shown.length ? shown : data.series).flatMap((s) => s.values)
   return domainOf(extra.length ? [...values, ...extra] : values, options, zeroDefault, count)
 }
 
@@ -493,11 +496,8 @@ export function valueAxis(
   const count = tickCount(axis, Math.max(2, auto))
   let domain: [number, number]
   if (second) {
-    const own = options.data.series.filter((s) => s.axis === 'y2')
-    const shown = own.filter((s) => !ctx.hidden.has(seriesKey(s)))
-    // With all its series hidden, the axis keeps its scale instead of jumping to 0…1.
-    const values = (shown.length ? shown : own).flatMap((s) => s.values)
-    domain = domainOf(values, axis, layout.zero2 ?? layout.zero, count)
+    const series = options.data.series.filter((s) => s.axis === 'y2')
+    domain = valueDomain({ series }, axis, layout.zero2 ?? layout.zero, count, ctx.hidden)
   } else {
     const data =
       which === 'y'
@@ -509,7 +509,7 @@ export function valueAxis(
       layout.zero,
       count,
       ctx.hidden,
-      layout.values,
+      layout.values?.length === 0 ? layout.allValues?.() : layout.values,
       notesFeature(options)?.values(options.annotations),
     )
   }

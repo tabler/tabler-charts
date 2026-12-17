@@ -100,9 +100,16 @@ export const bar: ChartType<BarOptions> = {
     // Bars on the second axis stand beside the stack, in a column of their own.
     const apart = series.filter((_, index) => isLine(index) || onY2(index)).map(seriesKey)
     const stackHidden = apart.length ? new Set([...ctx.hidden, ...apart]) : ctx.hidden
-    const stacks = stacked
-      ? stackSeries(series, count, { percent: stacked === 'percent', hidden: stackHidden })
-      : null
+    const stackOf = (hidden: ReadonlySet<string>) =>
+      stackSeries(series, count, { percent: stacked === 'percent', hidden })
+    const stacks = stacked ? stackOf(stackHidden) : null
+    /** Values the first axis spans: the stacks, and the lines over them that show. */
+    const spanned = (of: Parameters<typeof stackBounds>[0], hidden?: ReadonlySet<string>) => [
+      ...stackBounds(of),
+      ...series.flatMap((s, index) =>
+        isLine(index) && !onY2(index) && !hidden?.has(seriesKey(s)) ? s.values : [],
+      ),
+    ]
     const inStack = (index: number) => !!stacks && !isLine(index) && !onY2(index)
 
     const layoutOptions: CartesianLayoutOptions = {
@@ -113,12 +120,7 @@ export const bar: ChartType<BarOptions> = {
       // Bars and areas on the second axis grow from zero too, lines need not.
       zero2: series.some((s, index) => onY2(index) && s.type !== 'line'),
       ...(stacks
-        ? {
-            values: [
-              ...stackBounds(stacks),
-              ...series.flatMap((s, index) => (isLine(index) && !onY2(index) ? s.values : [])),
-            ],
-          }
+        ? { values: spanned(stacks, ctx.hidden), allValues: () => spanned(stackOf(new Set(apart))) }
         : {}),
       ...(stacked === 'percent' ? { tickFormat: { style: 'percent' } } : {}),
     }

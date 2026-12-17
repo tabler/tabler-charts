@@ -425,7 +425,8 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
       x,
       area: grid,
       items,
-      seriesIndex,
+      // (A series hidden from the legend is not one to point at.)
+      seriesIndex: items.some((item) => item.seriesIndex === seriesIndex) ? seriesIndex : undefined,
       highlight: {
         kind: 'halo',
         d: rectPath(box.x - 2, box.y - 2, cell + 4, cell + 4, radius + 2),

@@ -54,7 +54,7 @@ function renderSparkline(options: SparklineOptions, ctx: RenderContext) {
   const values = options.data.map((v) => (v == null || !Number.isFinite(v) ? null : v))
   // (No log option on sparklines, so finite is all that matters here.)
   const count = values.length
-  const dots = point === 'last' || markers === 'minmax'
+  const dots = point !== 'none' || markers === 'minmax'
   // Room for the stroke and dots so nothing is clipped at the edges.
   const overhang = dots ? pointRadius + 2 : 2
   const pad = insets(options.padding, 0)

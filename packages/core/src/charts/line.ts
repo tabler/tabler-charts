@@ -117,12 +117,10 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
   const axisOf = seriesAxes(options)
   // Series on the second axis keep out of the stacks.
   const seconds = series.filter((s) => axisOf(s).second).map(seriesKey)
+  const stackWithout = (hidden: ReadonlySet<string>) =>
+    stackSeries(series, count, { percent: stacked === 'percent', nullAsZero: true, hidden })
   const stacks = stacked
-    ? stackSeries(series, count, {
-        percent: stacked === 'percent',
-        nullAsZero: true,
-        hidden: seconds.length ? new Set([...ctx.hidden, ...seconds]) : ctx.hidden,
-      })
+    ? stackWithout(seconds.length ? new Set([...ctx.hidden, ...seconds]) : ctx.hidden)
     : null
   // End labels stand past the end of the lines: the plot leaves them room there.
   const ends = options.endLabels ? feature('end-labels')(options, ctx, overhang) : null
@@ -131,7 +129,12 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     zero: filled || stacks !== null,
     zero2: filled,
     overhang,
-    ...(stacks ? { values: stackBounds(stacks) } : {}),
+    ...(stacks
+      ? {
+          values: stackBounds(stacks),
+          allValues: () => stackBounds(stackWithout(new Set(seconds))),
+        }
+      : {}),
     ...(stacked === 'percent' ? { tickFormat: { style: 'percent' } } : {}),
   })
   const { x, labels } = layout
@@ -163,8 +166,12 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     const y = scaleOf(index)
     // Stacked series draw their running total.
     const stack = stackOf(index)
-    if (stack) return stack.map((seg, i): Point => (seg ? [x.at(i), y(seg.y1)] : null))
     const axis = axisOf(s).axis
+    // (A log axis has no place for a total of zero.)
+    if (stack)
+      return stack.map(
+        (seg, i): Point => (seg && plottable(seg.y1, axis) ? [x.at(i), y(seg.y1)] : null),
+      )
     return seriesPoints(
       s,
       labels.length,
@@ -174,6 +181,13 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
       (v) => plottable(v, axis),
     )
   })
+  /** Index of the last value of a series, `-1` without any. */
+  const lastValue = (s: Series): number => {
+    const { axis } = axisOf(s)
+    let i = Math.min(count, s.values.length) - 1
+    while (i >= 0 && !plottable(s.values[i], axis)) i--
+    return i
+  }
   /** Indices drawn per series: a downsampled subset when `decimate` is set. */
   const kept = all.map((pts) =>
     decimate !== undefined && pts.length > decimate ? feature('decimate')(pts, decimate) : null,
@@ -188,7 +202,10 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     const stack = stackOf(index)
     if (!stack) return baselineOf(index)
     const y = scaleOf(index)
-    const bottoms = stack.map((seg) => (seg ? y(seg.y0) : null))
+    const { axis } = axisOf(series[index])
+    const bottoms = stack.map((seg) =>
+      seg ? (plottable(seg.y0, axis) ? y(seg.y0) : baselineOf(index)) : null,
+    )
     const keep = kept[index]
     return keep ? keep.map((i) => bottoms[i] ?? null) : bottoms
   }
@@ -396,7 +413,7 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
         const point = pts[i]
         if (!point || inSight(point[1], area.y, area.y + area.height).outside) return null
         const stack = stackOf(index)
-        const value = stack ? (stack[i]?.y1 ?? 0) : (s.values[i] as number)
+        const value = stack ? (stack[i]?.y1 ?? 0) : (s.values[lastValue(s)] as number)
         const threshold = thresholdOf(s)
         const below = threshold && value < threshold.value
         return h(
@@ -443,8 +460,11 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
       lines,
     ),
     layout.foreground,
-    // Where each line ends: its last point (the running total in a stack).
-    ends?.layer(all, layout.area),
+    // Where each line ends: its last value (the running total in a stack, where gaps count as zero).
+    ends?.layer(
+      all.map((pts, i) => (stackOf(i) ? pts.slice(0, lastValue(series[i] as Series) + 1) : pts)),
+      layout.area,
+    ),
   ]
   return { content, interaction }
 }
