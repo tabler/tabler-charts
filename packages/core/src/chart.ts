@@ -588,6 +588,16 @@ const READER: Readonly<Record<string, readonly string[]>> = {
 }
 type Values = Record<string, unknown>
 
+/** Whether a legend entry was shown or hidden, and what the page's own `hidden` was then. */
+interface Choice {
+  hidden: boolean
+  given: boolean
+}
+
+/** Whether two chart types draw the same kind of data, so that a legend entry of one is that of the other. */
+const sameKind = (a: ChartType<never>, b: ChartType<never>): boolean =>
+  a.name === b.name || (!!a.prepare && a.prepare === b.prepare)
+
 /** The chart on each element. */
 const mounted = /* @__PURE__ */ new WeakMap<Element, Chart<object>>()
 
@@ -642,8 +652,10 @@ export class Chart<O extends object = object> {
   /** Chart type output of the last render, reused while only the highlight changes. */
   #cache: Content<O> | undefined
   #resizeTimer: ReturnType<typeof setTimeout> | undefined
-  /** Visibility set by the user, overriding each entry's default. */
-  readonly #toggled = new Map<string, boolean>()
+  /** What was shown or hidden by the reader or `toggleSeries()`, by legend key. */
+  readonly #toggled = new Map<string, Choice>()
+  /** The chart type those entries belong to. */
+  #toggledIn: ChartType<never> | undefined
   /** Server-rendered svg to take over on the first render, if any. */
   #adopt: Element | null
   /**
@@ -803,7 +815,8 @@ export class Chart<O extends object = object> {
 
   /**
    * Show or hide a legend entry (series) by key, name or index; toggles when
-   * `hidden` is omitted. Re-renders in the next frame.
+   * `hidden` is omitted. Re-renders in the next frame. Stays until the page
+   * gives another `hidden` for the entry, or another kind of chart.
    */
   toggleSeries(target: string | number, hidden?: boolean): this {
     const { items } = resolveLegend(this.#cfg)
@@ -814,7 +827,7 @@ export class Chart<O extends object = object> {
           items.find((entry) => entry.name === target))
     if (!item) return this
     const next = hidden ?? !this.#hiddenSet(items).has(item.key)
-    this.#toggled.set(item.key, next)
+    this.#toggled.set(item.key, { hidden: next, given: !!item.hidden })
     this.emit('legend-toggle', { key: item.key, name: item.name, index: item.index, hidden: next })
     this.#schedule()
     return this
@@ -839,6 +852,7 @@ export class Chart<O extends object = object> {
    * left out go back to their defaults (`update()` would keep them). What the
    * reader zoomed to, marked or selected (`view`, `selection`, `selected`)
    * stays until this is called with another value for it than the last time.
+   * So do the series shown or hidden, each with its own `hidden`.
    */
   setConfig(config: ChartConfig<O>): this {
     this.#cfg = this.#give(config)
@@ -1111,10 +1125,22 @@ export class Chart<O extends object = object> {
     if (rerender) this.#schedule()
   }
 
+  /**
+   * Keys of the hidden legend entries: what the reader chose, until the page
+   * gives another `hidden` for the entry. One that is gone for now keeps its choice.
+   */
   #hiddenSet(items: readonly LegendItem[]): Set<string> {
+    const { type } = this.#cfg
+    if (this.#toggledIn && !sameKind(this.#toggledIn, type)) this.#toggled.clear()
+    this.#toggledIn = type
     const hidden = new Set<string>()
-    for (const item of items) {
-      if (this.#toggled.get(item.key) ?? item.hidden) hidden.add(item.key)
+    for (const { key, hidden: own = false } of items) {
+      let choice = this.#toggled.get(key)
+      if (choice && choice.given !== own) {
+        this.#toggled.delete(key)
+        choice = undefined
+      }
+      if (choice ? choice.hidden : own) hidden.add(key)
     }
     return hidden
   }

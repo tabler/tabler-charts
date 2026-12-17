@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** What the reader zoomed to, marked or selected stays when the page renders its options again. */
+/** What the reader zoomed to, marked, selected or hid stays when the page renders its options again. */
 import { afterEach, describe, expect, test } from 'vitest'
 import type { ChartConfig } from './chart.ts'
 import { Chart } from './chart-default.ts'
@@ -7,6 +7,8 @@ import { bar } from './charts/bar.ts'
 import { candlestick } from './charts/candlestick.ts'
 import { line } from './charts/line.ts'
 import { map } from './charts/map.ts'
+import { pie } from './charts/pie.ts'
+import { scatter } from './charts/scatter.ts'
 import './index.ts'
 import './zoom.ts'
 import { flush } from './scheduler.ts'
@@ -235,5 +237,134 @@ describe('with new data, the range of the reader', () => {
   test('a view of the page stays on its indexes', () => {
     const chart = make({ ...base, zoom: true, view: { start: 2, end: 4 } })
     expect(data(chart, days(1, 20))).toBe('d3..d5')
+  })
+})
+
+describe('a series the reader hid', () => {
+  const data = (a?: boolean, names = ['A', 'B']) => ({
+    labels: ['x', 'y'],
+    series: names.map((name) => ({
+      name,
+      values: [1, 2],
+      ...(name === 'A' && a !== undefined ? { hidden: a } : {}),
+    })),
+  })
+  const options = (a?: boolean, names?: string[]) => ({ ...base, data: data(a, names) })
+  /** The legend entries that are hidden, as its buttons show them. */
+  const hidden = (chart: Chart<object>) =>
+    ['A', 'B', 'C'].filter((name) => chart.isHidden(name)).join()
+  const toggle = (chart: Chart<object>, name: string) => {
+    chart.toggleSeries(name)
+    settle()
+  }
+  /** Each way a page gives its data again. */
+  const ways: [string, (chart: Chart<object>, a?: boolean) => void][] = [
+    ['setConfig()', (chart, a) => set(chart, options(a))],
+    ['update()', (chart, a) => update(chart, { data: data(a) })],
+    [
+      'setData()',
+      (chart, a) => {
+        chart.setData(data(a) as never)
+        settle()
+      },
+    ],
+  ]
+
+  describe.each(ways)('through %s', (_, give) => {
+    test('stays hidden while the page gives the same `hidden`', () => {
+      const chart = make(options())
+      toggle(chart, 'A')
+      give(chart)
+      expect(hidden(chart)).toBe('A')
+      // No `hidden` is the same as `false`.
+      give(chart, false)
+      expect(hidden(chart)).toBe('A')
+    })
+
+    test('follows the page once it gives another one', () => {
+      const chart = make(options())
+      toggle(chart, 'A')
+      give(chart, true)
+      expect(hidden(chart)).toBe('A')
+      give(chart, false)
+      expect(hidden(chart)).toBe('')
+    })
+
+    test('one the reader showed follows the page too', () => {
+      const chart = make(options(true))
+      toggle(chart, 'A')
+      give(chart, true)
+      expect(hidden(chart)).toBe('')
+      give(chart, false)
+      give(chart, true)
+      expect(hidden(chart)).toBe('A')
+    })
+
+    test('a new value for one series leaves the others alone', () => {
+      const chart = make(options())
+      toggle(chart, 'A')
+      toggle(chart, 'B')
+      give(chart, true)
+      give(chart, false)
+      expect(hidden(chart)).toBe('B')
+    })
+  })
+
+  test('is drawn as the page says', () => {
+    const chart = make(options())
+    const lines = () => chart.element.querySelectorAll('svg.tc-chart .tc-line').length
+    const all = lines()
+    toggle(chart, 'A')
+    expect(lines()).toBeLessThan(all)
+    set(chart, options(true))
+    set(chart, options(false))
+    expect(lines()).toBe(all)
+  })
+
+  test('is hidden again when it comes back', () => {
+    const chart = make(options())
+    toggle(chart, 'A')
+    set(chart, options(undefined, ['C', 'B']))
+    expect(hidden(chart)).toBe('')
+    set(chart, options())
+    expect(hidden(chart)).toBe('A')
+  })
+
+  test('stays hidden in another chart of the same data, not in another kind', () => {
+    const chart = make(options())
+    toggle(chart, 'A')
+    set(chart, { ...options(), type: bar })
+    expect(hidden(chart)).toBe('A')
+    const slices = ['A', 'B'].map((name) => ({ name, value: 1 }))
+    set(chart, { ...base, type: pie, data: slices })
+    expect(hidden(chart)).toBe('')
+    set(chart, options())
+    expect(hidden(chart)).toBe('')
+  })
+
+  test('stays hidden in a chart type without a model of its own', () => {
+    const points = {
+      ...base,
+      type: scatter,
+      data: { series: ['A', 'B'].map((name, i) => ({ name, points: [{ x: i, y: i }] })) },
+    }
+    const chart = make(points)
+    toggle(chart, 'A')
+    set(chart, { ...points, type: { ...scatter } })
+    expect(hidden(chart)).toBe('A')
+  })
+
+  test('a page that keeps `hidden` itself, from the event, agrees with the reader', () => {
+    const chart = make(options())
+    const seen: boolean[] = []
+    chart.on('legend-toggle', (event) => {
+      seen.push(event.hidden)
+      chart.setConfig(options(event.hidden) as unknown as ChartConfig<object>)
+    })
+    for (const expected of ['A', '', 'A']) {
+      toggle(chart, 'A')
+      expect(hidden(chart)).toBe(expected)
+    }
+    expect(seen).toEqual([true, false, true])
   })
 })
