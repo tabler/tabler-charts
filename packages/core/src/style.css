@@ -1119,7 +1119,6 @@
 /* The two ends of the range: thin bars to drag. */
 .tc-brush-handle {
   fill: var(--tc-focus-color);
-  rx: 2px;
   cursor: ew-resize;
 }
 
