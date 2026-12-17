@@ -15,6 +15,7 @@ import { type Chart, chartModel, chartOf, type TableContext } from './chart.ts'
 import { type CartesianOptions, seriesTable } from './charts/cartesian.ts'
 import { round } from './layout.ts'
 import { withPlainColors } from './plain-color.ts'
+import { atRest } from './render/tween.ts'
 import { swatchSVG } from './swatch.ts'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -209,7 +210,7 @@ function legendLayer(container: Element, plain: Plain): { svg: Element; box: DOM
 
 /**
  * The chart as a standalone SVG document: the computed styles are inlined,
- * hover marks left out and running animations finished first.
+ * hover marks left out and the chart at rest, also while it moves.
  *
  * ```ts
  * const svg = exportSVG(chart)
@@ -217,10 +218,10 @@ function legendLayer(container: Element, plain: Plain): { svg: Element; box: DOM
  */
 export function exportSVG(target: ExportTarget, options: ExportOptions = {}): string {
   const svg = rootOf(target)
-  // Read the resting state, not a frame in the middle of an entrance or update.
-  for (const animation of svg.getAnimations?.({ subtree: true }) ?? []) animation.finish()
-  const copy = svg.cloneNode(true) as SVGSVGElement
-  return withPlainColors(svg, (plain) => draw(svg, copy, options, plain))
+  return atRest(svg, () => {
+    const copy = svg.cloneNode(true) as SVGSVGElement
+    return withPlainColors(svg, (plain) => draw(svg, copy, options, plain))
+  })
 }
 
 /** The chart of `svg` drawn into `copy`, its clone, as markup. */
