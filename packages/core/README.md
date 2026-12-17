@@ -352,7 +352,7 @@ What the reader zoomed to stays when you call `chart.setConfig()` again, as the 
 
 `brush: true` (same import) turns a chart into an overview of all its data with a range marked on it. The reader drags the range to move it, drags one of its ends to resize it, drags elsewhere to draw a new one, and double clicks (or presses `0`) to mark everything; Shift with an arrow key moves the range by one category.
 
-Charts in the same `sync` group show the range of the brush as their `view`, and a chart of the group that is zoomed moves the range of the brush. Categories are matched by label, so the charts need not have the same data.
+Charts in the same `sync` group show the range of the brush as their `view`, and a chart of the group that is zoomed moves the range of the brush. Categories are matched by label, so the charts need not have the same data. On time axes each end goes to the closest date, so a brush of months can drive a chart of days; a chart that has nothing of the range stays as it is.
 
 ```js
 new Chart('#traffic', { type: line, data, sync: 'traffic', zoom: true })
