@@ -131,7 +131,12 @@ interface Press {
   mode: 0 | 1 | 'move' | 'new'
   /** The category a new range starts at. */
   index: number
+  /** From the pointer to the last category of the end it took from beside it, in pixels. */
+  off: number
 }
+
+/** How far from an end of the range a finger still takes it, in pixels: half of a target for touch. */
+const TOUCH_REACH = 22
 
 /**
  * The brush (`brush: true`): a chart that shows all its data with a range
@@ -196,6 +201,8 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
 
   // -- The mark and its two ends, drawn over the plot ---------------------------
 
+  /** Where the two ends of the range are drawn, along the categories. */
+  let ends: readonly [number, number] = [0, 0]
   let nodes: [SVGGElement, SVGRectElement, SVGRectElement, SVGRectElement] | undefined
   const clearMark = () => {
     nodes?.[0].remove()
@@ -241,9 +248,9 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     }
     box(nodes[1], from, to - from)
     // The ends: the one at the start of the data first, wherever it is drawn.
-    const ends = p.reversed ? [to, from] : [from, to]
-    box(nodes[2], (ends[0] as number) - 3, 6)
-    box(nodes[3], (ends[1] as number) - 3, 6)
+    ends = p.reversed ? [to, from] : [from, to]
+    box(nodes[2], ends[0] - 3, 6)
+    box(nodes[3], ends[1] - 3, 6)
   }
 
   // -- Input ---------------------------------------------------------------------
@@ -251,6 +258,21 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
   let press: Press | undefined
 
   const indexAt = ([x, y]: Point) => chart.interaction?.hitTest(x, y)?.index
+  /**
+   * The end of the range a press takes, or `undefined` for none: the nearer one
+   * of a handle (the handles of a narrow range lie over each other), and for a
+   * finger also from beside it.
+   */
+  const endAt = (along: number, event: PointerEvent, onHandle: boolean): 0 | 1 | undefined => {
+    const away = [Math.abs(along - ends[0]), Math.abs(along - ends[1])] as const
+    const near = away[1] < away[0] ? 1 : 0
+    if (onHandle) return near
+    if (event.pointerType !== 'touch') return undefined
+    const size = Math.abs(ends[1] - ends[0])
+    // The middle of a narrow range still moves it.
+    const inside = away[0] <= size && away[1] <= size
+    return away[near] <= Math.min(TOUCH_REACH, inside ? size / 3 : TOUCH_REACH) ? near : undefined
+  }
   const drags = gestures(chart, {
     at: (event) => locate(event.clientX, event.clientY)?.at,
     distance(a, b) {
@@ -260,16 +282,14 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     press(at, event) {
       const index = on() && onPlot(event) ? indexAt(at) : undefined
       if (index === undefined) return false
-      const { target } = event
-      const mode =
-        target === nodes?.[2]
-          ? 0
-          : target === nodes?.[3]
-            ? 1
-            : target === nodes?.[1]
-              ? 'move'
-              : 'new'
-      press = { from: at, range: rangeOf(chart), mode, index }
+      const along = at[plot()?.vertical ? 1 : 0]
+      const onHandle = event.target === nodes?.[2] || event.target === nodes?.[3]
+      const end = endAt(along, event, onHandle)
+      const mode = end ?? (event.target === nodes?.[1] ? 'move' : 'new')
+      const range = rangeOf(chart)
+      const last = end === undefined || onHandle ? undefined : plot()?.at(range[end])
+      const off = last === undefined ? 0 : last - along
+      press = { from: at, range, mode, index, off }
       return true
     },
     drag(now) {
@@ -277,7 +297,10 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       if (!press || !p) return
       const i = p.vertical ? 1 : 0
       const [start, end] = press.range
-      const index = indexAt(now)
+      const low = p.vertical ? p.area.y : p.area.x
+      const high = low + (p.vertical ? p.area.height : p.area.width)
+      const along = Math.min(high, Math.max(low, now[i] + press.off))
+      const index = indexAt(p.vertical ? [now[0], along] : [along, now[1]])
       if (press.mode === 'move') {
         const moved = p.slide(press.range, now[i] - press.from[i])
         mark(moved.start, moved.end)

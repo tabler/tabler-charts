@@ -59,7 +59,7 @@ const spot = (chart: Chart<LineOptions>, index: number): [number, number] => {
     ? [hit.area.x + hit.area.width / 2, hit.y as number]
     : [hit.x, hit.area.y + hit.area.height / 2]
 }
-const pointer = (target: Element, type: string, [x, y]: [number, number]) =>
+const pointer = (target: Element, type: string, [x, y]: [number, number], pointerType = 'mouse') =>
   target.dispatchEvent(
     new PointerEvent(type, {
       clientX: x,
@@ -67,13 +67,13 @@ const pointer = (target: Element, type: string, [x, y]: [number, number]) =>
       bubbles: true,
       cancelable: true,
       pointerId: 1,
-      pointerType: 'mouse',
+      pointerType,
     }),
   )
-const drag = (target: Element, from: [number, number], to: [number, number]) => {
-  pointer(target, 'pointerdown', from)
-  pointer(target, 'pointermove', to)
-  pointer(target, 'pointerup', to)
+const drag = (target: Element, from: [number, number], to: [number, number], type?: string) => {
+  pointer(target, 'pointerdown', from, type)
+  pointer(target, 'pointermove', to, type)
+  pointer(target, 'pointerup', to, type)
 }
 const key = (chart: Chart<LineOptions>, name: string, more: object = {}) =>
   svg(chart).dispatchEvent(
@@ -139,6 +139,45 @@ describe('brush', () => {
     // Past the other end: two categories are left.
     drag(handle(chart, 1), spot(chart, 14), spot(chart, 0))
     expect(chart.config.selection).toEqual({ start: 2, end: 3 })
+  })
+
+  test('a finger takes an end from beside it, and moves it by as much as it moves', () => {
+    const selection = { start: 5, end: 12 }
+    const chart = create({ brush: true, selection })
+    const step = spot(chart, 1)[0] - spot(chart, 0)[0]
+    const [x, y] = [num(handle(chart, 1), 'x') + 3, spot(chart, 0)[1]]
+    for (const off of [-18, -8, 8, 18]) {
+      chart.update({ selection })
+      flush()
+      const target = off < 0 ? mark(chart) : svg(chart)
+      drag(target, [x + off, y], [x + off + 3 * step, y], 'touch')
+      expect(chart.config.selection, `${off}`).toEqual({ start: 5, end: 15 })
+    }
+    // The middle of the range moves it, also of a narrow one.
+    chart.update({ selection: { start: 5, end: 6 } })
+    flush()
+    const middle = (spot(chart, 5)[0] + spot(chart, 6)[0]) / 2
+    drag(mark(chart), [middle, y], [middle + 3 * step, y], 'touch')
+    expect(chart.config.selection).toEqual({ start: 8, end: 9 })
+    // Further away a finger draws a new range, and a mouse needs the handle.
+    chart.update({ selection })
+    flush()
+    drag(mark(chart), [x - 8, y], [x - 8 + 3 * step, y])
+    expect(chart.config.selection).toEqual({ start: 8, end: 15 })
+  })
+
+  test('the nearer end of a range as narrow as its handles', () => {
+    const many = Array.from({ length: 400 }, (_, i) => i % 7)
+    const chart = create({
+      data: { series: [{ name: 'A', values: many }] },
+      brush: true,
+      selection: { start: 200, end: 201 },
+    } as never)
+    const y = spot(chart, 0)[1]
+    const left = num(handle(chart, 0), 'x') + 3
+    // The handle of the end lies on top.
+    drag(handle(chart, 1), [left, y], spot(chart, 100))
+    expect(chart.config.selection).toEqual({ start: 100, end: 201 })
   })
 
   test('min sets the smallest range', () => {

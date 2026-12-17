@@ -270,6 +270,42 @@ describe('map zoom', () => {
     expect(view()?.scale).toBeCloseTo(1.5, 5)
   })
 
+  test('two fingers moving together move the map, also when it is magnified the most', () => {
+    create({ zoom: { max: 4 }, view: { x: 40, y: 20, scale: 4 } })
+    pointer('pointerdown', 80, 50, 1)
+    pointer('pointerdown', 120, 50, 2)
+    for (let i = 1; i <= 4; i++) {
+      pointer('pointermove', 80 - i * 8, 50 + i * 4, 1)
+      pointer('pointermove', 120 - i * 8, 50 + i * 4, 2)
+      flush()
+    }
+    // 8 pixels per unit: 32 to the left and 16 down.
+    expect(view()?.scale).toBeCloseTo(4, 10)
+    expect(view()?.x).toBeCloseTo(44, 0)
+    expect(view()?.y).toBeCloseTo(18, 5)
+  })
+
+  test('a wheel that changes nothing scrolls the page', () => {
+    create({ zoom: { max: 2 } })
+    const turn = (deltaY: number, more: PropertyDescriptorMap = {}) => {
+      const event = wheelAt(40, 40, deltaY)
+      Object.defineProperties(event, more)
+      svg().dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    // All of the map is in sight already.
+    expect(turn(100)).toBe(false)
+    expect(view()).toBeUndefined()
+    expect(turn(-1000)).toBe(true)
+    expect(view()?.scale).toBe(2)
+    // Magnified the most.
+    expect(turn(-100)).toBe(false)
+    expect(turn(100)).toBe(true)
+    // A pinch on a trackpad would zoom the page.
+    expect(turn(-1000)).toBe(true)
+    expect(turn(-10, { ctrlKey: { value: true } })).toBe(true)
+  })
+
   test('stops listening when destroyed', () => {
     create({ zoom: true })
     const node = svg()

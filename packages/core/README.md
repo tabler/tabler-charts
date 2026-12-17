@@ -241,7 +241,7 @@ new Chart('#visits', {
 
 Regions take one hue from the empty shade to the full color (`--tc-heat-color` and `--tc-heat-empty`, as heatmap cells do), or a scale through `colors`. Countries too small for a shape are drawn as a dot when they have a value. `--tc-map-marker-color` and `--tc-map-line-color` color the markers and the lines. The `click` event gives the region code in `hit.region` (or the marker's name in `hit.marker`).
 
-`zoom: true` lets the map be magnified with its buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys, and dragged around; `zoom: { max: 16, wheel: false }` sets the limit and leaves the wheel to the page. An arrow key that reaches a region out of sight moves the map to it. The part in sight is the `view` option (`{ x, y, scale }` in the coordinates of the map file): zooming writes it, and you can set it to start on a part of the map, or `chart.update({ view: undefined })` to show all of it again. The view and the selection of the reader stay when you call `chart.setConfig()` again, until you give another value than the last time.
+`zoom: true` lets the map be magnified with its buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys, and dragged around with one finger or two; `zoom: { max: 16, wheel: false }` sets the limit and leaves the wheel to the page. An arrow key that reaches a region out of sight moves the map to it. The part in sight is the `view` option (`{ x, y, scale }` in the coordinates of the map file): zooming writes it, and you can set it to start on a part of the map, or `chart.update({ view: undefined })` to show all of it again. The view and the selection of the reader stay when you call `chart.setConfig()` again, until you give another value than the last time.
 
 `select: 'single'` or `'multiple'` lets a click (or Enter on the region the keyboard is on) select regions; a click on a selected region takes it out. The codes are the `selected` option, and `onSelect(selected, code)` is called when they change. `.tc-region-selected` styles the outline.
 
@@ -332,6 +332,7 @@ const chart = new Chart('#traffic', { type: line, data, zoom: true })
 | Input | What it does |
 | --- | --- |
 | Wheel, or a pinch | Zooms around the category under the pointer |
+| Two fingers dragged together | Moves the range |
 | Drag over the plot | Shows the range dragged over |
 | Shift + drag, Shift + wheel, or a sideways wheel | Moves the range |
 | Double click | Shows everything again |
@@ -354,7 +355,7 @@ What the reader zoomed to stays when you call `chart.setConfig()` again, as the 
 
 #### Brush
 
-`brush: true` (same import) turns a chart into an overview of all its data with a range marked on it. The reader drags the range to move it, drags one of its ends to resize it, drags elsewhere to draw a new one, and double clicks (or presses `0`) to mark everything; Shift with an arrow key moves the range by one category.
+`brush: true` (same import) turns a chart into an overview of all its data with a range marked on it. The reader drags the range to move it, drags one of its ends to resize it, drags elsewhere to draw a new one, and double clicks (or presses `0`) to mark everything; Shift with an arrow key moves the range by one category. A finger takes an end from up to 22 pixels beside it.
 
 Charts in the same `sync` group show the range of the brush as their `view`, and a chart of the group that is zoomed moves the range of the brush. Categories are matched by label, so the charts need not have the same data. On time axes each end goes to the closest date, so a brush of months can drive a chart of days; a chart that has nothing of the range stays as it is.
 
