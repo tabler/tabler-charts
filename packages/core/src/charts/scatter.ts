@@ -90,7 +90,6 @@ const HIT_RADIUS = 24
 
 interface Placed {
   seriesIndex: number
-  pointIndex: number
   point: ScatterPoint
   cx: number
   cy: number
@@ -111,22 +110,49 @@ function categories(data: ScatterData): string[] | null {
 const sizeOf = (p: ScatterPoint): number | undefined =>
   p.size != null && Number.isFinite(p.size) && p.size > 0 ? p.size : undefined
 
+/** The chart model: the categories, and the points that have a place along x. */
+interface ScatterModel extends ScatterOptions {
+  /** The categories of the x axis, or `null` when it is a value axis. */
+  labels: string[] | null
+  /** Where each category stands (the first of two with one name). */
+  index: Map<string, number>
+  /** The points of every series, without those that name no category: they take no part in the chart. */
+  points: (readonly ScatterPoint[])[]
+}
+
+function prepare(options: ScatterOptions): ScatterModel {
+  const labels = categories(options.data)
+  const index = new Map((labels ?? []).map((label, i) => [label, i] as const).reverse())
+  const points = options.data.series.map((s) =>
+    labels ? s.points.filter((p) => index.has(String(p.x))) : s.points,
+  )
+  return { ...options, labels, index, points }
+}
+
 /** An `x` as text for the tooltip and the table: the category's name, or the formatted number. */
-function xText(options: ScatterOptions, locale: RenderContext['locale']) {
+function xText(options: ScatterModel, locale: RenderContext['locale']) {
   const format = formatDetail(options.x?.format, locale)
-  const named = !!categories(options.data)
+  const named = !!options.labels
   return (value: number | string) =>
     named || typeof value === 'string' ? String(value) : format(value)
 }
 
-function renderScatter(options: ScatterOptions, ctx: RenderContext) {
+function renderScatter(options: ScatterModel, ctx: RenderContext) {
   const { width, height, fontSize, locale } = ctx
+  const { labels, index } = options
   const xOptions = options.x ?? {}
   const yOptions = options.y ?? {}
   const radius = options.radius ?? 4
-  const visible = options.data.series.filter((s) => !ctx.hidden.has(keyOf(s)))
-  const points = visible.flatMap((s) => s.points)
-  const sizes = points.map(sizeOf).filter((v): v is number => v !== undefined)
+  // Only points that can be plotted on both axes are drawn (a log axis has no zero).
+  const all = options.points.map((points) =>
+    points.filter(
+      (p) => (labels || plottable(p.x as number, xOptions)) && plottable(p.y, yOptions),
+    ),
+  )
+  const isHidden = (i: number) => ctx.hidden.has(keyOf(options.data.series[i] as ScatterSeries))
+  const visible = all.filter((_, i) => !isHidden(i))
+  const shown = visible.flat()
+  const sizes = shown.map(sizeOf).filter((v): v is number => v !== undefined)
   const maxSize = extent(sizes)?.[1] ?? 0
   const rMin = options.size?.min ?? 4
   const rMax = options.size?.max ?? 24
@@ -139,18 +165,8 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
 
   const countY = tickCount(yOptions, Math.max(2, Math.round(height / 60)))
   const countX = tickCount(xOptions, Math.max(2, Math.round(width / 80)))
-  const labels = categories(options.data)
-  // Where each category stands (the first of two with one name).
-  const index = new Map((labels ?? []).map((label, i) => [label, i] as const).reverse())
-  // Only points that can be plotted on both axes take part.
-  const usable = (p: ScatterPoint) =>
-    (labels ? index.has(String(p.x)) : typeof p.x === 'number' && plottable(p.x, xOptions)) &&
-    plottable(p.y, yOptions)
-  const shown = points.filter(usable)
   // With all its series hidden, the chart keeps its axes instead of jumping to 0…1.
-  const spanned = visible.length
-    ? shown
-    : options.data.series.flatMap((s) => s.points).filter(usable)
+  const spanned = visible.length ? shown : all.flat()
   const xDomain = domainOf(labels ? [] : spanned.map((p) => p.x as number), xOptions, false, countX)
   const yDomain = domainOf(
     spanned.map((p) => p.y),
@@ -202,19 +218,16 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
 
   // Every visible point in pixels, sorted by x for fast nearest-point lookups.
   const placed: Placed[] = []
-  options.data.series.forEach((series, seriesIndex) => {
-    if (ctx.hidden.has(keyOf(series))) return
-    series.points.forEach((point, pointIndex) => {
-      if (!usable(point)) return
+  all.forEach((points, seriesIndex) => {
+    if (isHidden(seriesIndex)) return
+    for (const point of points)
       placed.push({
         seriesIndex,
-        pointIndex,
         point,
         cx: x(point.x),
         cy: y(point.y),
         r: bubble(sizeOf(point)),
       })
-    })
   })
   placed.sort((a, b) => a.cx - b.cx)
 
@@ -309,7 +322,7 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
   const clip = plotClip(ctx, area, sizes.length ? 0 : overhang)
   const groups = options.data.series.map(
     (series, seriesIndex) =>
-      !ctx.hidden.has(keyOf(series)) &&
+      !isHidden(seriesIndex) &&
       h(
         'g',
         groupAttrs(series, seriesIndex),
@@ -318,12 +331,11 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
         // commands while the point count does, so new data morphs. Bubbles
         // stay circles: each is see-through over the others.
         dotsPath(
-          series.points.filter((p) => usable(p) && sizeOf(p) === undefined),
+          (all[seriesIndex] ?? []).filter((p) => sizeOf(p) === undefined),
           seriesIndex,
         ),
-        series.points.map(
+        all[seriesIndex]?.map(
           (point, i) =>
-            usable(point) &&
             sizeOf(point) !== undefined &&
             h('circle', {
               key: i,
@@ -349,14 +361,16 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
 }
 
 function scatterTable(
-  options: ScatterOptions,
+  options: ScatterModel,
   ctx: TableContext,
   limit: number = Number.POSITIVE_INFINITY,
 ): DataTable {
   const fx = ctx.plain ? String : xText(options, ctx.locale)
   const fy = numberCell(options.y?.format, ctx)
   const fs = numberCell(undefined, ctx)
-  const series = options.data.series.filter((s) => !ctx.hidden.has(keyOf(s)))
+  const series = options.data.series
+    .map((s, i) => ({ ...s, points: options.points[i] ?? [] }))
+    .filter((s) => !ctx.hidden.has(keyOf(s)))
   const withSize = series.some((s) => s.points.some((p) => p.size != null))
   const withLabel = series.some((s) => s.points.some((p) => p.label != null))
   const total = series.reduce((sum, s) => sum + s.points.length, 0)
@@ -390,8 +404,9 @@ function scatterTable(
  * })
  * ```
  */
-export const scatter: ChartType<ScatterOptions> = {
+export const scatter: ChartType<ScatterOptions, ScatterModel> = {
   name: 'scatter',
+  prepare,
   clean: cleanData((data) => ({
     ...(isRecord(data) ? data : {}),
     labels: isRecord(data) && Array.isArray(data.labels) ? data.labels.map(text) : undefined,

@@ -181,17 +181,14 @@ interface Range {
  * keeps the grid). More than a year (and than 53 weeks) is split into bands
  * of twelve months from the first month, so a fiscal year from April is one band.
  */
-function rangeOf(options: CalendarOptions): Range {
+function rangeOf(options: CalendarOptions, list: CalendarModel['days']): Range {
   const utc = options.utc === true
   const weekStart = ((Math.floor(finite(options.weekStart) ?? MONDAY) % 7) + 7) % 7
   const row = (day: number) => (weekday(day) - weekStart + 7) % 7
   let first = Number.POSITIVE_INFINITY
   let last = Number.NEGATIVE_INFINITY
-  for (const s of seriesOf(options.data))
-    for (const e of s.values) {
-      const ms = stamp(e.date, utc)
-      if (ms === null) continue
-      const day = dayOf(ms, utc)
+  for (const days of list)
+    for (const day of days.keys()) {
       if (day < first) first = day
       if (day > last) last = day
     }
@@ -236,14 +233,49 @@ function rangeOf(options: CalendarOptions): Range {
   }
 }
 
+/** The chart model: the days drawn, and what each series has on them. */
+interface CalendarModel extends CalendarOptions {
+  series: readonly CalendarSeries[]
+  /**
+   * The value of every day with an entry, for each series; entries on one day
+   * add up. Days out of the range are not there: they take no part in the
+   * colors or the table.
+   */
+  days: Map<number, number | null>[]
+  range: Range
+}
+
+function prepare(options: CalendarOptions): CalendarModel {
+  const utc = options.utc === true
+  const series = seriesOf(options.data)
+  const days = series.map((s) => {
+    const values = new Map<number, number | null>()
+    for (const e of s.values) {
+      const ms = stamp(e.date, utc)
+      if (ms === null) continue
+      const day = dayOf(ms, utc)
+      values.set(day, add(values.get(day), finite(e.value)))
+    }
+    return values
+  })
+  const range = rangeOf(options, days)
+  for (const values of days)
+    for (const day of values.keys())
+      if (day < range.from || day >= range.from + range.count) values.delete(day)
+  return { ...options, series, days, range }
+}
+
+/** Adds a value to the sum of a day, which is `null` while it has none. */
+const add = (sum: number | null | undefined, value: number | null): number | null =>
+  value === null ? (sum ?? null) : (sum ?? 0) + value
+
 /** Space between two bands, in pixels. */
 const BAND_GAP = 10
 
-function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
+function renderCalendar(options: CalendarModel, ctx: RenderContext) {
   const { width, height, fontSize, locale } = ctx
-  const { radius = 2, utc = false } = options
+  const { radius = 2, series } = options
   const levels = Math.min(64, Math.max(1, Math.floor(finite(options.levels) ?? 4)))
-  const series = seriesOf(options.data)
   const visible = series.filter((s) => !ctx.hidden.has(keyOf(s)))
   const value = formatNumber(options.format, locale)
   const detail = formatDetail(options.format, locale)
@@ -259,20 +291,10 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
 
   // Values by day, per series and in total (the shade), over the visible series.
   const totals = new Map<number, number | null>()
-  const byDay = visible.map((s) => {
-    const days = new Map<number, number | null>()
-    for (const e of s.values) {
-      const ms = stamp(e.date, utc)
-      if (ms === null) continue
-      const day = dayOf(ms, utc)
-      const v = finite(e.value)
-      days.set(day, v === null ? (days.get(day) ?? null) : (days.get(day) ?? 0) + v)
-      totals.set(day, v === null ? (totals.get(day) ?? null) : (totals.get(day) ?? 0) + v)
-    }
-    return days
-  })
+  const byDay = options.days.filter((_, i) => visible.includes(series[i] as CalendarSeries))
+  for (const days of byDay) for (const [day, v] of days) totals.set(day, add(totals.get(day), v))
 
-  const { from, count, bands, columns, weekStart, row } = rangeOf(options)
+  const { from, count, bands, columns, weekStart, row } = options.range
 
   // Shades: `levels` steps from empty (at or below `min`) to the full color (at `max`).
   let dataMin = 0
@@ -523,8 +545,8 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
  * graph (13 pixel days, 12 pixel text): `fixed` is the part of the height
  * that stays as the days shrink (the month names, the scale).
  */
-function naturalSize(options: CalendarOptions) {
-  const { bands, columns } = rangeOf(options)
+function naturalSize(options: CalendarModel) {
+  const { bands, columns } = options.range
   const n = bands.length
   if (!n) return undefined
   const top = options.x?.show === false ? 0 : 23
@@ -546,7 +568,7 @@ function naturalSize(options: CalendarOptions) {
  * (a phone), the names and the scale keep their size, so the proportions
  * alone would leave the days no room.
  */
-function heightOf(options: CalendarOptions, width: number): number | undefined {
+function heightOf(options: CalendarModel, width: number): number | undefined {
   const size = naturalSize(options)
   if (!size) return undefined
   // (A few weeks alone would be taller than wide: not below the usual 2.)
@@ -560,37 +582,28 @@ function heightOf(options: CalendarOptions, width: number): number | undefined {
 const calendarLegend = (options: CalendarOptions): LegendItem[] =>
   Array.isArray(options.data) ? [] : legendItems(seriesOf(options.data))
 
-/** Table: one row per day of the range, one column per visible series. */
-function calendarTable(options: CalendarOptions, ctx: TableContext, limit: number): DataTable {
-  const series = seriesOf(options.data).filter((s) => !ctx.hidden.has(keyOf(s)))
-  const utc = options.utc === true
+/** Table: one row per day of the range with an entry, one column per visible series. */
+function calendarTable(options: CalendarModel, ctx: TableContext, limit: number): DataTable {
+  const shown = options.series.flatMap((s, i) =>
+    ctx.hidden.has(keyOf(s)) ? [] : { name: s.name, days: options.days[i] },
+  )
   const value = numberCell(options.format, ctx)
   const read = formatDate(
     options.dateFormat ?? { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' },
     ctx.locale,
   )
   // Every day with an entry, in order (the grid's blank days say nothing).
-  const days = new Map<number, (number | null)[]>()
-  series.forEach((s, k) => {
-    for (const e of s.values) {
-      const ms = stamp(e.date, utc)
-      if (ms === null) continue
-      const day = dayOf(ms, utc)
-      const rowValues = days.get(day) ?? series.map(() => null)
-      const v = finite(e.value)
-      if (v !== null) rowValues[k] = (rowValues[k] ?? 0) + v
-      days.set(day, rowValues)
-    }
-  })
-  const sorted = [...days.keys()].sort((a, b) => a - b)
+  const sorted = [...new Set(shown.flatMap((s) => [...(s.days?.keys() ?? [])]))].sort(
+    (a, b) => a - b,
+  )
   const stamps = sorted.map((day) => dateOf(day).getTime())
   const title = ctx.plain?.dates(stamps, true) ?? read
   return {
-    columns: ['', ...series.map((s) => s.name)],
+    columns: ['', ...shown.map((s) => s.name)],
     total: sorted.length,
     rows: sorted
       .slice(0, limit)
-      .map((day) => [title(dateOf(day).getTime()), ...(days.get(day) ?? []).map(value)]),
+      .map((day) => [title(dateOf(day).getTime()), ...shown.map((s) => value(s.days?.get(day)))]),
   }
 }
 
@@ -609,8 +622,9 @@ function calendarTable(options: CalendarOptions, ctx: TableContext, limit: numbe
  * })
  * ```
  */
-export const calendar: ChartType<CalendarOptions> = {
+export const calendar: ChartType<CalendarOptions, CalendarModel> = {
   name: 'calendar',
+  prepare,
   clean: cleanData(cleanCalendar),
   render: renderCalendar,
   height: heightOf,
