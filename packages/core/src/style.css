@@ -136,7 +136,6 @@
 .tc-chart {
   display: block;
   max-width: 100%;
-  height: auto;
   overflow: visible;
   font-family: var(--tc-font-family);
   font-size: var(--tc-font-size);
@@ -148,6 +147,11 @@
   direction: ltr;
   color: var(--tc-text-color);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* (Filling, the height is the one in the attribute, which any `height` here would override.) */
+.tc-chart:where(:not([data-fluid="fill"])) {
+  height: auto;
 }
 
 /* Markup from a server that did not know the width: it scales until the chart is laid out. */

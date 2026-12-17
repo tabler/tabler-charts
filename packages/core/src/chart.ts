@@ -318,14 +318,17 @@ function sizeOf(options: ChartConfig<object>, measured?: Partial<Size>): Size {
 }
 
 /**
- * Whether the height of a chart follows its width by a ratio: markup made
- * without knowing the width can then scale to it.
+ * What markup made at `size`, without knowing the width, does in a container of
+ * another width: `'scale'` when the height follows the width by a ratio, `'fill'`
+ * when the height stays the same, `undefined` when neither can be told.
  */
-export const fluidHeight = ({ width, height, aspectRatio, type }: ChartConfig<object>): boolean =>
-  !Number.isFinite(width) &&
-  !Number.isFinite(height) &&
-  height !== 'container' &&
-  ((aspectRatio ?? 0) > 0 || !type.height)
+export function fluidSize(options: ChartConfig<object>, size: Size): 'scale' | 'fill' | undefined {
+  if (Number.isFinite(options.width) || options.height === 'container') return
+  const { height } = sizeOf(options, { width: size.width * 2 })
+  if (height === size.height) return 'fill'
+  // (Both heights are rounded.)
+  return Math.abs(height - size.height * 2) <= 1 ? 'scale' : undefined
+}
 
 /** Chart models by the config they were worked out from. */
 const models = /* @__PURE__ */ new WeakMap<object, object>()

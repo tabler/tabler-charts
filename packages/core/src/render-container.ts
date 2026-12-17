@@ -1,7 +1,7 @@
 import {
   type ChartConfig,
   cleanData,
-  fluidHeight,
+  fluidSize,
   renderChart,
   resolveLegend,
   resolveSize,
@@ -29,9 +29,8 @@ export interface ContainerMarkup {
  * so little moves on the page when it takes the markup over. A table for
  * screen readers is left to the browser: it takes no space and can be long.
  *
- * The server does not know the width of the element, so a chart whose height
- * follows its width fills the element by scaling until the browser lays it
- * out. Pass the size of the element as `measured` when you know it.
+ * The server does not know the width of the element, so the chart scales to it
+ * until the browser lays it out, in a box as high as the chart will be. Pass the size of the element as `measured` when you know it.
  *
  * ```ts
  * const { html, attributes } = renderContainer({ type: line, data, id: 'sales', locale: 'en-US' })
@@ -47,6 +46,7 @@ export function renderContainer<O extends object>(
   // The page is taken to read like the chart, as it does with `rtl: true` in practice.
   const rtl = cfg.rtl === true
   const size = resolveSize(cfg, measured)
+  const fluid = fluidSize(cfg, size)
   const attributes: Record<string, string> = {}
   const parts: VNode[] = []
 
@@ -61,7 +61,7 @@ export function renderContainer<O extends object>(
   }
 
   const { svg } = renderChart(cfg, size)
-  parts.push(fluidHeight(cfg) ? { ...svg, attrs: { ...svg.attrs, 'data-fluid': '' } } : svg)
+  parts.push(fluid ? { ...svg, attrs: { ...svg.attrs, 'data-fluid': fluid } } : svg)
   if (legend.show) {
     const el = h(
       'div',

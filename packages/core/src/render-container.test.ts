@@ -86,13 +86,16 @@ describe('renderContainer()', () => {
   })
 
   test('a chart whose height follows its width scales until it is laid out', () => {
-    const fluid = (options: object) => renderContainer(config(options)).html.includes('data-fluid')
-    expect(fluid({})).toBe(true)
-    expect(fluid({ aspectRatio: 3 })).toBe(true)
-    expect(fluid({ width: 400 })).toBe(false)
-    expect(fluid({ height: 200 })).toBe(false)
-    expect(fluid({ height: 'container' })).toBe(false)
-    expect(fluid({ type: percentageBar, data: [{ name: 'A', value: 1 }] })).toBe(false)
+    const fluid = (options: object) =>
+      renderContainer(config(options)).html.match(/ data-fluid="(\w+)"/)?.[1]
+    expect(fluid({})).toBe('scale')
+    expect(fluid({ aspectRatio: 3.7 })).toBe('scale')
+    // As high in every container, also by the type's own height.
+    expect(fluid({ height: 200 })).toBe('fill')
+    expect(fluid({ height: 240, legend: { withinHeight: true } })).toBe('fill')
+    expect(fluid({ type: percentageBar, data: [{ name: 'A', value: 1 }] })).toBe('fill')
+    expect(fluid({ width: 400 })).toBeUndefined()
+    expect(fluid({ height: 'container' })).toBeUndefined()
     const el = host(config())
     chart = new Chart(el, config())
     expect(el.querySelector('[data-fluid]')).toBeNull()
