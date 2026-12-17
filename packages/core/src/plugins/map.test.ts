@@ -66,6 +66,84 @@ const click = (x: number, y: number) => svg().dispatchEvent(new MouseEvent('clic
 const key = (name: string) =>
   svg().dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
 
+describe('a magnified map', () => {
+  /** A at 20…60 × 20…60 pixels and B at 120…160 × 20…60, before they are magnified. */
+  const both = { data: { A: 1, B: 2 }, zoom: true as const }
+  const hit = () => chart.active as NonNullable<typeof chart.active>
+  const spot = () => [hit().items[0]?.x, hit().items[0]?.y]
+  const halo = () => el.querySelector('.tc-hover-mark')
+
+  test('places a hit on the part of the region that is in sight', () => {
+    // 4 pixels per unit: A goes from -60 to 20 pixels, its middle is out of sight.
+    create({ ...both, view: { x: 25, y: 5, scale: 2 } })
+    pointer('pointermove', 15, 40)
+    flush()
+    expect(hit().label).toBe('A')
+    const [x, y] = spot() as [number, number]
+    expect(hit().x).toBe(x)
+    expect(chart.hitTest(x, y)?.label).toBe('A')
+    expect(hit().items[0]?.outside).toBeUndefined()
+    // The outline is cut with the map.
+    const clip = el.querySelector('.tc-map')?.getAttribute('clip-path')
+    expect(clip).toMatch(/^url/)
+    expect(halo()?.closest('[clip-path]')?.getAttribute('clip-path')).toBe(clip)
+  })
+
+  test('a sliver under the pointer is a hit too', () => {
+    create({ ...both, view: { x: 29.9, y: 5, scale: 2 } })
+    pointer('pointermove', 0.2, 40)
+    flush()
+    expect(hit().label).toBe('A')
+    expect(hit().x).toBeLessThan(1)
+    expect(halo()).not.toBeNull()
+  })
+
+  test('a region out of sight is marked at the edge, without an outline', () => {
+    create({ ...both, zoom: undefined, view: { x: 50, y: 5, scale: 2 } })
+    chart.highlightLabel('A')
+    flush()
+    expect(hit().items[0]).toMatchObject({ outside: true, x: 0, y: 60 })
+    expect(halo()).toBeNull()
+  })
+
+  test('a map that is not magnified is not cut', () => {
+    create(both)
+    pointer('pointermove', 40, 40)
+    flush()
+    expect(spot()).toEqual([40, 40])
+    expect(halo()?.closest('[clip-path]')).toBeNull()
+  })
+
+  test('an arrow key brings the region into sight', () => {
+    create({ ...both, view: { x: 50, y: 5, scale: 2 } })
+    key('ArrowRight')
+    flush()
+    flush()
+    expect(hit().label).toBe('A')
+    expect(view()).toEqual({ x: 0, y: 7.5, scale: 2 })
+    expect(hit().items[0]?.outside).toBeUndefined()
+    key('End')
+    flush()
+    flush()
+    expect(hit().label).toBe('B')
+    expect(view()).toEqual({ x: 45, y: 7.5, scale: 2 })
+    // In sight already: the map stays where it is.
+    pointer('pointermove', 100, 50)
+    key('End')
+    flush()
+    flush()
+    expect(view()).toEqual({ x: 45, y: 7.5, scale: 2 })
+  })
+
+  test('an arrow key leaves the view of a page without `zoom` alone', () => {
+    create({ ...both, zoom: undefined, view: { x: 50, y: 5, scale: 2 } })
+    key('ArrowRight')
+    flush()
+    flush()
+    expect(view()).toEqual({ x: 50, y: 5, scale: 2 })
+  })
+})
+
 describe('map zoom', () => {
   test('shows nothing and takes no input without the option', () => {
     create()

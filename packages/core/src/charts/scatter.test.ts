@@ -137,6 +137,40 @@ describe('scatter', () => {
     expect(onlySouth.count).toBe(2)
   })
 
+  test('a point that names no category takes no part: not in the sizes or the table', () => {
+    const points = [
+      { x: 'a', y: 1, size: 10 },
+      { x: 'b', y: 2, size: 5 },
+    ]
+    const stray = { x: 'zzz', y: 3, size: 1000, label: 'Stray' }
+    const config = (list: object[]) => ({
+      ...base,
+      data: { labels: ['a', 'b'], series: [{ name: 'S', points: list }] } as ScatterOptions['data'],
+    })
+    expect(circles(render(config([stray, ...points])))).toEqual(circles(render(config(points))))
+    expect(tableOf(config([stray, ...points]), 100)).toEqual(tableOf(config(points), 100))
+    expect(tableOf(config([stray, ...points]), 100)).toMatchObject({
+      columns: ['', 'x', 'y', 'Size'],
+      total: 2,
+    })
+  })
+
+  test('a point with no place on a log axis is in the table, not in the sizes', () => {
+    const points = [
+      { x: 1, y: 10, size: 10 },
+      { x: 2, y: 0, size: 1000 },
+    ]
+    const config = {
+      ...base,
+      data: { series: [{ name: 'S', points }] },
+      y: { scale: 'log' as const },
+    }
+    const drawn = circles(render(config))
+    expect(drawn).toHaveLength(1)
+    expect(drawn[0]?.r).toBe(24)
+    expect(tableOf(config, 100)?.rows.map((row) => row[2])).toEqual(['10', '0'])
+  })
+
   test('describes the points as a table', () => {
     const table = tableOf(base, 100)
     expect(table?.columns).toEqual(['', 'Label', 'x', 'y'])
@@ -306,6 +340,32 @@ describe('scatter', () => {
         chartToString({ ...base, data: { labels: [], series: months.series } }, size),
       ).not.toThrow()
     })
+  })
+
+  test('a bubble on a larger one is hit, and the larger one around it', () => {
+    const points = [
+      { x: 5, y: 5, size: 100, label: 'large' },
+      { x: 5.1, y: 5.1, size: 1, label: 'small' },
+      { x: 0, y: 0, size: 1 },
+      { x: 10, y: 10, size: 1 },
+    ]
+    for (const order of [points, [...points].reverse()]) {
+      const interaction = interactionOf({ data: { series: [{ name: 'S', points: order }] } })
+      const at = (label: string) =>
+        [0, 1, 2, 3].map((i) => interaction.hitIndex(i)).find((hit) => hit?.label === label)
+          ?.highlight as { x: number; y: number }
+      const small = at('small')
+      expect(interaction.hitTest(small.x, small.y)?.label).toBe('small')
+      const large = at('large')
+      expect(interaction.hitTest(large.x - 12, large.y + 12)?.label).toBe('large')
+    }
+  })
+
+  test('a large dot is hit up to its edge', () => {
+    const points = [0, 5, 10].map((x) => ({ x, y: x }))
+    const interaction = interactionOf({ radius: 60, data: { series: [{ name: 'S', points }] } })
+    const mark = interaction.hitIndex(1)?.highlight as { x: number; y: number }
+    expect(interaction.hitTest(mark.x + 58, mark.y)).not.toBeNull()
   })
 
   test('finds the nearest of many points quickly', () => {

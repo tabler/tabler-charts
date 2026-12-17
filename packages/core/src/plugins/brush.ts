@@ -224,6 +224,8 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       const g = doc.createElementNS(SVG_NS, 'g')
       g.setAttribute('class', 'tc-brush')
       nodes = [g, rect('tc-brush-selection'), rect('tc-brush-handle'), rect('tc-brush-handle')]
+      // (An attribute, not a style: an exported chart keeps it.)
+      for (const handle of nodes.slice(2)) handle.setAttribute('rx', '2')
       g.append(nodes[1], nodes[2], nodes[3])
     }
     // (A render takes the nodes out with the old content.)

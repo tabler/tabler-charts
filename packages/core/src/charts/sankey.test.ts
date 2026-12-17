@@ -316,4 +316,55 @@ describe('sankey', () => {
     })
     expect(findByClass(cycle, 'tc-sankey-node')).toHaveLength(2)
   })
+
+  test('a flow back takes no room: the nodes of a cycle stand as without it', () => {
+    const there = [
+      { from: 'A', to: 'B', value: 5 },
+      { from: 'B', to: 'C', value: 4 },
+    ]
+    const places = (links: SankeyData['links']) =>
+      nodesOf(render({ data: { links } })).map((n) => [n.name, n.x])
+    const straight = places(there)
+    expect(places([...there, { from: 'C', to: 'B', value: 2 }])).toEqual(straight)
+    // Also when the flow back comes first in the data.
+    expect(places([{ from: 'C', to: 'B', value: 2 }, ...there]).sort()).toEqual(straight)
+    // A ring starts at its first node and uses the whole width.
+    const ring = places([...there, { from: 'C', to: 'A', value: 3 }])
+    expect(ring.map(([name]) => name)).toEqual(['A', 'B', 'C'])
+    expect(ring[0]?.[1]).toBeLessThan(50)
+  })
+
+  test('a long chain of nodes is laid out', () => {
+    const links = Array.from({ length: 3000 }, (_, i) => ({
+      from: `${i}`,
+      to: `${i + 1}`,
+      value: 1,
+    }))
+    expect(nodesOf(render({ data: { links } }))).toHaveLength(3001)
+  })
+
+  test('any node can start hidden, with a legend entry that shows it again', () => {
+    const links = [
+      { from: 'A', to: 'X', value: 5 },
+      { from: 'B', to: 'X', value: 2 },
+      { from: 'C', to: 'X', value: 1 },
+    ]
+    // In the color of the palette: an entry in the color the node has when shown.
+    const plain = { ...base, data: { nodes: [{ name: 'A' }, { name: 'B', hidden: true }], links } }
+    expect(sankey.legend?.(plain)).toEqual([{ key: 'B', name: 'B', index: 1, hidden: true }])
+    // The second node of a color: the color starts hidden.
+    const shared = {
+      ...base,
+      data: {
+        nodes: [
+          { name: 'A', color: '#f00' },
+          { name: 'B', color: '#f00', hidden: true },
+        ],
+        links,
+      },
+    }
+    expect(sankey.legend?.(shared)).toEqual([
+      { key: 'A', name: 'A', index: 0, color: '#f00', hidden: true },
+    ])
+  })
 })

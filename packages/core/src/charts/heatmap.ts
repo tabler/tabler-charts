@@ -133,6 +133,13 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
     return { ...painted, color: shade(share, slotColor(row, slot(row))) }
   }
 
+  /** The legend entry of a cell when the legend lists ranges, not rows. */
+  const entryOf = (v: number | null): string | undefined => {
+    const index = ranges && v !== null ? rangeOf(ranges, v) : -1
+    const range = ranges?.[index]
+    return range && rangeKey(range, index)
+  }
+
   // Margins for the labels, then one band per column and per row.
   const { rtl } = ctx
   const showX = options.x?.show !== false && labels.length > 0
@@ -177,10 +184,12 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
     const items: HitItem[] = rows.map((s, r) => {
       const v = valueAt(i, r)
       const range = ranges && v !== null ? ranges[rangeOf(ranges, v)] : undefined
+      const entry = entryOf(v)
       const painted = v === null ? undefined : paint(v, s)
       return {
         // A cell of a range hidden from the legend is blank.
         ...(painted?.empty ? { marked: null } : {}),
+        ...(entry === undefined ? {} : { entry }),
         name: s.name,
         seriesIndex: slot(s),
         value: v,
@@ -241,6 +250,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
         return h('rect', {
           key: labelKey(label),
           class: ['tc-cell', (v === null || painted?.empty) && 'tc-cell-empty'],
+          'data-entry': entryOf(v),
           x: round(cellX(i)),
           y: round(cellY(j)),
           width: round(cellW),

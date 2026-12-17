@@ -2,6 +2,7 @@ import type { MapHit, MapInteraction, MapOptions } from '../charts/map.ts'
 import { fitView, type MapView } from '../charts/map-view.ts'
 import { toChartPoint } from '../interaction.ts'
 import type { ChartPlugin } from '../plugin.ts'
+import { cancel, schedule } from '../scheduler.ts'
 import { useContainer } from './container.ts'
 import { gestures } from './gestures.ts'
 import { onKeys } from './keys.ts'
@@ -22,7 +23,8 @@ const ICONS = ['M12 5v14M5 12h14', 'M5 12h14']
 /**
  * What makes a map more than a picture: with `zoom` it is magnified with its
  * buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys,
- * and dragged around; with `select` a click (or Enter) selects a region. The
+ * and dragged around, and the arrow keys bring the region they walk to into
+ * sight; with `select` a click (or Enter) selects a region. The
  * `map` chart type brings it along, so it needs no import of its own; it
  * keeps no state, the view and the selection live in the options.
  */
@@ -197,8 +199,16 @@ export function mapInteraction(): ChartPlugin {
         if (zoomOn() && onMap(event))
           zoomBy(ZOOM_STEP, toMapPoint(event.clientX, event.clientY), true)
       }
+      /** Moves the map to what the keyboard walked to, when that is out of sight. */
+      const reveal = () => {
+        if (!zoomOn() || chart.highlightSource !== 'index' || !chart.active) return
+        const to = (chart.interaction as Partial<MapInteraction>).reveal?.(chart.active.index)
+        if (to) animateTo(to)
+      }
       const onKey = ({ key, target }: KeyboardEvent): boolean => {
         if (target !== svg() || !isMap()) return false
+        // (Once the keyboard plugin has taken the key too.)
+        if (/^(Arrow|Home$|End$)/.test(key)) schedule(reveal, reveal)
         if (zoomOn() && (key === '+' || key === '=')) zoomBy(ZOOM_STEP, null, true)
         else if (zoomOn() && key === '-') zoomBy(1 / ZOOM_STEP, null, true)
         else if (zoomOn() && key === '0') animateTo({ x: 0, y: 0, scale: 1 })
@@ -273,6 +283,7 @@ export function mapInteraction(): ChartPlugin {
         afterRender: renderControls,
         destroy() {
           stop()
+          cancel(reveal)
           off()
           drags.destroy()
           host.removeEventListener('wheel', onWheel)
