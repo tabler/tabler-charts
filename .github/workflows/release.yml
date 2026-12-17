@@ -15,8 +15,10 @@ name: Release
 #   and `publish` publishes them, creates the git tags
 #   (@tabler/charts@X.Y.Z, one per package) and one GitHub release, for
 #   @tabler/charts only: the five packages share a version, so a release per
-#   package would list the same version five times. Its notes are that
-#   version's section of packages/core/CHANGELOG.md.
+#   package would list the same version five times. Its notes are the intro
+#   from .github/release-notes/X.Y.Z.md, if there is one, and the changes of
+#   that version from all five changelogs (scripts/release-notes.mjs). The
+#   version pull request shows the same text, so it can be read before merging.
 #
 # Publishing authenticates with npm trusted publishing: the publish job's
 # OIDC token is exchanged by pnpm for a short-lived grant, so there is no npm
@@ -90,12 +92,41 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - uses: changesets/action/version@v2
+      - id: version
+        uses: changesets/action/version@v2
         with:
           # Run without a shell, so the two commands live in one script.
           script: pnpm changeset:version
           commit-message: "chore: version packages"
           pr-title: "chore: version packages"
+
+      # The action fills the pull request with a section per package, where a
+      # changeset of several packages shows up several times. It does so on
+      # every push, so this replaces it right after, with the notes the GitHub
+      # release will get. They are built from the version branch, which has the
+      # new version and changelogs.
+      - name: Write the release notes into the version pull request
+        if: steps.version.outputs.pr-number != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.version.outputs.pr-number }}
+        run: |
+          git fetch --depth=1 origin changeset-release/main
+          git checkout --force --detach FETCH_HEAD
+          version=$(jq -r .version packages/core/package.json)
+          body="$RUNNER_TEMP/pr-body.md"
+          {
+            echo "Merging this pull request publishes v$version to npm and creates the GitHub release with the notes below. It is updated on every push to \`main\`."
+            echo
+            if [[ "$version" == *.0 && ! -f ".github/release-notes/$version.md" ]]; then
+              echo "> [!WARNING]"
+              echo "> \`.github/release-notes/$version.md\` is missing. Add it to \`main\` before merging."
+              echo
+            fi
+            node scripts/release-notes.mjs
+          } > "$body"
+          gh pr edit "$PR_NUMBER" --body-file "$body"
 
   pack:
     name: Check and pack
@@ -172,7 +203,7 @@ jobs:
             exit 0
           fi
           notes="$RUNNER_TEMP/release-notes.md"
-          awk -v heading="## $version" '$0 == heading { on = 1; next } /^## / { on = 0 } on' packages/core/CHANGELOG.md > "$notes"
+          node scripts/release-notes.mjs "$notes"
           flags=()
           if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "@tabler/charts@$version" --verify-tag --title "v$version" --notes-file "$notes" "${flags[@]}"

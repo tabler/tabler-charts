@@ -101,7 +101,9 @@ pnpm changeset
 
 The **Changesets** workflow comments on every pull request with its status, and reminds you when one is missing. All five packages share one version (a fixed group in `.changeset/config.json`), so a changeset lists all of them.
 
-On every push to `main`, the **Release** workflow (`.github/workflows/release.yml`) opens or updates the pull request `chore: version packages`, which applies the pending changesets: bumps the versions, writes each package's `CHANGELOG.md` and deletes the changesets. Merging that pull request publishes: the workflow runs `pnpm check`, packs the tarballs (`pnpm pack`, which rewrites the `workspace:^` ranges), publishes them to npm with provenance, and creates the git tags (`@tabler/charts@X.Y.Z`, one per package) and the GitHub releases.
+On every push to `main`, the **Release** workflow (`.github/workflows/release.yml`) opens or updates the pull request `chore: version packages`, which applies the pending changesets: bumps the versions, writes each package's `CHANGELOG.md` and deletes the changesets. Merging that pull request publishes: the workflow runs `pnpm check`, packs the tarballs (`pnpm pack`, which rewrites the `workspace:^` ranges), publishes them to npm with provenance, and creates the git tags (`@tabler/charts@X.Y.Z`, one per package) and one GitHub release.
+
+The notes of that release are an intro written by hand, `.github/release-notes/X.Y.Z.md`, and under it the changes from the changelogs. Every minor release gets an intro with pictures of what is new; it has to be on `main` before the version pull request is merged. See [.github/release-notes](.github/release-notes/README.md).
 
 Publishing authenticates with npm [trusted publishing](https://docs.npmjs.com/trusted-publishers): no token and no secret, each package on npmjs.com lists this repository and `release.yml` as its trusted publisher (package settings → Trusted Publisher → GitHub Actions, organization `tabler`, repository `tabler-charts`, workflow `release.yml`).
 
