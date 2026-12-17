@@ -1,6 +1,6 @@
 import type { DataTable } from '../a11y.ts'
 import type { ChartType, RenderContext, RenderResult, TableContext } from '../chart.ts'
-import { formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
+import { formatDetail, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { type ClassValue, h } from '../vnode.ts'
@@ -103,7 +103,7 @@ function renderPercentageBar(options: PercentageBarModel, ctx: RenderContext): R
     return box
   })
 
-  const value = formatNumber(options.format, locale)
+  const value = formatDetail(options.format, locale)
   const share = getNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const hitFor = (position: number): Hit => {
     const segment = drawn[position] as Segment
@@ -185,7 +185,7 @@ function renderPercentageBar(options: PercentageBarModel, ctx: RenderContext): R
 
 function percentageBarTable(options: PercentageBarModel, ctx: TableContext): DataTable {
   const { segments, total } = segmentsOf(options, ctx.hidden)
-  const value = formatNumber(options.format, ctx.locale)
+  const value = formatDetail(options.format, ctx.locale)
   const share = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   return {
     columns: ['', 'Value', 'Share'],

@@ -1,6 +1,6 @@
 import type { ChartType, RenderContext } from '../chart.ts'
 import { fadeMask } from '../components/fade.ts'
-import { formatNumber, type NumberFormat } from '../format.ts'
+import { formatDetail, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { linear } from '../scales/linear.ts'
@@ -82,7 +82,7 @@ function renderSparkline(options: SparklineOptions, ctx: RenderContext) {
   const baseline = y(Math.min(Math.max(0, domain[0]), domain[1]))
   const points: Point[] = values.map((v, i) => (v === null ? null : [xAt(i), y(v)]))
 
-  const format = formatNumber(options.format, ctx.locale)
+  const format = formatDetail(options.format, ctx.locale)
   const labelOf = (i: number) => {
     const label = options.labels?.[i]
     return label === undefined ? '' : String(label)

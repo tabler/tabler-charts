@@ -1,6 +1,6 @@
 import type { DataTable } from '../a11y.ts'
 import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
-import { formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
+import { formatDetail, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets } from '../layout.ts'
 import { arcNode, centerProps, countNode, sweep as sweepArcs } from '../render/sweep.ts'
@@ -156,7 +156,7 @@ function renderGauge(options: GaugeOptions, ctx: RenderContext): RenderResult {
     showCenter ? -1.4 * ctx.fontSize : 0,
     showCenter ? (centerLabel ? 2 : 0.7) * ctx.fontSize : 0,
   )
-  const value = formatNumber(options.format, locale)
+  const value = formatDetail(options.format, locale)
   const share = getNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
 
   const radii = (ring: Ring, grow = 0) => {
@@ -253,7 +253,7 @@ function renderGauge(options: GaugeOptions, ctx: RenderContext): RenderResult {
 }
 
 function gaugeTable(options: GaugeOptions, ctx: RenderContext): DataTable {
-  const value = formatNumber(options.format, ctx.locale)
+  const value = formatDetail(options.format, ctx.locale)
   const share = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   return {
     columns: ['', 'Value', 'Share'],

@@ -148,6 +148,8 @@ y: { format: { notation: 'compact', compactSymbols: true } }            // 1K, 1
 y: { format: { notation: 'compact', compactSymbols: ['k', 'M', 'G'] } } // 1k, 1.1M, 2.5G
 ```
 
+The tooltip and the data table keep three digits of a short number ("24.8K" where an axis or a tile says "25K"), unless the format sets its own digits.
+
 `prefix` and `suffix` put text around the number without scaling it, so charts declared in JSON or markup need no function. Write the space yourself where you want one; a minus sign stays in front of the prefix:
 
 ```js

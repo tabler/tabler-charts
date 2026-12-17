@@ -1,6 +1,6 @@
 import type { DataTable } from '../a11y.ts'
 import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
-import { formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
+import { formatDetail, formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { estimateTextWidth, type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { type ClassValue, h } from '../vnode.ts'
@@ -109,6 +109,7 @@ function renderFunnel(options: FunnelOptions, ctx: RenderContext): RenderResult 
   if (count === 0) return { content: null }
 
   const value = formatNumber(options.format, locale)
+  const detail = formatDetail(options.format, locale)
   const percent = getNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   // For columns too narrow for the whole value: "31K" says more than nothing.
   const short =
@@ -139,7 +140,7 @@ function renderFunnel(options: FunnelOptions, ctx: RenderContext): RenderResult 
         name: stage.data.name,
         seriesIndex: 0,
         value: stage.value,
-        text: value(stage.value),
+        text: detail(stage.value),
         x,
         y: top(stage.value),
         color: colorOf(i),
@@ -254,7 +255,7 @@ function renderFunnel(options: FunnelOptions, ctx: RenderContext): RenderResult 
 }
 
 function funnelTable(options: FunnelOptions, ctx: RenderContext, limit: number): DataTable {
-  const value = formatNumber(options.format, ctx.locale)
+  const value = formatDetail(options.format, ctx.locale)
   const percent = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   const rows = stagesOf(options).map((stage) => [
     stage.data.name,

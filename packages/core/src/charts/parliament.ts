@@ -1,6 +1,6 @@
 import type { DataTable } from '../a11y.ts'
 import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
-import { formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
+import { formatDetail, formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { DEG } from '../shapes/arc.ts'
@@ -230,6 +230,7 @@ function renderParliament(options: ParliamentOptions, ctx: RenderContext): Rende
   const drawn = parties.filter((party) => party.seats > 0)
 
   const value = formatNumber(options.format, locale)
+  const detail = formatDetail(options.format, locale)
   const share = getNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const hitFor = (party: Party, seat?: Seat): Hit => {
     const seats = seatsOf[party.position] as Seat[]
@@ -247,7 +248,7 @@ function renderParliament(options: ParliamentOptions, ctx: RenderContext): Rende
       name: party.data.name,
       seriesIndex: party.index,
       value: party.seats,
-      text: `${value(party.seats)} (${share.format(total > 0 ? party.seats / total : 0)})`,
+      text: `${detail(party.seats)} (${share.format(total > 0 ? party.seats / total : 0)})`,
       x,
       y,
     }
@@ -363,7 +364,7 @@ function renderParliament(options: ParliamentOptions, ctx: RenderContext): Rende
 function parliamentTable(options: ParliamentOptions, ctx: RenderContext): DataTable {
   const parties = partiesOf(options, ctx.hidden)
   const { total } = seatCounts(options, parties)
-  const value = formatNumber(options.format, ctx.locale)
+  const value = formatDetail(options.format, ctx.locale)
   const share = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   return {
     columns: ['', 'Seats', 'Share'],

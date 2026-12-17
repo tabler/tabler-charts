@@ -824,7 +824,7 @@ export function categoryInteraction(
         name: series.name,
         seriesIndex,
         value,
-        text: value === null ? '–' : (formats[seriesIndex] as (v: number) => string)(value),
+        text: textOf(raw, formats[seriesIndex]),
         ...point,
       }
       // The anchor may color a value apart from its series (below a threshold).
@@ -890,6 +890,15 @@ export function categoryInteraction(
   }
 }
 
+/**
+ * A value as the tooltip and the table write it. A value with no place on the
+ * axis (zero on a log scale) is still a value: only a missing one is a dash.
+ */
+const textOf = (
+  value: number | null | undefined,
+  format: ((value: number) => string) | undefined,
+): string => (format && value != null && Number.isFinite(value) ? format(value) : '–')
+
 /** Accessible table of series values: one row per category, one column per visible series. */
 export function seriesTable(
   options: CartesianOptions,
@@ -909,7 +918,7 @@ export function seriesTable(
       formatLabel(label, i),
       ...series.map((s, n) => {
         const v = s.values[i]
-        return v == null || !Number.isFinite(v) ? '–' : (formats[n] as (v: number) => string)(v)
+        return textOf(v, formats[n])
       }),
     ]),
   }

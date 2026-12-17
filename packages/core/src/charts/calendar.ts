@@ -1,6 +1,12 @@
 import type { ChartType, DataTable, LegendItem, RenderContext } from '../chart.ts'
 import { axis, axisSize, type Tick, thinTicks } from '../components/axis.ts'
-import { type DateFormat, formatDate, formatNumber, type NumberFormat } from '../format.ts'
+import {
+  type DateFormat,
+  formatDate,
+  formatDetail,
+  formatNumber,
+  type NumberFormat,
+} from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import {
   estimateTextWidth,
@@ -240,6 +246,7 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
   const series = seriesOf(options.data)
   const visible = series.filter((s) => !ctx.hidden.has(keyOf(s)))
   const value = formatNumber(options.format, locale)
+  const detail = formatDetail(options.format, locale)
   const dates = { timeZone: 'UTC' as const }
   const title = formatDate(
     options.dateFormat ?? { year: 'numeric', month: 'short', day: 'numeric', ...dates },
@@ -401,7 +408,7 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
         name: s.name,
         seriesIndex: series.indexOf(s),
         value: v,
-        text: v === null ? '–' : value(v),
+        text: v === null ? '–' : detail(v),
         x,
         y,
         box,
@@ -595,7 +602,7 @@ const calendarLegend = (options: CalendarOptions): LegendItem[] =>
 function calendarTable(options: CalendarOptions, ctx: RenderContext, limit: number): DataTable {
   const series = seriesOf(options.data).filter((s) => !ctx.hidden.has(keyOf(s)))
   const utc = options.utc === true
-  const value = formatNumber(options.format, ctx.locale)
+  const value = formatDetail(options.format, ctx.locale)
   const title = formatDate(
     options.dateFormat ?? { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' },
     ctx.locale,
