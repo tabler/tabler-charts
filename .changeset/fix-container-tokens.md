@@ -3,4 +3,4 @@
 "@tabler/charts-elements": patch
 ---
 
-Fixed `--tc-stroke-width` on a `sparkline` container and `--tc-area-opacity` on a `sankey` container being ignored.
+Fixed `sparkline` and `sankey` ignoring `--tc-stroke-width` and `--tc-area-opacity` set on a container or `:root`.

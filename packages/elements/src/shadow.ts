@@ -12,8 +12,8 @@
  * Page CSS does not reach inside: style the pieces with
  * `tabler-chart::part(root | chart | legend | tooltip | table | download)` and theme
  * with tokens on the element itself (`tabler-chart { --tc-color-1: … }`,
- * `data-theme="dark"`). Tokens set on ancestors stop at the element, which
- * defines its own defaults; a `data-theme` on an ancestor is followed (the
+ * `data-theme="dark"`). Colors and most other tokens set on ancestors stop at
+ * the element, which defines its own defaults; a `data-theme` on an ancestor is followed (the
  * element mirrors it as `data-tc-theme`).
  */
 import type { ShadowMode } from './element.ts'
@@ -76,6 +76,25 @@ function followTheme(host: Element): void {
   })
 }
 
+/** The containers whose pieces are named. */
+const named = /* @__PURE__ */ new WeakSet<Element>()
+
+/** Names the pieces of a container for `::part()`, its own or one rendered on a server. */
+function nameParts(container: Element): void {
+  if (named.has(container)) return
+  named.add(container)
+  container.setAttribute('part', 'root')
+  const name = () => {
+    for (const [selector, part] of PARTS)
+      container.querySelector(selector)?.setAttribute('part', part)
+  }
+  name()
+  // The tooltip and legend come and go, so name the parts on every change.
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(name).observe(container, { childList: true })
+  }
+}
+
 /** One constructable stylesheet shared by every shadow root. */
 let sheet: CSSStyleSheet | undefined
 
@@ -112,18 +131,9 @@ export const shadow: ShadowMode = {
     if (!container) {
       container = root.ownerDocument.createElement('div')
       container.className = 'tc-root'
-      container.setAttribute('part', 'root')
       root.append(container)
-      // The tooltip and legend come and go, so name the parts on every change.
-      const box = container
-      const name = () => {
-        for (const [selector, part] of PARTS)
-          box.querySelector(selector)?.setAttribute('part', part)
-      }
-      if (typeof MutationObserver === 'function') {
-        new MutationObserver(name).observe(box, { childList: true })
-      }
     }
+    nameParts(container)
     return container
   },
 }

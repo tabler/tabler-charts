@@ -130,7 +130,7 @@ for (const position of ['right', 'left', 'auto']) {
   })
 }
 
-test('a token set on the container reaches every chart type', async ({ page }) => {
+test('a token of the page reaches every chart type', async ({ page }) => {
   await page.goto('/sandbox.html')
   await page.locator('body[data-ready]').waitFor({ state: 'attached' })
   const read = (tag: string, css: string) =>
@@ -157,5 +157,13 @@ test('a token set on the container reaches every chart type', async ({ page }) =
   for (const tag of ['tabler-chart', 'tabler-chart-shadow']) {
     expect(await read(tag, '')).toEqual(['1.5px', '0.35'])
     expect(await read(tag, '--tc-stroke-width:4px;--tc-area-opacity:0.8')).toEqual(['4px', '0.8'])
+  }
+  // Further out, with a theme in between.
+  await page.evaluate(() => {
+    document.body.dataset.theme = 'light'
+    document.documentElement.style.cssText = '--tc-stroke-width:3px;--tc-area-opacity:0.6'
+  })
+  for (const tag of ['tabler-chart', 'tabler-chart-shadow']) {
+    expect(await read(tag, '')).toEqual(['3px', '0.6'])
   }
 })
