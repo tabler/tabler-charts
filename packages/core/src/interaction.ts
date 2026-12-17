@@ -90,7 +90,15 @@ export type Highlight =
   | { kind: 'crosshair' }
   | { kind: 'band'; x: number; y: number; width: number; height: number }
   | { kind: 'spoke'; x1: number; y1: number; x2: number; y2: number }
-  | { kind: 'halo'; d: string; x?: number; y?: number; under?: boolean }
+  | {
+      kind: 'halo'
+      d: string
+      x?: number
+      y?: number
+      under?: boolean
+      /** The clip path (`url(#…)`) that cuts the marks of the chart, so the halo ends with them. */
+      clip?: string
+    }
 
 /** Maps a point in chart pixels to what lies there. */
 export type HitTester = (x: number, y: number) => Hit | null
