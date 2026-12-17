@@ -62,10 +62,13 @@ const DOWN = 'var(--tc-negative-color,var(--tc-color-8))'
 const valid = (c: Candle, axis: ValueAxisOptions | undefined): boolean =>
   [c.open, c.high, c.low, c.close].every((v) => plottable(v, axis))
 
-/** The candles as four series, for the shared axes, tooltip and table. */
-function asCartesian(options: CandlestickOptions): CartesianOptions {
+/**
+ * The candles as four series, for the shared axes, tooltip and table. A candle
+ * that cannot be drawn has no prices, unless `every` price is asked for.
+ */
+function asCartesian(options: CandlestickOptions, every = false): CartesianOptions {
   const pick = (key: 'open' | 'high' | 'low' | 'close') =>
-    options.data.map((c) => (valid(c, options.y) ? c[key] : null))
+    options.data.map((c) => (every || valid(c, options.y) ? c[key] : null))
   const data: CartesianData = {
     labels: options.data.map((c) => c.x),
     series: [
@@ -178,5 +181,5 @@ export const candlestick: ChartType<CandlestickOptions> = {
     ]
     return { content, interaction }
   },
-  table: (options, ctx, limit) => seriesTable(asCartesian(options), ctx, limit),
+  table: (options, ctx, limit) => seriesTable(asCartesian(options, !!ctx.plain), ctx, limit),
 }

@@ -4,6 +4,7 @@ import { formatDetail, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { type ClassValue, h } from '../vnode.ts'
+import { numberCell } from './cell.ts'
 import { cleanItems, finite, isRecord } from './clean.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
@@ -184,7 +185,7 @@ function renderBullet(options: BulletOptions, ctx: RenderContext): RenderResult 
 }
 
 function bulletTable(options: BulletOptions, ctx: TableContext): DataTable {
-  const format = formatDetail(options.format, ctx.locale)
+  const format = numberCell(options.format, ctx)
   return {
     columns: ['', 'Value', options.targetName ?? 'Target'],
     rows: barsOf(options.data)

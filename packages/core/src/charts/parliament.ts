@@ -1,10 +1,11 @@
 import type { DataTable } from '../a11y.ts'
-import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
+import type { ChartType, RenderContext, RenderResult, TableContext } from '../chart.ts'
 import { formatDetail, formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { DEG } from '../shapes/arc.ts'
 import { type ClassValue, h } from '../vnode.ts'
+import { numberCell } from './cell.ts'
 import { cleanData, finite, named, records } from './clean.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
@@ -361,10 +362,10 @@ function renderParliament(options: ParliamentOptions, ctx: RenderContext): Rende
   return { content, interaction }
 }
 
-function parliamentTable(options: ParliamentOptions, ctx: RenderContext): DataTable {
+function parliamentTable(options: ParliamentOptions, ctx: TableContext): DataTable {
   const parties = partiesOf(options, ctx.hidden)
   const { total } = seatCounts(options, parties)
-  const value = formatDetail(options.format, ctx.locale)
+  const value = numberCell(options.format, ctx)
   const share = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   return {
     columns: ['', 'Seats', 'Share'],

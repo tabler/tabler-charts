@@ -4,6 +4,7 @@ import { formatDetail, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { type ClassValue, h } from '../vnode.ts'
+import { numberCell } from './cell.ts'
 import { cleanItems } from './clean.ts'
 import { groupAttrs, keyOf } from './named.ts'
 import {
@@ -185,7 +186,7 @@ function renderPercentageBar(options: PercentageBarModel, ctx: RenderContext): R
 
 function percentageBarTable(options: PercentageBarModel, ctx: TableContext): DataTable {
   const { segments, total } = segmentsOf(options, ctx.hidden)
-  const value = formatDetail(options.format, ctx.locale)
+  const value = numberCell(options.format, ctx)
   const share = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   return {
     columns: ['', 'Value', 'Share'],

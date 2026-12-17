@@ -426,8 +426,15 @@ function renderRangeBar(model: RangeBarModel, ctx: RenderContext): RenderResult 
 }
 
 function rangeBarTable(model: RangeBarModel, ctx: TableContext, limit: number): DataTable {
-  const text = valueFormat(model, ctx.locale)
   const { bars } = model
+  const text = !ctx.plain
+    ? valueFormat(model, ctx.locale)
+    : model.timed
+      ? ctx.plain.dates(
+          bars.flatMap((bar) => [bar.from, bar.to]),
+          model.x?.utc === true,
+        )
+      : String
   const shown = bars.length > limit ? bars.slice(0, limit) : bars
   return {
     columns: ['', 'From', 'To'],

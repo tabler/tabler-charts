@@ -11,7 +11,8 @@
  * without carrying them into every bundle: the `/export` entry registers the
  * `download` menu's saver on top.
  */
-import { type Chart, chartModel } from './chart.ts'
+import { type Chart, chartModel, type TableContext } from './chart.ts'
+import { type CartesianOptions, seriesTable } from './charts/cartesian.ts'
 import { round } from './layout.ts'
 import { swatchSVG } from './swatch.ts'
 
@@ -271,63 +272,34 @@ export async function exportImage(target: ExportTarget, options: ImageOptions = 
  * Timestamps in ISO 8601 on the clock of the chart, all as long as the most
  * exact one needs: days alone, or with the time (ending in `Z` in UTC).
  */
-function isoDates(
-  stamps: readonly number[],
-  utc: boolean,
-): (label: string | number) => string | undefined {
-  const texts = new Map<string | number, string>()
-  for (const ms of stamps) {
-    const local = utc ? 0 : new Date(ms).getTimezoneOffset() * 60_000
-    const date = new Date(ms - local)
-    if (Number.isFinite(date.getTime())) texts.set(ms, date.toISOString().slice(0, -1))
+function isoDates(stamps: readonly number[], utc: boolean): (ms: number) => string {
+  const iso = (ms: number) => {
+    const date = new Date(utc ? ms : ms - new Date(ms).getTimezoneOffset() * 60_000)
+    return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, -1) : ''
   }
-  const all = [...texts.values()]
+  const all = stamps.map(iso).filter(Boolean)
   const cut = ['T00:00:00.000', ':00.000', '.000'].find((end) => all.every((t) => t.endsWith(end)))
   const zone = utc && !cut?.startsWith('T') ? 'Z' : ''
-  return (label) => {
-    const text = texts.get(label)
+  return (ms) => {
+    const text = iso(ms)
     return text && text.slice(0, text.length - (cut?.length ?? 0)) + zone
   }
 }
 
-/** The rows of a chart with `{ labels, series }` data, values as they are. */
-function seriesRows(chart: Chart<object>): string[][] | undefined {
-  const { config, interaction } = chart
-  const { data, x } = config as {
-    data?: { labels?: readonly unknown[]; series?: unknown }
-    x?: { type?: string; utc?: boolean }
-  }
-  const series = data?.series
-  if (!interaction || !Array.isArray(series) || !series.every((s) => Array.isArray(s?.values))) {
-    return undefined
-  }
-  // From the hits, as the tooltip has them: the hidden series are left out.
-  const hits = Array.from({ length: interaction.count }, (_, i) => interaction.hitIndex(i))
-  const names = new Map<number, string>()
-  for (const hit of hits)
-    for (const item of hit?.items ?? []) names.set(item.seriesIndex, item.name)
-  const order = [...names.keys()].sort((a, b) => a - b)
-  const rows = [['', ...order.map((index) => names.get(index) as string)]]
-  // Dates and timestamps as the chart shows them; labels given as text stay.
-  const dated = x?.type === 'time' || data?.labels?.some((label) => label instanceof Date)
-  const stamps = hits.map((hit) =>
-    dated && typeof hit?.label === 'number' ? hit.label : Number.NaN,
+/** Whether a chart has `{ labels, series }` data: a value per label in each series. */
+const isSeries = (data: unknown): boolean => {
+  const series = (data as { series?: unknown } | undefined)?.series
+  return (
+    Array.isArray(series) &&
+    series.every(
+      (s) =>
+        Array.isArray(s?.values) &&
+        s.values.every((v: unknown) => v == null || typeof v === 'number'),
+    )
   )
-  const date = isoDates(stamps, x?.utc === true)
-  for (const hit of hits) {
-    if (!hit) continue
-    rows.push([
-      date(hit.label) ?? String(hit.label),
-      ...order.map((index) => {
-        const value = hit.items.find((item) => item.seriesIndex === index)?.value
-        return value == null ? '' : String(value)
-      }),
-    ])
-  }
-  return rows
 }
 
-/** The rows of any other chart: the text of its data table, every row of it. */
+/** The rows of the chart's data table, every one of them, with plain values. */
 function tableRows(chart: Chart<object>): string[][] {
   const { config } = chart
   const model = chartModel(config)
@@ -336,21 +308,26 @@ function tableRows(chart: Chart<object>): string[][] {
       .map((item) => item.key)
       .filter((key) => chart.isHidden(key)),
   )
-  const table = config.type.table?.(
-    model,
-    { locale: config.locale, hidden, rtl: chart.rtl },
-    Number.POSITIVE_INFINITY,
-  )
+  const context: TableContext = {
+    locale: config.locale,
+    hidden,
+    rtl: chart.rtl,
+    plain: { dates: isoDates },
+  }
+  // A type of the page with such data needs no table for this.
+  const table = isSeries((config as { data?: unknown }).data)
+    ? seriesTable(model as CartesianOptions, context)
+    : config.type.table?.(model, context, Number.POSITIVE_INFINITY)
   if (!table) throw new Error('@tabler/charts: this chart type has no data for a CSV.')
   return [table.columns, ...table.rows]
 }
 
 /**
  * The chart's data as CSV (RFC 4180): one row per category with a column per
- * visible series, as in the chart's data table but with every row. Line,
- * area, bar, heatmap and radar charts give plain values (numbers without
- * their format, dates in ISO 8601, gaps empty); the other types give the
- * text of their table. Text that a spreadsheet would run as a formula (`=`,
+ * visible series, as in the chart's data table but with every row and plain
+ * values: numbers without their format, dates in ISO 8601, gaps empty. Shares
+ * stay text ("12.5%"), and so does the table of a chart type of your own,
+ * unless it reads `context.plain`. Text that a spreadsheet would run as a formula (`=`,
  * `+`, `-` or `@` first) is prefixed with `'`. Takes the rendered chart
  * itself, not its element.
  *
@@ -368,7 +345,7 @@ export function exportCSV(chart: Chart<object>, options: CSVOptions = {}): strin
     const safe = /^[=+\-@\t\r]/.test(text) && !Number.isFinite(Number(text)) ? `'${text}` : text
     return safe.includes(delimiter) || /["\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
   }
-  return (seriesRows(chart) ?? tableRows(chart))
+  return tableRows(chart)
     .map((row) => row.map(cell).join(delimiter))
     .join('\r\n')
 }

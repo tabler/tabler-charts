@@ -32,7 +32,20 @@ export interface RenderContext {
 }
 
 /** What a chart type's `table()` sees: no size, since a table has none. */
-export type TableContext = Pick<RenderContext, 'locale' | 'hidden' | 'rtl'>
+export interface TableContext extends Pick<RenderContext, 'locale' | 'hidden' | 'rtl'> {
+  /**
+   * Set when the table is for a file (`exportCSV()`), which wants numbers as
+   * they are, dates in ISO 8601 and nothing for a missing value. A chart type
+   * that does not read it gives the text of its table.
+   */
+  plain?: PlainCells | undefined
+}
+
+/** What a table for a file is written with. */
+export interface PlainCells {
+  /** Writes timestamps in ISO 8601, all as exact as the most exact of `stamps` needs. */
+  dates(stamps: readonly number[], utc: boolean): (ms: number) => string
+}
 
 /**
  * What a chart type renders for one size: the content of the root `<svg>`,
