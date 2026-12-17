@@ -55,13 +55,16 @@ export const named = (r: Rec): Rec => ({
 /** Labels and series of the cartesian types (line, area, bar, heatmap, radar). */
 export const cleanSeries = (data: unknown): unknown => {
   const d = isRecord(data) ? data : {}
+  const labels = Array.isArray(d.labels) ? d.labels.map(label) : undefined
   return {
     ...d,
-    labels: Array.isArray(d.labels) ? d.labels.map(label) : undefined,
-    series: records(d.series, (s) => ({
-      ...named(s),
-      values: numbers(s.values),
-    })),
+    labels,
+    series: records(d.series, (s) => {
+      const values = numbers(s.values)
+      // Values past the last label have no place in the chart, so nothing may count them.
+      const extra = labels && values.length > labels.length
+      return { ...named(s), values: extra ? values.slice(0, labels.length) : values }
+    }),
   }
 }
 

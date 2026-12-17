@@ -1,5 +1,12 @@
 // @vitest-environment happy-dom
-import { type BarOptions, type Chart, flush, type LineOptions, line } from '@tabler/charts'
+import {
+  type BarOptions,
+  type Chart,
+  flush,
+  type LineOptions,
+  line,
+  type MapOptions,
+} from '@tabler/charts'
 import { act, createRef, useState } from 'react'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
@@ -168,7 +175,7 @@ describe('@tabler/charts-react', () => {
     function App() {
       const [selected, set] = useState<string[]>([])
       codes = selected
-      // (A new function on every render: the options differ, so the chart takes them again.)
+      // (A new function on every render.)
       return (
         <MapChart
           map={shapes}
@@ -188,6 +195,32 @@ describe('@tabler/charts-react', () => {
     }
     expect([...codes].sort()).toEqual(['A', 'B'])
     expect(el.querySelectorAll('.tc-region-selected')).toHaveLength(2)
+  })
+
+  test('a new onSelect alone does not draw the map again, and the latest one is called', () => {
+    const square = { name: 'A', path: 'M0 0h10v10h-10z' }
+    const shapes = { width: 10, height: 10, regions: { A: square } }
+    const values = { A: 1 }
+    const seen: string[] = []
+    const ref = createRef<Chart<MapOptions> | null>()
+    const node = (name: string) => (
+      <MapChart
+        ref={ref}
+        map={shapes}
+        data={values}
+        width={300}
+        select="single"
+        onSelect={(_, code) => seen.push(`${name} ${code}`)}
+      />
+    )
+    const el = mount(node('first'))
+    const update = vi.spyOn(ref.current as Chart<MapOptions>, 'setConfig')
+    act(() => root?.render(node('second')))
+    expect(update).not.toHaveBeenCalled()
+    for (const key of ['Home', 'Enter']) {
+      el.querySelector('svg')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    }
+    expect(seen).toEqual(['second A'])
   })
 
   test('calls event props, always the latest ones', () => {

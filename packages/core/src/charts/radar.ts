@@ -192,7 +192,8 @@ function renderRadar(options: RadarOptions, ctx: RenderContext): RenderResult {
   })
 
   const count = tickCount(axis, Math.max(2, Math.round(radius / 40)))
-  const values = visible.flatMap((s) => s.values)
+  // With all its series hidden, the radar keeps its scale.
+  const values = (visible.length ? visible : series).flatMap((s) => s.values)
   const domain = domainOf(values, axis, true, count)
   const scale = linear(domain, [0, radius], { clamp: true })
   const ticks = linearTicks(scale, { count, format: axis.format, locale })

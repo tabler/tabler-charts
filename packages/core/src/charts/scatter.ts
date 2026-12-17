@@ -147,9 +147,13 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
     (labels ? index.has(String(p.x)) : typeof p.x === 'number' && plottable(p.x, xOptions)) &&
     plottable(p.y, yOptions)
   const shown = points.filter(usable)
-  const xDomain = domainOf(labels ? [] : shown.map((p) => p.x as number), xOptions, false, countX)
+  // With all its series hidden, the chart keeps its axes instead of jumping to 0…1.
+  const spanned = visible.length
+    ? shown
+    : options.data.series.flatMap((s) => s.points).filter(usable)
+  const xDomain = domainOf(labels ? [] : spanned.map((p) => p.x as number), xOptions, false, countX)
   const yDomain = domainOf(
-    shown.map((p) => p.y),
+    spanned.map((p) => p.y),
     yOptions,
     false,
     countY,

@@ -609,7 +609,10 @@ function mapTable(options: MapOptions, ctx: TableContext, limit: number): DataTa
 function heightOf(options: MapOptions, width: number): number | undefined {
   const map = typeof options.map === 'string' ? maps[options.map] : options.map
   if (!isMap(map)) return undefined
-  const scale = options.scale !== false && Object.keys(options.data ?? {}).length > 0
+  const data = options.data ?? {}
+  const shapes = shapesOf(map)
+  const valued = Object.keys(data).some((code) => shapes.has(code) && finite(data[code]) !== null)
+  const scale = options.scale !== false && valued
   return width / round(600 / ((600 * map.height) / map.width + (scale ? 23 : 0)))
 }
 

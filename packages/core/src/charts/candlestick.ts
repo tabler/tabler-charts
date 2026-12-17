@@ -146,9 +146,10 @@ export const candlestick: ChartType<CandlestickOptions> = {
     const candles = options.data.map((c, i) => {
       if (!valid(c, options.y)) return null
       const cx = round(center(i))
-      const top = y(Math.max(c.open, c.close))
+      // (On a reversed axis the higher price is the lower one on the screen.)
+      const top = Math.min(y(c.open), y(c.close))
       // A flat period still shows a 1px body.
-      const bottom = Math.max(y(Math.min(c.open, c.close)), top + 1)
+      const bottom = Math.max(y(c.open), y(c.close), top + 1)
       const left = round(center(i) - width / 2)
       const r = round(Math.min(radius, width / 2, (bottom - top) / 2))
       return h(
