@@ -337,6 +337,19 @@ describe('point annotations', () => {
     expect(num(stem?.attrs.x1)).toBeLessThan(num(dot?.attrs.cx))
   })
 
+  test('a stem on right-to-left horizontal bars runs to the axis on the right', () => {
+    const node = render({
+      type: bar,
+      orientation: 'horizontal',
+      rtl: true,
+      annotations: [{ x: 'Q2', y: 30, stem: true }],
+    } as never)
+    const [dot] = dots(node)
+    const [stem] = findByClass(node, 'tc-annotation-stem')
+    expect(stem?.attrs.x2).toBe(dot?.attrs.cx)
+    expect(num(stem?.attrs.x1)).toBeGreaterThan(num(dot?.attrs.cx))
+  })
+
   test('a badge is a pill above the point, around its label and status dot', () => {
     const node = render({ annotations: [{ x: 'Q2', y: 20, label: 'Schema', badge: true }] })
     const [dot] = dots(node)

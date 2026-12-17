@@ -67,6 +67,8 @@ export interface AnnotationScales {
   area: Rect
   /** Whether categories run along y (horizontal bars). */
   horizontal: boolean
+  /** The side of the plot the axis beside it stands on. */
+  side: 'left' | 'right'
   fontSize: number
   /** Pixel position of a value along the value axis. */
   value: (v: number) => number
@@ -223,8 +225,8 @@ export function annotationLayers(
     a.x !== undefined && a.y !== undefined && !isPair(a.x) && !isPair(a.y)
   const dots = annotations.map(pointOf)
   const shapes = annotations.map((a) => (isPoint(a) ? undefined : geometry(a)))
-  /** Where a point's stem ends: on the category axis (the bottom, or the left of horizontal bars). */
-  const foot = horizontal ? x0 : y1
+  /** Where a point's stem ends: on the category axis (the bottom, or beside horizontal bars). */
+  const foot = horizontal ? (scales.side === 'right' ? x1 : x0) : y1
 
   const textSize = fontSize * 0.92
   type Box = [number, number, number, number]
@@ -243,7 +245,9 @@ export function annotationLayers(
     if (annotations[i]?.stem) {
       obstacles.push([
         i,
-        horizontal ? [foot, p[1] - 1.5, p[0], p[1] + 1.5] : [p[0] - 1.5, p[1], p[0] + 1.5, foot],
+        horizontal
+          ? [Math.min(foot, p[0]), p[1] - 1.5, Math.max(foot, p[0]), p[1] + 1.5]
+          : [p[0] - 1.5, p[1], p[0] + 1.5, foot],
       ])
     }
   })

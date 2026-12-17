@@ -62,10 +62,10 @@
 
   --tc-font-family: var(--tblr-body-font-family, inherit);
   --tc-font-size: 12px;
-  --tc-stroke-width: 2px;
   --tc-grid-width: 1px;
-  --tc-area-opacity: 0.1;
-  --tc-area-gradient-start: 0.24;
+  /* --tc-stroke-width (2px), --tc-area-opacity (0.1) and --tc-area-gradient-start (0.24)
+     have their defaults where they are used. Some chart types have another one
+     (--tc-type-*), and it could not tell a default set here from a value of the page. */
   --tc-area-gradient-end: 0;
   --tc-bar-gradient-start: 1;
   --tc-bar-gradient-end: 0.45;
@@ -275,7 +275,7 @@
 .tc-line {
   fill: none;
   stroke: var(--tc-series-color);
-  stroke-width: var(--tc-series-width, var(--tc-stroke-width));
+  stroke-width: var(--tc-series-width, var(--tc-stroke-width, var(--tc-type-stroke-width, 2px)));
   stroke-dasharray: var(--tc-series-dash, none);
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -284,7 +284,7 @@
 
 .tc-area {
   fill: var(--tc-series-color);
-  fill-opacity: var(--tc-area-opacity);
+  fill-opacity: var(--tc-area-opacity, var(--tc-type-area-opacity, 0.1));
   stroke: none;
 }
 
@@ -327,7 +327,10 @@
 .tc-line-glow {
   fill: none;
   stroke: var(--tc-series-color);
-  stroke-width: calc(var(--tc-series-width, var(--tc-stroke-width)) * 2);
+  stroke-width: calc(
+    var(--tc-series-width, var(--tc-stroke-width, var(--tc-type-stroke-width, 2px))) *
+    2
+  );
   stroke-linejoin: round;
   stroke-linecap: round;
   opacity: var(--tc-line-glow-opacity, 0.45);
@@ -477,14 +480,14 @@
 
 .tc-sankey-link {
   fill: var(--tc-series-color);
-  fill-opacity: var(--tc-area-opacity);
+  fill-opacity: var(--tc-area-opacity, var(--tc-type-area-opacity, 0.1));
   stroke: none;
 }
 
-/* A type's own value of a token goes on the container, with no weight: set on
-   the chart, it would hide the value the page gives the container. */
-:where(:has(> .tc-chart-sankey)) {
-  --tc-area-opacity: 0.35;
+/* A type's own default of a token has a name of its own: the token itself, set on
+   the chart, would hide the value the page gives it further out. */
+.tc-chart-sankey {
+  --tc-type-area-opacity: 0.35;
 }
 
 .tc-sankey-value {
@@ -515,7 +518,7 @@
 
 .tc-fade-start {
   stop-color: #fff;
-  stop-opacity: var(--tc-area-gradient-start);
+  stop-opacity: var(--tc-area-gradient-start, var(--tc-type-area-gradient-start, 0.24));
 }
 
 .tc-fade-end {
@@ -535,9 +538,9 @@
 }
 
 /* Sparklines: thinner strokes, min/max markers in text colors. */
-:where(:has(> .tc-chart-sparkline)) {
-  --tc-stroke-width: 1.5px;
-  --tc-area-gradient-start: 0.3;
+.tc-chart-sparkline {
+  --tc-type-stroke-width: 1.5px;
+  --tc-type-area-gradient-start: 0.3;
 }
 
 /* Bubbles overlap, so they are slightly see-through. */
@@ -813,7 +816,7 @@
 
 /* Faint areas would hide the pattern. */
 .tc-patterned .tc-area {
-  fill-opacity: max(var(--tc-area-opacity), 0.4);
+  fill-opacity: max(var(--tc-area-opacity, var(--tc-type-area-opacity, 0.1)), 0.4);
 }
 
 .tc-patterned .tc-line {

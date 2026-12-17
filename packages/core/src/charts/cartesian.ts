@@ -550,6 +550,7 @@ export function finishLayout(
   const opposite = side === 'left' ? 'right' : 'left'
   // Annotations: bands under the series, lines above them (and below the axes).
   const notes = notesFeature(options)?.layers(options.annotations, {
+    side,
     area,
     horizontal: flip,
     fontSize: ctx.fontSize,
