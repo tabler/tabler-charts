@@ -18,6 +18,7 @@ import {
   seriesTable,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
+import { categoryLabels } from './dates.ts'
 import { axisFrame } from './frame.ts'
 
 /** A band of values drawn in one color, with its own legend entry. */
@@ -107,7 +108,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   const { fontSize, locale } = ctx
   const { gap = 2, radius = 3 } = options
   const labels = resolveLabels(options.data)
-  const formatLabel = options.x?.format ?? ((label: Label) => String(label))
+  const formatLabel = options.x?.format ?? categoryLabels(labels, false, locale)
   const detail = formatDetail(options.format, locale)
 
   // Color domain.
