@@ -24,9 +24,11 @@ import {
   seriesAttrs,
   seriesKey,
   seriesTable,
+  shapedClass,
   tickCount,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
+import { categoryLabels } from './dates.ts'
 import { fit } from './fit.ts'
 import { legendItems } from './named.ts'
 
@@ -162,7 +164,7 @@ function renderRadar(options: RadarOptions, ctx: RenderContext): RenderResult {
   const labels = resolveLabels(options.data)
   const n = labels.length
   const visible = series.filter((s) => !ctx.hidden.has(seriesKey(s)))
-  const formatLabel = options.format ?? ((label: Label) => String(label))
+  const formatLabel = options.format ?? categoryLabels(labels, false, locale)
   const formatValue = formatDetail(axis.format, locale)
 
   const pad = insets(options.padding)
@@ -373,7 +375,7 @@ function renderRadar(options: RadarOptions, ctx: RenderContext): RenderResult {
       'g',
       {
         key: 'series',
-        class: 'tc-series-list tc-radar-series',
+        class: ['tc-series-list tc-radar-series', shapedClass(options)],
         style: `transform-origin:${round(cx)}px ${round(cy)}px`,
       },
       groups,

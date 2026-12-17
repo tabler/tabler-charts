@@ -20,6 +20,7 @@ import { type ClassValue, h, type Props, type StyleValue, type VNode } from '../
 import type { Annotation } from './annotations.ts'
 import { numberCell } from './cell.ts'
 import { finite } from './clean.ts'
+import { categoryLabels } from './dates.ts'
 import { axisFrame } from './frame.ts'
 import { toMs } from './moment.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
@@ -335,8 +336,8 @@ export function labelFormatter(
   ctx: TableContext,
 ): (label: Label, index: number) => string {
   if (options.x?.format) return options.x.format
-  if (!isTimeAxis(options)) return (label) => String(label)
-  return feature('dates')(resolveLabels(options.data), options.x?.utc, ctx.locale)
+  const read = isTimeAxis(options) ? feature('dates') : categoryLabels
+  return read(resolveLabels(options.data), options.x?.utc, ctx.locale)
 }
 
 /** Value scale for a domain: linear, or logarithmic with positive-only ticks. */
@@ -367,6 +368,14 @@ export const markerShape = (options: object): NonNullable<Features['point-shapes
   // On the core, the shapes come with their module (like the points of line charts).
   return (shapes ?? patterns === true) ? features['point-shapes'] : undefined
 }
+
+/**
+ * The class of a chart whose points take shapes as they are asked for
+ * (`shapes: true`), also when they show only on hover: its swatches wear the
+ * shapes at all times.
+ */
+export const shapedClass = (options: object): ClassValue =>
+  (options as { shapes?: boolean }).shapes === true && markerShape(options) && 'tc-shaped'
 
 /**
  * A point of the series in color slot `slot`: a circle, or the slot's marker
@@ -541,6 +550,7 @@ export function finishLayout(
   const opposite = side === 'left' ? 'right' : 'left'
   // Annotations: bands under the series, lines above them (and below the axes).
   const notes = notesFeature(options)?.layers(options.annotations, {
+    side,
     area,
     horizontal: flip,
     fontSize: ctx.fontSize,

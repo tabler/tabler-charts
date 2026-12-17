@@ -16,8 +16,6 @@ Zero-dependency SVG charts styled with CSS: the engine, every chart type, the pl
   </picture>
 </p>
 
-> 🚧 **Pre-release.** Not on npm yet; the API may still change.
-
 ```bash
 npm install @tabler/charts
 ```
@@ -85,12 +83,12 @@ A feature you use but did not import throws an error that names the import. Only
 
 | Type | Data | Notable options |
 | --- | --- | --- |
-| `line` | `{ labels, series }` | `curve` (`'monotone'`, `'linear'`, `'step'` …), `points` (`'none'`, `'last'`, `'all'`), `area`, `stacked`, `connectNulls`, `decimate` |
+| `line` | `{ labels, series }` | `curve` (`'monotone'`, `'linear'`, `'step'` …), `points` (`'none'`, `'last'`, `'all'`, `'pulse'`), `area`, `stacked`, `connectNulls`, `decimate`, `glow`, `entrance: 'draw'` |
 | `area` | `{ labels, series }` | as `line`, filled; `fill: 'gradient' \| 'solid'` |
-| `bar` | `{ labels, series }` | `stacked` (`true` or `'percent'`), `orientation: 'horizontal'`, `radius`, `gap`, `maxBarWidth`; `series[].type: 'line' \| 'area'` mixes in lines |
+| `bar` | `{ labels, series }` | `stacked` (`true` or `'percent'`), `orientation: 'horizontal'`, `radius`, `gap`, `maxBarWidth`, `fill: 'gradient'`, `track`; `series[].type: 'line' \| 'area'` mixes in lines |
 | `pie`, `donut` | `[{ name, value }]` | `labels` (names beside the slices), `innerRadius`, `gap`, `cornerRadius`, `center` (text in the middle), `maxSlices` (the rest is grouped into `othersLabel`) |
 | `gauge` | a number, a ring or rings | `max`, `startAngle`, `angle` (`270` for a dial), `thickness`, `center` |
-| `radar` | `{ labels, series }` | `grid: 'polygon' \| 'circle'`, `fill`, `points`, `r` (radial axis), `labelWidth` (long spoke labels wrap at their spaces, by default past a quarter of the width) |
+| `radar` | `{ labels, series }` | `grid: 'polygon' \| 'circle'`, `fill`, `points` (both also per series), `r` (radial axis), `labelWidth` (long spoke labels wrap at their spaces, by default past a quarter of the width); `--tc-radar-ring-fill` shades the rings |
 | `sankey` | `{ nodes?, links: [{ from, to, value }] }` | `nodeWidth`, `nodePadding`, `align: 'justify' \| 'left'`, `format`; nodes with a `color` make the legend |
 | `parliament` | `[{ name, seats }]` | `total` (vacant seats), `rows`, `angle` (`180` for a hemicycle), `innerRadius`, `gap`, `center` |
 | `treemap` | `[{ name, value }]`, or groups `[{ name, children }]` | `gap`, `radius`, `labels` (names and values in the tiles), `format`, `colorBy: 'value'` (one hue, `--tc-heat-color`, lighter as the value drops) with `min`, `max`, `colors` + `mid` (a scale of colors); `--tc-treemap-opacity` fades the tiles |
@@ -103,11 +101,11 @@ A feature you use but did not import throws an error that names the import. Only
 | `calendar` | `[{ date, value }]`, or `{ series }` of them (added up per day) | `weeks`, `from`, `to` (more than a year is split into bands of twelve months), `weekStart`, `levels`, `min`, `max`, `colors` + `mid` (a scale of colors, `'diverging'` around zero), `scale`, `dateFormat`; the height follows the range unless `aspectRatio` or `height` is set |
 | `map` | `{ PL: 80, DE: 45 }` (a value per region code) | `map` (a map file such as `world` from `@tabler/charts/maps/world`, or the name given with `addMap()`), `min`, `max`, `colors` + `mid` (a scale of colors, `'diverging'` around zero), `markers` (`{ name, lat, lng }`), `lines` (`{ from, to }`), `markerRadius`, `scale`, `zoom`, `view`, `select`, `selected`, `onSelect`; the proportions follow the map unless `aspectRatio` or `height` is set |
 | `candlestick` | `[{ x, open, high, low, close }]` | time axes, `maxCandleWidth` |
-| `sparkline` | `number[]` | `variant` (`'line'`, `'area'`, `'bar'`, `'tristate'`), `point`, `markers: 'minmax'` |
+| `sparkline` | `number[]` | `variant` (`'line'`, `'area'`, `'bar'`, `'tristate'`), `point` (`'last'`, `'pulse'`, `'none'`), `markers: 'minmax'` |
 
 `types` (from `@tabler/charts`) has every type by its name, for charts declared in markup (`types[name]`); it brings all of them into the bundle.
 
-Series take `name`, `values`, and optionally `id` (stable identity), `color`, `dash`, `width`, `class` and `hidden`. `dashFrom: '2025'` dashes a line only from that label on (a forecast): solid before it, `dash` (`'5 4'` by default) after. `threshold: 0` colors the part of a line below that value. Both work in line and area charts, and on the lines and areas over the bars of a bar chart.
+Series take `name`, `values`, and optionally `id` (stable identity), `color`, `dash`, `width`, `class` and `hidden`. Two more, `dashFrom` and `threshold`, are [below](#forecasts-and-thresholds).
 
 `hidden: true` starts a series hidden. What the reader then shows or hides in the legend stays with new data and options, until you give another `hidden` for that series than the last time, or another kind of chart.
 
@@ -173,6 +171,54 @@ With `x: { type: 'time' }` a date is found however it is written: text, a `Date`
 
 An annotation also takes `color`, `position` (`'start'` or `'end'`, where the label sits), `dash` (the dashes of its line: a length in pixels or a `stroke-dasharray` such as `'6 3'`, `0` for a solid line) and `labelBackground: true`, which draws the label on a box in the surface color so it reads where it crosses lines and points (style it with `.tc-annotation-label-bg`).
 
+A point has three more styles:
+
+```js
+annotations: [
+  { x: 'Jun', y: 42, label: 'Record month', callout: true },       // the label in a box, with a line back to the point
+  { x: 'Mar', y: 31, label: 'Launch', stem: true, badge: true },   // a line down to the axis, the label in a pill
+]
+```
+
+- `callout: true` sets the label off from the point, clear of other annotations where there is room. It can lie over the lines of the series. It takes the place of a `badge`.
+- `stem: true` draws a line from the point to the category axis.
+- `badge: true` puts the label in a pill above the point, with a status dot in the annotation's `color`.
+
+A point with a `stem` or a `badge` is drawn as a ring. `--tc-annotation-line-color` colors stems and rings apart from the status dot.
+
+### Forecasts and thresholds
+
+`dashFrom` on a series says where the actual figures end and a forecast starts. The line is solid up to that label and takes `dash` (`'5 4'` by default) after it. The area past it is hatched, and the bars after it are lighter. `--tc-forecast-hatch`, `--tc-forecast-wash` and `--tc-forecast-bar-opacity` set how strong that is.
+
+`threshold` colors the part of a line below a value, with its area and dots. A number takes `--tc-negative-color` (red); `{ value, color }` takes a color of your own.
+
+```js
+series: [
+  { name: 'Revenue', values: revenue, dashFrom: '2026' },
+  { name: 'Profit', values: profit, threshold: 0 },
+  { name: 'Uptime', values: uptime, threshold: { value: 99.5, color: '#d63939' } },
+]
+```
+
+Both work in line and area charts, and on the lines and areas over the bars of a bar chart. Bars take `dashFrom` but not `threshold`.
+
+### Bar fills and tracks
+
+`fill: 'gradient'` on a bar chart keeps the full color at the data end of each bar and fades it toward the base (`--tc-bar-gradient-start`, `--tc-bar-gradient-end`). `track: true` draws a track behind every bar, across the whole value axis, so each bar reads as a share of the plot (`--tc-bar-track-color`).
+
+```js
+new Chart('#el', { type: bar, data, track: true, y: { max: 100 } })
+```
+
+### Motion and emphasis
+
+- **Entrance.** Lines are uncovered from the start side; `entrance: 'draw'` traces each one along its path instead, in line and area charts. Bars grow one after another: `--tc-stagger` is how long the last one waits, as a share of `--tc-duration` (`0.75` by default), and `0` grows them all at once.
+- **Live data.** `points: 'pulse'` draws the last point of each line with a ring pulsing out of it. A sparkline has the same with `point: 'pulse'`.
+- **Glow.** `glow: true` puts a soft glow of each line's color under it, in line and area charts (`--tc-line-glow-opacity`).
+- **Legend focus.** Pointing at a legend entry, or reaching it with the keyboard, fades the other series to `--tc-fade-opacity` (`0.2` by default; `1` turns the fade off).
+
+With `prefers-reduced-motion` nothing moves: no entrance and no pulsing ring.
+
 ### Maps
 
 `map` draws the regions of a map file as SVG shapes and shades them by value. The shapes are projected when the map file is built, so no geo library ships to the browser, and the map file is an import of its own:
@@ -205,7 +251,7 @@ For charts declared in markup or JSON, register the map under a name and pass th
 
 ### End labels
 
-`endLabels: true` on a line or area chart names each line at its end: the series name and its last value beside the last point, past the edge of the plot, which leaves them room. Labels of lines that end close together are moved apart, and a thin line in the series color joins a moved label to its point. `endLabels: { format }` formats the values (the axis format by default) and `{ value: false }` writes the names only. With them a chart often reads without its legend (`legend: false`). On the core, `import '@tabler/charts/end-labels'` enables them.
+`endLabels: true` on a line or area chart names each line at its end: the series name and its last value beside the last point, past the edge of the plot, which leaves them room. Labels of lines that end close together are moved apart, and a thin line in the series color joins a moved label to its point. `endLabels: { format }` formats the values (the axis format by default) and `{ value: false }` writes the names only. `{ change: true }` adds how much each line changed from its first value to its last, such as `▲ 12%`, and `{ change: 'previous' }` counts from the value before the last. `--tc-up-color` and `--tc-negative-color` color the change. With them a chart often reads without its legend (`legend: false`). On the core, `import '@tabler/charts/end-labels'` enables them.
 
 ```js
 new Chart('#el', { type: line, data, endLabels: true, legend: false })
@@ -221,7 +267,7 @@ new Chart('#el', { type: donut, data, labels: true, legend: false })
 
 ### Value labels
 
-`valueLabels: true` writes the values on the marks: bars at their end (inside when there is no room outside), stacked segments and heatmap cells inside, slices their share, lines and scatters above their last point (`valueLabels: { points: 'all' }` for every point). Values take the axis format (`valueLabels: { format }` overrides it). A label that does not fit its mark or the chart, or would cover another label or mark, is left out: labels never overlap. `valueLabels: { points: 'all', overMarks: true }` lets the label of a point lie over a bar when it has no free place, so a line keeps every label where it crosses the bars (labels still never cover each other). On the core, `import '@tabler/charts/value-labels'` enables them.
+`valueLabels: true` writes the values on the marks: bars at their end (inside when there is no room outside), stacked segments and heatmap cells inside, slices their share, lines and scatters above their last point (`valueLabels: { points: 'all' }` for every point). Values take the axis format (`valueLabels: { format }` overrides it). `valueLabels: { badge: true }` puts each value in a pill of its series color. A label that does not fit its mark or the chart, or would cover another label or mark, is left out: labels never overlap. `valueLabels: { points: 'all', overMarks: true }` lets the label of a point lie over a bar when it has no free place, so a line keeps every label where it crosses the bars (labels still never cover each other). On the core, `import '@tabler/charts/value-labels'` enables them.
 
 ```js
 new Chart('#el', { type: bar, data, valueLabels: true })
@@ -290,6 +336,8 @@ const chart = new Chart('#traffic', { type: line, data, zoom: true })
 | The buttons in the corner (`.tc-zoom`) | Zoom in, zoom out, reset |
 | `+`, `-`, `0`, Shift + arrow (chart in focus) | Zoom in, zoom out, reset, move the range |
 
+On a time axis a range that is dragged or scrolled keeps its length in time, so where the data has gaps it can hold fewer or more categories.
+
 The range shown is the `view` option: the indexes of the first and last category, both included. Set it to start zoomed in or to zoom from your own controls, and read it from `chart.config.view` (it is `undefined` when everything is shown). The chart draws the categories of the view like any other data, so the value axis, stacks, the tooltip and the table follow the range, and `hit.index` in events counts from the start of the view (`hit.label` names the category).
 
 ```js
@@ -306,7 +354,7 @@ What the reader zoomed to stays when you call `chart.setConfig()` again, as the 
 
 `brush: true` (same import) turns a chart into an overview of all its data with a range marked on it. The reader drags the range to move it, drags one of its ends to resize it, drags elsewhere to draw a new one, and double clicks (or presses `0`) to mark everything; Shift with an arrow key moves the range by one category.
 
-Charts in the same `sync` group show the range of the brush as their `view`, and a chart of the group that is zoomed moves the range of the brush. Categories are matched by label, so the charts need not have the same data.
+Charts in the same `sync` group show the range of the brush as their `view`, and a chart of the group that is zoomed moves the range of the brush. Categories are matched by label, so the charts need not have the same data. On time axes each end goes to the closest date, so a brush of months can drive a chart of days; a chart that has nothing of the range stays as it is.
 
 ```js
 new Chart('#traffic', { type: line, data, sync: 'traffic', zoom: true })
@@ -348,7 +396,7 @@ An option that is `NaN` or infinite (a `radius`, a `startAngle`, a `width`, a si
 | `keyboard` | `true` | Arrow keys walk the data; sparklines opt out |
 | `animate` | `true` | Charts with more than 1000 elements skip transitions unless `true` |
 | `patterns` | `'auto'` | Pattern fills: `true` always, `'auto'` in forced colors only, `false` never |
-| `valueLabels` | `false` | Values on the marks: `true`, or `{ points: 'all', overMarks, format }` (see below) |
+| `valueLabels` | `false` | Values on the marks: `true`, or `{ points: 'all', overMarks, badge, format }` (see below) |
 | `sync` | | A group name: charts of the same group share the hover (see below) |
 | `download` | | `true` adds a menu in the corner that saves the chart as a file (see below) |
 | `shapes` | with `patterns: true` | A point shape per series in line, radar and scatter charts |
@@ -410,7 +458,17 @@ const svg = chartToString(
 )
 ```
 
-Put the SVG in the chart's container. A `Chart` created on the same element later takes the markup over node by node (with `@tabler/charts`, or `@tabler/charts/hydrate` on the core). Set `id`, `locale` and `fontSize` explicitly so the server and browser layouts match. The React and Vue adapters do all of this for you.
+`chartToString()` gives the SVG alone, for a page without JavaScript or a file. For a chart that the browser takes over, `renderContainer()` gives all that goes into its container, so the page does not jump when it does: the legend, the SVG and a visible table.
+
+```js
+import { line, renderContainer } from '@tabler/charts'
+
+const { html, attributes } = renderContainer({ type: line, data, id: 'sales', locale: 'en-US', fontSize: 12 })
+```
+
+Put `html` in the container and `attributes` on it (a legend beside the chart needs one). A `Chart` created on the same element later takes the markup over node by node (with `@tabler/charts`, or `@tabler/charts/hydrate` on the core). Set `id`, `locale` and `fontSize` explicitly so the server and browser layouts match. The React and Vue adapters do all of this for you.
+
+The server does not know the width of the container. The chart scales to it, and its labels with it, until the browser lays it out; pass the size as the second argument (`{ width: 900 }`) when you know it. A legend with `position: 'auto'` starts below the chart.
 
 ## Content Security Policy
 
@@ -448,7 +506,7 @@ The menu is a `download()` plugin (in the default `Chart`; install it yourself o
 - **Keyboard:** Left and Right walk the categories, Up and Down the series, Home and End jump to the ends, and Escape clears the highlight. The tooltip follows. Keys held with Ctrl, Cmd or Alt stay with the browser.
 - **Palette:** the default palette is checked for colorblind separation, and the legend gives every series a name, never color alone.
 - **Point shapes:** with `shapes: true` (and with `patterns: true`), the points of line, radar and scatter charts and the active points of the hover take a shape per series (circle, square, triangle, diamond, triangle down, plus, cross, star), and so do the legend and tooltip swatches. On the core, `import '@tabler/charts/point-shapes'` enables them.
-- **Patterns:** with `patterns: true`, bars, areas, slices, rings and bubbles wear a pattern of their color slot (diagonal lines, dots, hatching, grid…) and lines a dash, so series do not depend on color at all (color vision deficiency, grayscale print). The legend and tooltip swatches match, and exports keep them. By default (`'auto'`) they appear only in forced colors (Windows High Contrast), where the colors are gone. `--tc-pattern-color` sets the color of the lines and dots (the surface by default). On the core, `import '@tabler/charts/patterns'` enables them.
+- **Patterns:** with `patterns: true`, bars, areas, slices, rings, bubbles, tiles and seats wear a pattern of their color slot (diagonal lines, dots, hatching, grid…) and lines a dash, so series do not depend on color at all (color vision deficiency, grayscale print). The legend and tooltip swatches match, and exports keep them. Heatmap, calendar and sankey charts keep their plain colors, in the legend too. By default (`'auto'`) they appear only in forced colors (Windows High Contrast), where the colors are gone. `--tc-pattern-color` sets the color of the lines and dots (the surface by default). On the core, `import '@tabler/charts/patterns'` enables them.
 
 ## License
 

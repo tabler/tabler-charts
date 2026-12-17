@@ -615,6 +615,7 @@ export const calendar: ChartType<CalendarOptions> = {
   render: renderCalendar,
   height: heightOf,
   legend: calendarLegend,
+  patterns: false,
   table: calendarTable,
   valueLabels: { marks: 'cell', scaled: () => true, format: (options) => options.format },
 }

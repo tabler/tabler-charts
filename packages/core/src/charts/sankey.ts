@@ -564,5 +564,6 @@ export const sankey: ChartType<SankeyOptions> = {
   clean: cleanData(cleanSankey),
   render: renderSankey,
   legend: sankeyLegend,
+  patterns: false,
   table: sankeyTable,
 }

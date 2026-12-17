@@ -62,10 +62,10 @@
 
   --tc-font-family: var(--tblr-body-font-family, inherit);
   --tc-font-size: 12px;
-  --tc-stroke-width: 2px;
   --tc-grid-width: 1px;
-  --tc-area-opacity: 0.1;
-  --tc-area-gradient-start: 0.24;
+  /* --tc-stroke-width (2px), --tc-area-opacity (0.1) and --tc-area-gradient-start (0.24)
+     have their defaults where they are used. Some chart types have another one
+     (--tc-type-*), and it could not tell a default set here from a value of the page. */
   --tc-area-gradient-end: 0;
   --tc-bar-gradient-start: 1;
   --tc-bar-gradient-end: 0.45;
@@ -136,7 +136,6 @@
 .tc-chart {
   display: block;
   max-width: 100%;
-  height: auto;
   overflow: visible;
   font-family: var(--tc-font-family);
   font-size: var(--tc-font-size);
@@ -148,6 +147,16 @@
   direction: ltr;
   color: var(--tc-text-color);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* (Filling, the height is the one in the attribute, which any `height` here would override.) */
+.tc-chart:where(:not([data-fluid="fill"])) {
+  height: auto;
+}
+
+/* Markup from a server that did not know the width: it scales until the chart is laid out. */
+.tc-chart[data-fluid] {
+  min-width: 100%;
 }
 
 /* Labels take the chart's font, even when the page styles every `text`. */
@@ -165,13 +174,18 @@
   --tc-pattern-dash: 1 3;
   /* Lines and dots of pattern fills (--tc-pattern-color, or the surface). */
   --tc-pattern-ink: var(--tc-pattern-color, var(--tc-surface));
-  --tc-swatch-pattern: repeating-linear-gradient(45deg, var(--tc-pattern-ink) 0 1px, #0000 0 3px);
+  /* A gradient runs across its lines: -45deg draws them as ／, 45deg as ＼. */
+  --tc-swatch-pattern: repeating-linear-gradient(-45deg, var(--tc-pattern-ink) 0 1px, #0000 0 3px);
 }
 .tc-series-1 {
   --tc-series-color: var(--tc-color-1);
   --tc-series-pattern: var(--tc-pattern-1);
   --tc-pattern-dash: none;
-  --tc-swatch-pattern: repeating-linear-gradient(45deg, var(--tc-pattern-ink) 0 1.5px, #0000 0 4px);
+  --tc-swatch-pattern: repeating-linear-gradient(
+    -45deg,
+    var(--tc-pattern-ink) 0 1.5px,
+    #0000 0 4px
+  );
 }
 .tc-series-2 {
   --tc-series-color: var(--tc-color-2);
@@ -183,11 +197,7 @@
   --tc-series-color: var(--tc-color-3);
   --tc-series-pattern: var(--tc-pattern-3);
   --tc-pattern-dash: 2 3;
-  --tc-swatch-pattern: repeating-linear-gradient(
-    -45deg,
-    var(--tc-pattern-ink) 0 1.5px,
-    #0000 0 4px
-  );
+  --tc-swatch-pattern: repeating-linear-gradient(45deg, var(--tc-pattern-ink) 0 1.5px, #0000 0 4px);
 }
 .tc-series-4 {
   --tc-series-color: var(--tc-color-4);
@@ -274,7 +284,7 @@
 .tc-line {
   fill: none;
   stroke: var(--tc-series-color);
-  stroke-width: var(--tc-series-width, var(--tc-stroke-width));
+  stroke-width: var(--tc-series-width, var(--tc-stroke-width, var(--tc-type-stroke-width, 2px)));
   stroke-dasharray: var(--tc-series-dash, none);
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -283,7 +293,7 @@
 
 .tc-area {
   fill: var(--tc-series-color);
-  fill-opacity: var(--tc-area-opacity);
+  fill-opacity: var(--tc-area-opacity, var(--tc-type-area-opacity, 0.1));
   stroke: none;
 }
 
@@ -326,7 +336,10 @@
 .tc-line-glow {
   fill: none;
   stroke: var(--tc-series-color);
-  stroke-width: calc(var(--tc-series-width, var(--tc-stroke-width)) * 2);
+  stroke-width: calc(
+    var(--tc-series-width, var(--tc-stroke-width, var(--tc-type-stroke-width, 2px))) *
+    2
+  );
   stroke-linejoin: round;
   stroke-linecap: round;
   opacity: var(--tc-line-glow-opacity, 0.45);
@@ -476,12 +489,14 @@
 
 .tc-sankey-link {
   fill: var(--tc-series-color);
-  fill-opacity: var(--tc-area-opacity);
+  fill-opacity: var(--tc-area-opacity, var(--tc-type-area-opacity, 0.1));
   stroke: none;
 }
 
+/* A type's own default of a token has a name of its own: the token itself, set on
+   the chart, would hide the value the page gives it further out. */
 .tc-chart-sankey {
-  --tc-area-opacity: 0.35;
+  --tc-type-area-opacity: 0.35;
 }
 
 .tc-sankey-value {
@@ -512,7 +527,7 @@
 
 .tc-fade-start {
   stop-color: #fff;
-  stop-opacity: var(--tc-area-gradient-start);
+  stop-opacity: var(--tc-area-gradient-start, var(--tc-type-area-gradient-start, 0.24));
 }
 
 .tc-fade-end {
@@ -533,8 +548,8 @@
 
 /* Sparklines: thinner strokes, min/max markers in text colors. */
 .tc-chart-sparkline {
-  --tc-stroke-width: 1.5px;
-  --tc-area-gradient-start: 0.3;
+  --tc-type-stroke-width: 1.5px;
+  --tc-type-area-gradient-start: 0.3;
 }
 
 /* Bubbles overlap, so they are slightly see-through. */
@@ -756,12 +771,15 @@
 
 /* With shapes (or patterns: true) points take the shape of their slot and morph
    with the data; legend and tooltip swatches take the same shapes
-   (--tc-shape, a clip-path set on each entry). */
+   (--tc-shape, a clip-path set on each entry). The active points of the
+   hover do not count: the swatches would change under the pointer. */
 .tc-marker {
   transition: d var(--tc-duration) var(--tc-easing);
 }
 
-:has(> svg .tc-marker) > :is(.tc-legend, .tc-tooltip) :is(.tc-legend-swatch, .tc-tooltip-swatch) {
+:has(> svg :is(.tc-shaped, .tc-marker:where(:not(.tc-point-active))))
+  > :is(.tc-legend, .tc-tooltip)
+  :is(.tc-legend-swatch, .tc-tooltip-swatch) {
   width: 10px;
   height: 10px;
   /* A solid shape: a pattern inside it would be too small to read. */
@@ -789,13 +807,25 @@
   stroke-linecap: round;
 }
 
-.tc-patterned :is(.tc-bar, .tc-area, .tc-slice, .tc-gauge-arc, .tc-bubble) {
+.tc-patterned
+  :is(
+    .tc-bar,
+    .tc-area,
+    .tc-slice,
+    .tc-gauge-arc,
+    .tc-bubble,
+    .tc-segment,
+    .tc-seat:not(.tc-seat-vacant),
+    .tc-bullet-bar,
+    .tc-tile,
+    .tc-dots:not(.tc-marker)
+  ) {
   fill: var(--tc-series-pattern, var(--tc-series-color));
 }
 
 /* Faint areas would hide the pattern. */
 .tc-patterned .tc-area {
-  fill-opacity: max(var(--tc-area-opacity), 0.4);
+  fill-opacity: max(var(--tc-area-opacity, var(--tc-type-area-opacity, 0.1)), 0.4);
 }
 
 .tc-patterned .tc-line {
@@ -1412,6 +1442,11 @@
   grid-template-columns: var(--tc-legend-column) minmax(0, 1fr);
 }
 
+/* In its own column also before the chart is there: the legend plugin measures it then. */
+:where([data-tabler-legend="end"]) > .tc-legend {
+  grid-column: 2;
+}
+
 :where([data-tabler-legend]) > :not(.tc-legend, svg.tc-chart) {
   grid-column: 1 / -1;
 }
@@ -1462,14 +1497,17 @@
   outline-offset: 1px;
 }
 
-/* Hidden entries keep their identity: a hollow swatch in the series color. */
+/* Hidden entries keep their identity: a hollow swatch in the series color,
+   round, as a ring cannot follow a shape. Stronger than patterns and shapes. */
 .tc-legend-item-hidden {
   color: var(--tc-text-muted);
 }
 
-.tc-legend-item-hidden .tc-legend-swatch {
+.tc-legend .tc-legend-item.tc-legend-item-hidden .tc-legend-swatch {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--tc-series-color);
+  border-radius: 50%;
+  clip-path: none;
 }
 
 /* A line entry: a short line in the style of its series, its dot in the middle. */
@@ -1723,8 +1761,16 @@
   .tc-tooltip {
     border-color: CanvasText;
   }
-  .tc-legend-swatch {
+  .tc-legend-swatch,
+  .tc-tooltip-swatch {
     background: CanvasText;
+  }
+  /* Marks that keep their colors there: so do their swatches. */
+  :has(> svg:is(.tc-chart-heatmap, .tc-chart-calendar, .tc-chart-sankey))
+    > :is(.tc-legend, .tc-tooltip)
+    :is(.tc-legend-swatch, .tc-tooltip-swatch) {
+    forced-color-adjust: none;
+    background: var(--tc-series-color);
   }
   .tc-legend-line {
     --tc-series-color: CanvasText;
@@ -1733,7 +1779,9 @@
   .tc-legend-line::before {
     forced-color-adjust: none;
   }
-  .tc-legend-item-hidden .tc-legend-swatch {
+  .tc-legend .tc-legend-item.tc-legend-item-hidden .tc-legend-swatch {
+    /* Its ring is a shadow, which forced colors would leave out. */
+    forced-color-adjust: none;
     background: transparent;
     box-shadow: inset 0 0 0 1.5px CanvasText;
   }
@@ -1745,7 +1793,18 @@
     stroke: CanvasText;
   }
   :is(.tc-patterned, .tc-patterns-auto)
-    :is(.tc-bar, .tc-area, .tc-slice, .tc-gauge-arc, .tc-bubble) {
+    :is(
+      .tc-bar,
+      .tc-area,
+      .tc-slice,
+      .tc-gauge-arc,
+      .tc-bubble,
+      .tc-segment,
+      .tc-seat:not(.tc-seat-vacant),
+      .tc-bullet-bar,
+      .tc-tile,
+      .tc-dots:not(.tc-marker)
+    ) {
     fill: var(--tc-series-pattern, CanvasText);
     fill-opacity: 1;
     stroke: CanvasText;
@@ -1766,7 +1825,9 @@
     background: var(--tc-swatch-pattern), Canvas;
     box-shadow: inset 0 0 0 1px CanvasText;
   }
-  :has(> svg .tc-marker) > :is(.tc-legend, .tc-tooltip) :is(.tc-legend-swatch, .tc-tooltip-swatch) {
+  :has(> svg :is(.tc-shaped, .tc-marker:where(:not(.tc-point-active))))
+    > :is(.tc-legend, .tc-tooltip)
+    :is(.tc-legend-swatch, .tc-tooltip-swatch) {
     background: CanvasText;
     box-shadow: none;
   }

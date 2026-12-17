@@ -308,6 +308,27 @@ describe('<tabler-chart>', () => {
       expect(container.querySelector('.tc-legend')?.getAttribute('part')).toBe('legend')
     })
 
+    test('names the parts in a shadow root that came with the page', async () => {
+      const host = document.createElement('shadow-chart') as ChartElement
+      const root = host.attachShadow({ mode: 'open' })
+      root.innerHTML = '<div class="tc-root"></div>'
+      host.setAttribute('type', 'line')
+      host.setAttribute('width', '300')
+      host.options = {
+        data: {
+          labels: ['a'],
+          series: [
+            { name: 'A', values: [1] },
+            { name: 'B', values: [2] },
+          ],
+        },
+      } as never
+      document.body.append(host)
+      await settle()
+      const parts = [...root.querySelectorAll('[part]')].map((el) => el.getAttribute('part'))
+      expect(parts).toEqual(expect.arrayContaining(['root', 'chart', 'legend']))
+    })
+
     test('reuses its shadow root and container when the type changes', async () => {
       const el = await mount('<shadow-chart type="line" width="300" height="150"></shadow-chart>')
       el.data = data

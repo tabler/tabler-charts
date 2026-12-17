@@ -19,6 +19,7 @@ import {
   seriesLegend,
   seriesScale,
   seriesTable,
+  shapedClass,
   windowed,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
@@ -311,7 +312,7 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
       'g',
       {
         key: 'series',
-        class: ['tc-series-list', drawIn && 'tc-draw'],
+        class: ['tc-series-list', drawIn && 'tc-draw', shapedClass(options)],
         'clip-path': layout.clip.url,
       },
       drawing.areas,

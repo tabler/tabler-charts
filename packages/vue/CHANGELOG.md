@@ -1,5 +1,102 @@
 # @tabler/charts-vue
 
+## 0.5.0
+
+### Minor Changes
+
+- 9ea146a: Added `bullet` chart type: a value as a bar on its track, with a line for its target; `BulletChart` in React and Vue.
+
+### Patch Changes
+
+- 3a044f2: Fixed the first `render` event not reaching listeners, and the zoom of a `map` missing after a change of `type`.
+- e66567d: Fixed options written without a value, such as `stacked`, being ignored in Vue, and empty text options read as `true`.
+- 8212583: Fixed `@select` on a `map` chart never being called.
+- 0142126: Fixed `useChart()` making its chart twice on mount, which lost listeners added in `onMounted`.
+- Updated dependencies [e6bbc66]
+- Updated dependencies [7b76428]
+- Updated dependencies [813e343]
+- Updated dependencies [a4c155a]
+- Updated dependencies [c03efb8]
+- Updated dependencies [1d74027]
+- Updated dependencies [b96f3e2]
+- Updated dependencies [ef3414c]
+- Updated dependencies [153c143]
+- Updated dependencies [153c143]
+- Updated dependencies [9ea146a]
+- Updated dependencies [8212583]
+- Updated dependencies [b32a829]
+- Updated dependencies [fcfa375]
+- Updated dependencies [8212583]
+- Updated dependencies [8212583]
+- Updated dependencies [3a044f2]
+- Updated dependencies [5a40c12]
+- Updated dependencies [c12c1a0]
+- Updated dependencies [0142126]
+- Updated dependencies [2883da1]
+- Updated dependencies [eab3c64]
+- Updated dependencies [a4c155a]
+- Updated dependencies [eab3c64]
+- Updated dependencies [6362f6a]
+- Updated dependencies [60dce44]
+- Updated dependencies [1d74027]
+- Updated dependencies [5c41656]
+- Updated dependencies [5a49d41]
+- Updated dependencies [ad115fa]
+- Updated dependencies [414edfe]
+- Updated dependencies [c096ffd]
+- Updated dependencies [8212583]
+- Updated dependencies [b32a829]
+- Updated dependencies [266ef1a]
+- Updated dependencies [266ef1a]
+- Updated dependencies [e0766b3]
+- Updated dependencies [bc1b8c0]
+- Updated dependencies [4ae8bde]
+- Updated dependencies [f4d6bfe]
+- Updated dependencies [f4d6bfe]
+- Updated dependencies [f4d6bfe]
+- Updated dependencies [8212583]
+- Updated dependencies [57a9068]
+- Updated dependencies [5a49d41]
+- Updated dependencies [b96f3e2]
+- Updated dependencies [c03efb8]
+- Updated dependencies [6362f6a]
+- Updated dependencies [b32a829]
+- Updated dependencies [eab3c64]
+- Updated dependencies [9add6a7]
+- Updated dependencies [844dab6]
+- Updated dependencies [4ae8bde]
+- Updated dependencies [c85c036]
+- Updated dependencies [c85c036]
+- Updated dependencies [c12c1a0]
+- Updated dependencies [2883da1]
+- Updated dependencies [b32a829]
+- Updated dependencies [2663e7a]
+- Updated dependencies [2663e7a]
+- Updated dependencies [2c02596]
+- Updated dependencies [2c02596]
+- Updated dependencies [b32a829]
+- Updated dependencies [2df966a]
+- Updated dependencies [57a9068]
+- Updated dependencies [0142126]
+- Updated dependencies [f4d6bfe]
+- Updated dependencies [b32a829]
+- Updated dependencies [b32a829]
+- Updated dependencies [b32a829]
+- Updated dependencies [57a9068]
+- Updated dependencies [c03efb8]
+- Updated dependencies [b32a829]
+- Updated dependencies [8212583]
+- Updated dependencies [a5dacb1]
+- Updated dependencies [813e343]
+- Updated dependencies [a5dacb1]
+- Updated dependencies [a5dacb1]
+- Updated dependencies [4ae8bde]
+- Updated dependencies [b32a829]
+- Updated dependencies [8212583]
+- Updated dependencies [83b00d9]
+- Updated dependencies [bc1b8c0]
+  - @tabler/charts@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

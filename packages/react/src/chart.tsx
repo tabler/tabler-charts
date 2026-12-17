@@ -3,8 +3,8 @@ import {
   type ChartConfig,
   type ChartEvents,
   type ChartType,
-  chartToString,
-  resolveSize,
+  type ContainerMarkup,
+  renderContainer,
 } from '@tabler/charts'
 import {
   type CSSProperties,
@@ -152,20 +152,22 @@ function TablerChartImpl<O extends object>(
   const reactId = useId()
   const config = { ...options, id: options.id ?? idFrom(reactId) } as ChartConfig<O>
   // The server-rendered chart; kept as the same object, so React never rewrites the
-  // container while the chart owns it. The client chart adopts this svg on mount.
+  // container while the chart owns it. The client chart adopts this markup on mount.
   // In the browser alone there is nothing to match: the chart is built once, by the Chart.
   const server = useServerMarkup()
-  const [html] = useState(() => ({
-    __html: server ? chartToString(config, resolveSize(config)) : '',
-  }))
+  const [{ html, attributes }] = useState(() => {
+    const markup: ContainerMarkup = server ? renderContainer(config) : { html: '', attributes: {} }
+    return { html: { __html: markup.html }, attributes: markup.attributes }
+  })
   const { ref: attach, chart } = useChart(config, { onHover, onClick, onLegendToggle, onRender })
   useImperativeHandle<Chart<O> | null, Chart<O> | null>(ref, () => chart, [chart])
   return (
     <div
+      {...attributes}
       ref={attach}
       className={className ? `tc-container ${className}` : 'tc-container'}
       style={style}
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: our own SVG from chartToString, with every value escaped.
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: our own markup from renderContainer, with every value escaped.
       dangerouslySetInnerHTML={html}
     />
   )

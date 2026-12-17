@@ -78,3 +78,66 @@ test('the download menu on the chart saves the chosen format', async ({ page }) 
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
 })
+
+/** Export a chart of the sandbox page, in a container with `css` on it. */
+async function exported(page: Page, config: object, css = 'width:360px'): Promise<string> {
+  await page.goto('/sandbox.html')
+  await page.locator('body[data-ready]').waitFor({ state: 'attached' })
+  return page.evaluate(
+    ([{ type, ...options }, style]) => {
+      const { tc } = window as unknown as { tc: Record<string, unknown> }
+      const el = document.createElement('div')
+      el.style.cssText = style
+      document.body.append(el)
+      const Chart = tc.Chart as new (el: Element, config: object) => object
+      const chart = new Chart(el, { type: tc[type], animate: false, locale: 'en-US', ...options })
+      return (tc.exportSVG as (chart: object) => string)(chart)
+    },
+    [config as { type: string }, css] as const,
+  )
+}
+
+const two = (name = 'Two') => ({
+  labels: ['a', 'b'],
+  series: [
+    { name: 'One', values: [1, 4] },
+    { name, values: [4, 1] },
+  ],
+})
+
+test('colors are written as any program reads them', async ({ page }) => {
+  const mixed = await exported(page, { type: 'heatmap', data: two() })
+  expect(mixed).toMatch(/class="tc-cell"[^>]*fill:rgb\(/)
+  expect(mixed).not.toMatch(/oklab|oklch|color\(|color-mix/)
+  // Tokens come as they were written: the file takes what they say in the chart's theme.
+  const dark = await exported(
+    page,
+    { type: 'line', data: two() },
+    `width:360px;color-scheme:dark;--tc-surface:light-dark(#fff,oklch(0 0 0));--tc-color-1:light-dark(#fff,#010203)`,
+  )
+  expect(dark).not.toContain('light-dark')
+  expect(dark).toMatch(/<rect width="100%" height="100%" fill="rgb\(0, 0, 0\)"/)
+  expect(dark).toMatch(/<circle[^>]*fill:rgb\(1, 2, 3\)/)
+})
+
+test('a run of a text keeps its own color and weight', async ({ page }) => {
+  const svg = await exported(page, {
+    type: 'line',
+    endLabels: { value: true, change: true },
+    data: two(),
+  })
+  const up = /<tspan[^>]*style="([^"]*)"[^>]*>[^<]*▲/.exec(svg)?.[1]
+  const down = /<tspan[^>]*style="([^"]*)"[^>]*>[^<]*▼/.exec(svg)?.[1]
+  expect(up).toMatch(/fill:rgb\(.*font-weight:600/)
+  expect(down).toMatch(/fill:rgb\(.*font-weight:600/)
+  expect(up).not.toBe(down)
+})
+
+test('a long name in the legend wraps as on the page', async ({ page }) => {
+  const name = 'A very long name of a series that needs more than one line'
+  const svg = await exported(page, { type: 'line', data: two(name) }, 'width:240px')
+  const rows = [...svg.matchAll(/<tspan[^>]* y="([\d.]+)"[^>]*>([^<]*)<\/tspan>/g)]
+  expect(rows.length).toBeGreaterThan(1)
+  expect(rows.map((row) => row[2]).join(' ')).toBe(name)
+  expect(Number(rows[1]?.[1])).toBeGreaterThan(Number(rows[0]?.[1]) + 10)
+})

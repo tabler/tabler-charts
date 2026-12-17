@@ -378,15 +378,15 @@ export function arcPathStable(options: ArcOptions): string {
   const arc = (r: number, sweep: 0 | 1, x: number, y: number) => {
     d += `A${n(r)},${n(r)},0,0,${sweep},${n(x)},${n(y)}`
   }
-  /** Two half arcs of radius `r` around the origin from angle `a0` to `a1`. */
-  const ring = (r: number, a0: number, a1: number, ccw: boolean) => {
+  /** Two half arcs of radius `r` around a center (the origin) from angle `a0` to `a1`. */
+  const ring = (r: number, a0: number, a1: number, ccw: boolean, cx = 0, cy = 0) => {
     let delta = ccw ? a0 - a1 : a1 - a0
     delta = ((delta % TAU) + TAU) % TAU
     if (delta < EPSILON && Math.abs(a1 - a0) > EPSILON) delta = TAU
     const mid = ccw ? a0 - delta / 2 : a0 + delta / 2
     const sweep: 0 | 1 = ccw ? 0 : 1
-    arc(r, sweep, r * Math.cos(mid), r * Math.sin(mid))
-    arc(r, sweep, r * Math.cos(a1), r * Math.sin(a1))
+    arc(r, sweep, cx + r * Math.cos(mid), cy + r * Math.sin(mid))
+    arc(r, sweep, cx + r * Math.cos(a1), cy + r * Math.sin(a1))
   }
 
   let r0 = Math.max(0, options.innerRadius)
@@ -434,13 +434,10 @@ export function arcPathStable(options: ArcOptions): string {
     const t1 = cornerTangents(x11, y11, x10, y10, r1, rc1, cw)
     move(t0.cx + t0.x01, t0.cy + t0.y01)
     if (rc1 < rc) {
-      // Corners merged: one corner arc covers the edge, the rest is empty.
-      const ex = t1.cx + t1.x01
-      const ey = t1.cy + t1.y01
-      arc(rc1, outerSweep, ex, ey)
-      arc(r1, outerSweep, ex, ey)
-      arc(r1, outerSweep, ex, ey)
-      arc(rc1, outerSweep, ex, ey)
+      // Corners merged: one corner covers the edge, which can be more than half a turn.
+      arc(rc1, outerSweep, t0.cx + t0.x01, t0.cy + t0.y01)
+      ring(rc1, angleOf(t0.x01, t0.y01), angleOf(t1.x01, t1.y01), !cw, t0.cx, t0.cy)
+      arc(rc1, outerSweep, t1.cx + t1.x01, t1.cy + t1.y01)
     } else {
       arc(rc1, outerSweep, t0.cx + t0.x11, t0.cy + t0.y11)
       ring(
@@ -468,12 +465,9 @@ export function arcPathStable(options: ArcOptions): string {
     const t1 = cornerTangents(x01, y01, x00, y00, r0, -rc0, cw)
     line(t0.cx + t0.x01, t0.cy + t0.y01)
     if (rc0 < rc) {
-      const ex = t1.cx + t1.x01
-      const ey = t1.cy + t1.y01
-      arc(rc0, outerSweep, ex, ey)
-      arc(r0, outerSweep, ex, ey)
-      arc(r0, outerSweep, ex, ey)
-      arc(rc0, outerSweep, ex, ey)
+      arc(rc0, outerSweep, t0.cx + t0.x01, t0.cy + t0.y01)
+      ring(rc0, angleOf(t0.x01, t0.y01), angleOf(t1.x01, t1.y01), !cw, t0.cx, t0.cy)
+      arc(rc0, outerSweep, t1.cx + t1.x01, t1.cy + t1.y01)
     } else {
       arc(rc0, outerSweep, t0.cx + t0.x11, t0.cy + t0.y11)
       ring(r0, angleOf(t0.cx + t0.x11, t0.cy + t0.y11), angleOf(t1.cx + t1.x11, t1.cy + t1.y11), cw)

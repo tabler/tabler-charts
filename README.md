@@ -16,8 +16,6 @@ Zero-dependency charts that render plain SVG and are styled entirely with CSS.
   </picture>
 </p>
 
-> 🚧 **Pre-release.** The packages are not on npm yet and the API may still change.
-
 ```js
 import { Chart, line } from '@tabler/charts'
 import '@tabler/charts/style.css'
@@ -107,7 +105,7 @@ The notes of that release are an intro written by hand, `.github/release-notes/X
 
 Publishing authenticates with npm [trusted publishing](https://docs.npmjs.com/trusted-publishers): no token and no secret, each package on npmjs.com lists this repository and `release.yml` as its trusted publisher (package settings → Trusted Publisher → GitHub Actions, organization `tabler`, repository `tabler-charts`, workflow `release.yml`).
 
-Pre-releases are a mode: `pnpm changeset pre enter alpha` (committed as `.changeset/pre.json`) makes every version from then on an alpha (`0.1.0-alpha.0`, `alpha.1`, ...) and `pnpm changeset pre exit` ends it; the first full version follows. The repository is in alpha mode until 0.1.0.
+Pre-releases are a mode: `pnpm changeset pre enter alpha` (committed as `.changeset/pre.json`) makes every version from then on an alpha (`0.1.0-alpha.0`, `alpha.1`, ...) and `pnpm changeset pre exit` ends it; the first full version follows.
 
 ## License
 

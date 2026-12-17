@@ -85,6 +85,19 @@ describe('sparkline', () => {
     expect(findByClass(render({ markers: 'minmax', data: [2, 2] }), 'tc-point-max')).toHaveLength(0)
   })
 
+  test('names a date in the language of the chart, and other labels as they are', () => {
+    const titles = (labels: (Date | string | number)[]) => {
+      const hit = interactionOf({ labels, locale: 'en-US' })
+      return [hit.hitIndex(0)?.title, hit.hitIndex(1)?.title]
+    }
+    expect(titles([new Date(2026, 0, 1), new Date(2026, 1, 1)])).toEqual([
+      'Jan 1, 2026',
+      'Feb 1, 2026',
+    ])
+    expect(titles(['2026-01-01', 7])).toEqual(['2026-01-01', '7'])
+    expect(titles([new Date(2026, 0, 1)])).toEqual(['Jan 1, 2026', ''])
+  })
+
   test('hits the nearest value and describes it', () => {
     const hit = interactionOf({
       labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],

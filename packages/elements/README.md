@@ -16,8 +16,6 @@ The `<tabler-chart>` Web Component for [`@tabler/charts`](../core). Use it in pl
   </picture>
 </p>
 
-> 🚧 **Pre-release.** Not on npm yet; the API may still change.
-
 ```bash
 npm install @tabler/charts @tabler/charts-elements
 ```

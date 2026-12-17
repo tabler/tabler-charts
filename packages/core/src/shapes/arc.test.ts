@@ -137,6 +137,48 @@ describe('arcPathStable()', () => {
     }
   })
 
+  /** The area of a path of `M`, `L` and circular `A` commands. */
+  const areaOf = (d: string) => {
+    let [x, y, area] = [0, 0, 0]
+    let [x0, y0] = [0, 0]
+    const to = (nx: number, ny: number) => {
+      area += (x * ny - nx * y) / 2
+      ;[x, y] = [nx, ny]
+    }
+    for (const [, command, rest] of d.matchAll(/([MLA])([^MLAZ]*)/g)) {
+      const v = (rest as string).split(',').map(Number)
+      const [nx, ny] = v.slice(-2) as [number, number]
+      if (command === 'M') [x, y, x0, y0] = [nx, ny, nx, ny]
+      else {
+        const [r, , , large, sweep] = v as [number, number, number, number, number]
+        const chord = Math.hypot(nx - x, ny - y)
+        if (command === 'A' && r > 0 && chord > 0) {
+          const half = 2 * Math.asin(Math.min(1, chord / 2 / r))
+          const turn = large ? 2 * Math.PI - half : half
+          area += ((sweep ? 1 : -1) * r * r * (turn - Math.sin(turn))) / 2
+        }
+        to(nx, ny)
+      }
+    }
+    to(x0, y0)
+    return Math.abs(area)
+  }
+
+  test.each([0, 8, 20, 40, 80])(
+    'covers what arcPath covers, with corners of %i',
+    (cornerRadius) => {
+      for (const innerRadius of [0, 30, 60]) {
+        for (const turn of [0.6, 1.2, 1.9, 2.5, 4, -1.9]) {
+          const arc = { innerRadius, outerRadius: 92, startAngle: 0.3, endAngle: 0.3 + turn }
+          const options = { ...arc, cornerRadius, precision: 6 }
+          const name = `inner ${innerRadius}, turn ${turn}`
+          // (Rounding moves the area of an arc close to half a turn a little.)
+          expect(areaOf(arcPathStable(options)) / areaOf(arcPath(options)), name).toBeCloseTo(1, 3)
+        }
+      }
+    },
+  )
+
   test('splits rings so no arc needs the large-arc flag', () => {
     const d = arcPathStable({ innerRadius: 40, outerRadius: 100, startAngle: 0, endAngle: 5.5 })
     for (const m of d.matchAll(/A[\d.]+,[\d.]+,0,(\d),/g)) expect(m[1]).toBe('0')

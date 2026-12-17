@@ -18,6 +18,7 @@ import {
   seriesTable,
 } from './cartesian.ts'
 import { cleanData, cleanSeries } from './clean.ts'
+import { categoryLabels } from './dates.ts'
 import { axisFrame } from './frame.ts'
 import { EMPTY, heatScale, shade, stopsOf } from './heat.ts'
 
@@ -102,7 +103,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   const { fontSize, locale } = ctx
   const { gap = 2, radius = 3 } = options
   const labels = resolveLabels(options.data)
-  const formatLabel = options.x?.format ?? ((label: Label) => String(label))
+  const formatLabel = options.x?.format ?? categoryLabels(labels, false, locale)
   const detail = formatDetail(options.format, locale)
 
   // Color domain.
@@ -310,6 +311,7 @@ export const heatmap: ChartType<HeatmapOptions> = {
   clean: cleanData(cleanSeries),
   render: renderHeatmap,
   legend: heatmapLegend,
+  patterns: false,
   valueLabels: { marks: 'cell', scaled: () => true, format: (options) => options.format },
   // Cells are formatted as in the tooltip: `format` is the value format here, not `y.format`.
   table: (options, ctx, limit) =>

@@ -14,6 +14,8 @@
 import { type Chart, chartModel, chartOf, type TableContext } from './chart.ts'
 import { type CartesianOptions, seriesTable } from './charts/cartesian.ts'
 import { round } from './layout.ts'
+import { withPlainColors } from './plain-color.ts'
+import { atRest } from './render/tween.ts'
 import { swatchSVG } from './swatch.ts'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -100,16 +102,24 @@ function transformOf(style: CSSStyleDeclaration): string | undefined {
   return ox || oy ? `translate(${ox} ${oy}) ${svg} translate(${-ox} ${-oy})` : svg
 }
 
+/** Says a color as any program reads it (see `withPlainColors`). */
+type Plain = (color: string) => string
+
 /** Copy the computed look of `live` onto its clone, recursively. */
-function inline(live: Element, copy: Element): boolean {
+function inline(live: Element, copy: Element, plain: Plain): boolean {
   const style = getComputedStyle(live)
   if (style.display === 'none') return false
   const tag = live.localName
-  const props = tag === 'text' ? TEXT : tag === 'stop' ? STOP : SHAPES.has(tag) ? SHAPE : GROUP
+  const run = tag === 'tspan'
+  const props =
+    run || tag === 'text' ? TEXT : tag === 'stop' ? STOP : SHAPES.has(tag) ? SHAPE : GROUP
+  // A run of a text has the look of its text: only what it changes is written.
+  const around = run && live.parentElement ? getComputedStyle(live.parentElement) : undefined
   const declarations: string[] = []
   for (const name in props) {
     const value = style.getPropertyValue(name)
-    if (value && value !== props[name]) declarations.push(`${name}:${value}`)
+    const usual = around && name !== 'opacity' ? around.getPropertyValue(name) : props[name]
+    if (value && value !== usual) declarations.push(`${name}:${plain(value)}`)
   }
   copy.removeAttribute('style')
   if (declarations.length) copy.setAttribute('style', declarations.join(';'))
@@ -117,24 +127,53 @@ function inline(live: Element, copy: Element): boolean {
   if (transform) copy.setAttribute('transform', transform)
 
   const liveChildren = Array.from(live.children)
-  const copies = Array.from(copy.children)
-  liveChildren.forEach((child, i) => {
-    const twin = copies[i] as Element
-    if (child.classList.contains('tc-hover-layer') || !inline(child, twin)) twin.remove()
+  // By the copy: the chart itself may hold the probe of `withPlainColors` too.
+  Array.from(copy.children).forEach((twin, i) => {
+    const child = liveChildren[i] as Element
+    if (child.classList.contains('tc-hover-layer') || !inline(child, twin, plain)) twin.remove()
   })
   return true
+}
+
+/** A name on the page as its lines, with the place of each: long names wrap. */
+function linesOf(name: Element): { text: string; left: number; middle: number }[] {
+  const node = name.firstChild
+  const lines: { text: string; left: number; middle: number }[] = []
+  if (!node) return lines
+  const range = name.ownerDocument.createRange()
+  let at = 0
+  let bottom = Number.NEGATIVE_INFINITY
+  for (const letter of name.textContent ?? '') {
+    range.setStart(node, at)
+    at += letter.length
+    range.setEnd(node, at)
+    const box = range.getBoundingClientRect()
+    const middle = box.top + box.height / 2
+    // Spaces at the end of a line have no place of their own.
+    if (box.width && middle > bottom) {
+      lines.push({ text: '', left: box.left, middle })
+      bottom = box.bottom
+    }
+    const line = lines[lines.length - 1]
+    if (!line) continue
+    line.text += letter
+    if (box.width) line.left = Math.min(line.left, box.left)
+  }
+  return lines
 }
 
 /**
  * The legend as the page lays it out: every entry at its place relative to
  * the legend box, with its swatch and its name.
  */
-function legendLayer(container: Element): { svg: Element; box: DOMRect } | undefined {
+function legendLayer(container: Element, plain: Plain): { svg: Element; box: DOMRect } | undefined {
   const legend = container.querySelector(':scope > .tc-legend')
   const items = legend ? Array.from(legend.querySelectorAll('.tc-legend-item')) : []
   if (!legend || !items.length) return undefined
   const doc = container.ownerDocument
-  const patterned = container.querySelector(':scope > svg.tc-patterned')
+  // The default, `'auto'`, wears them in forced colors.
+  const forced = matchMedia('(forced-colors: active)').matches
+  const patterned = container.querySelector(`:scope > svg.${forced ? 'tc-chart' : 'tc-patterned'}`)
   const box = legend.getBoundingClientRect()
   const g = doc.createElementNS(SVG_NS, 'g')
   for (const item of items) {
@@ -153,17 +192,27 @@ function legendLayer(container: Element): { svg: Element; box: DOMRect } | undef
     label.setAttribute('dy', '0.35em')
     label.setAttribute(
       'style',
-      `fill:${text.color};font-family:${text.fontFamily};font-size:${text.fontSize};font-weight:${text.fontWeight}`,
+      `fill:${plain(text.color)};font-family:${text.fontFamily};font-size:${text.fontSize};font-weight:${text.fontWeight}`,
     )
-    label.textContent = name.textContent
-    g.append(...swatchSVG(item, box, pattern), label)
+    const lines = linesOf(name)
+    if (lines.length > 1) {
+      for (const line of lines) {
+        const row = doc.createElementNS(SVG_NS, 'tspan')
+        row.setAttribute('x', String(round(line.left - box.left)))
+        row.setAttribute('y', String(round(line.middle - box.top)))
+        row.setAttribute('dy', '0.35em')
+        row.textContent = line.text.trim()
+        label.append(row)
+      }
+    } else label.textContent = name.textContent
+    g.append(...swatchSVG(item, box, plain, pattern), label)
   }
   return { svg: g, box }
 }
 
 /**
  * The chart as a standalone SVG document: the computed styles are inlined,
- * hover marks left out and running animations finished first.
+ * hover marks left out and the chart at rest, also while it moves.
  *
  * ```ts
  * const svg = exportSVG(chart)
@@ -171,10 +220,20 @@ function legendLayer(container: Element): { svg: Element; box: DOMRect } | undef
  */
 export function exportSVG(target: ExportTarget, options: ExportOptions = {}): string {
   const svg = rootOf(target)
-  // Read the resting state, not a frame in the middle of an entrance or update.
-  for (const animation of svg.getAnimations?.({ subtree: true }) ?? []) animation.finish()
-  const copy = svg.cloneNode(true) as SVGSVGElement
-  inline(svg, copy)
+  return atRest(svg, () => {
+    const copy = svg.cloneNode(true) as SVGSVGElement
+    return withPlainColors(svg, (plain) => draw(svg, copy, options, plain))
+  })
+}
+
+/** The chart of `svg` drawn into `copy`, its clone, as markup. */
+function draw(
+  svg: SVGSVGElement,
+  copy: SVGSVGElement,
+  options: ExportOptions,
+  plain: Plain,
+): string {
+  inline(svg, copy, plain)
   const doc = svg.ownerDocument
   const width = Number(svg.getAttribute('width'))
   const height = Number(svg.getAttribute('height'))
@@ -187,7 +246,7 @@ export function exportSVG(target: ExportTarget, options: ExportOptions = {}): st
 
   const chartStyle = getComputedStyle(svg)
   const container = svg.parentElement
-  const legend = options.legend !== false && container ? legendLayer(container) : undefined
+  const legend = options.legend !== false && container ? legendLayer(container, plain) : undefined
   let totalWidth = width
   let total = height
   if (legend) {
@@ -222,7 +281,7 @@ export function exportSVG(target: ExportTarget, options: ExportOptions = {}): st
 
   const background =
     options.background === undefined || options.background === 'auto'
-      ? chartStyle.getPropertyValue('--tc-surface').trim() || undefined
+      ? plain(chartStyle.getPropertyValue('--tc-surface').trim()) || undefined
       : options.background || undefined
   if (background) {
     const rect = doc.createElementNS(SVG_NS, 'rect')

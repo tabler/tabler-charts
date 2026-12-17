@@ -1,5 +1,96 @@
 # @tabler/charts
 
+## 0.5.0
+
+### Minor Changes
+
+- e6bbc66: Added `callout` to point annotations: the label in a box set off from the point, with a line leading back to it.
+- 813e343: Added `stem` and `badge` options to point annotations, with `--tc-annotation-line-color` for stems and rings.
+- 1d74027: Added `fill: 'gradient'` option to `bar` charts, set by `--tc-bar-gradient-start` and `--tc-bar-gradient-end`.
+- b96f3e2: Added `track` to `bar` charts: a track behind every bar across the whole value axis.
+- 9ea146a: Added `bullet` chart type: a value as a bar on its track, with a line for its target; `BulletChart` in React and Vue.
+- 8212583: Added `chart.destroyed`, which tells whether `destroy()` was called.
+- 2883da1: Added counting up of the total in `donut` and the share in `gauge` as they come in and on new data.
+- 1d74027: Added `endLabels.change` option that writes the change of each line, like `▲ 12%`, beside its last value.
+- 5a49d41: Added a forecast look past `series.dashFrom`: a hatched area in `area` charts and lighter bars in `bar` charts.
+- 266ef1a: Added `highlightLabel()` to `Chart`, which highlights a category by its label.
+- f4d6bfe: Added `'auto-left'` to `legend.position`: as `'auto'`, with the legend on the left of the chart.
+- 57a9068: Added legend hover and keyboard focus that fades the other series, set by `--tc-fade-opacity`.
+- 5a49d41: Added `entrance: 'draw'` to `line` and `area` charts: each line traces itself like a pen as the chart comes in.
+- b96f3e2: Added `glow` to `line` and `area` charts: a soft glow of each line's color under it.
+- c03efb8: Added `dashFrom` and `threshold` to the series of a `bar` chart that are drawn as lines or areas.
+- 844dab6: Added `prefix` and `suffix` to number formats, for text around the number such as `12K` or `$12 / mo`.
+- c85c036: Added `plain` to the context of `table()` in custom chart types, set when the table is for a CSV file.
+- 2883da1: Added `points: 'pulse'` to `line` and `area` charts and `point: 'pulse'` to `sparkline`: a ring pulsing out of the last point.
+- 2663e7a: Added `--tc-radar-ring-fill` to shade the rings of the `radar` grid.
+- 2663e7a: Added `fill` and `points` to `radar` series, and legend entries drawn as lines in the style of each series.
+- 57a9068: Added `threshold` option to `line` and `area` series that colors values below it in red or a given color.
+- f4d6bfe: Updated value labels on `pie` and `donut` slices to white, set by `--tc-slice-value-color` and `--tc-slice-value-halo`.
+- 57a9068: Added staggered entrance to `bar` charts, set by `--tc-stagger`, and dots that appear as the line draws in.
+- 813e343: Added `valueLabels: { badge: true }` to show each value in a pill of its series color.
+
+### Patch Changes
+
+- 7b76428: Updated `annotations` to put the label of a line that crosses the plot above it, off the bars, with room in the top margin.
+- a4c155a: Fixed `annotations` missing on `bar` and `candlestick` time axes for a `Date` among text labels, or a day without data.
+- c03efb8: Fixed an area in a `bar` chart covering the lines of series before it.
+- ef3414c: Fixed charts in focus blocking browser shortcuts with Ctrl, Cmd or Alt, such as page zoom and `Alt` + `ArrowLeft` to go back.
+- 153c143: Fixed a `brush` writing its alignment into the `padding` option; plugins can add space with a `margin()` hook.
+- 153c143: Fixed a `brush` and its charts jumping out of line for a frame on a first render, new data or `setConfig()`.
+- 8212583: Fixed `valueLabels` in a `calendar` with several series showing the first series, not the sum of the day.
+- b32a829: Fixed `highlightIndex()` pointing at a hidden series in `calendar` charts.
+- fcfa375: Fixed keys and zoom of `candlestick` running the wrong way with `rtl`, and `brush` without its import not throwing an error.
+- 8212583: Fixed a chart placed inside the container of another one taking its tooltip, `hover` and `click`.
+- 3a044f2: Fixed the first `render` event not reaching listeners, and the zoom of a `map` missing after a change of `type`.
+- 5a40c12: Fixed side legends and tooltips losing their place when the page sets the `class` of a chart's element.
+- c12c1a0: Fixed the tooltip losing its place when the `download` option is turned off and `download()` comes before `tooltip()`.
+- 0142126: Fixed the number in the middle of a `gauge` or `donut` showing its new value for a moment before counting to it.
+- eab3c64: Updated dates in `exportCSV()` to be on the clock of the chart: local time, or UTC with `utc`, and days without a time.
+- a4c155a: Fixed `dashFrom` and `highlightLabel()` not finding a date written another way than the labels on a time axis.
+- eab3c64: Fixed dates without a time zone, such as `'2026-01-01'`, showing as the day before in some time zones, with or without `utc`.
+- 6362f6a: Fixed compact formats rounding values to `25K`, not `24.8K`, in tooltips and tables of `pie`, `heatmap` and ten more types.
+- 60dce44: Fixed the first column label of `heatmap`, and the lowest value label of `scatter` without an x axis, going past the chart.
+- 5c41656: Fixed exported legends of charts with `shapes`: entries keep their marker shape instead of turning into circles.
+- ad115fa: Fixed `dashFrom` forecasts looking like actual figures, and the other way round, when zoomed past their label.
+- 414edfe: Fixed value labels and `seriesIndex` in the events of a `heatmap` with hidden rows.
+- c096ffd: Fixed a new `hidden` of a series being ignored once the reader had toggled that series in the legend.
+- 8212583: Fixed `valueLabels` of a `heatmap` staying on cells whose `ranges` entry is hidden from the legend.
+- b32a829: Fixed axes of `line`, `area`, `bar`, `scatter` and `radar` charts jumping to 0–1 with every series hidden.
+- 266ef1a: Fixed highlights moving to another category on zoom, new data or a hidden slice, and `sync` tooltips lost or left behind.
+- e0766b3: Updated hover to stop over your own HTML laid on a chart; set `pointer-events: none` on it to let the pointer through.
+- bc1b8c0: Fixed `view`, `selection` and `selected` losing what the reader chose when `setConfig()` or a framework wrapper runs again.
+- 4ae8bde: Fixed missing `valueLabels` on bars cut by `y.min` or `y.max`; hit items out of sight have `outside: true`.
+- f4d6bfe: Updated the legend beside a chart to take up to a third of the width before its names wrap.
+- f4d6bfe: Fixed `.tc-legend` swatches starting 4px inside the edge of the chart.
+- 8212583: Fixed a narrow chart with an `'auto-left'` legend losing the keyboard focus of the legend on every render.
+- 6362f6a: Fixed tooltips showing a dash, as for a missing value, for a zero on a `scale: 'log'` axis.
+- b32a829: Fixed `map` charts leaving room for a scale when no value has a region.
+- eab3c64: Fixed `sync`, `brush` and `highlightLabel()` not matching the same date on time axes when one is text and the other a `Date`.
+- 9add6a7: Fixed the height of `bullet`, `percentageBar`, `calendar` and `map` charts after `update()` and on the server.
+- 4ae8bde: Fixed `crosshair: { value: true }` showing a fraction instead of a percentage with `stacked: 'percent'`.
+- c85c036: Updated `exportCSV()` to write plain numbers and ISO dates for every chart type, also right after `setData()`.
+- c12c1a0: Fixed the `zoom` buttons highlighting the category under them and firing the `click` event of the chart.
+- b32a829: Fixed the `threshold` color of `points: 'pulse'` with `connectNulls`.
+- 2c02596: Fixed `range-bar` tooltips and value labels of ranges cut by `x.min` or `x.max`: they now stay inside the plot.
+- 2c02596: Fixed `range-bar` value labels on a reversed axis: they now stand at the end of the range.
+- b32a829: Fixed `candlestick` bodies drawn 1 pixel high on a reversed `y` axis.
+- 2df966a: Updated `scatter` margins to match the other charts, which moves the plot a few pixels without a y axis or over categories.
+- 0142126: Fixed the `download` menu and legend focus of charts in shadow DOM, where a click on a format saved nothing.
+- b32a829: Fixed the dot of a `sparkline` with `point: 'pulse'` reaching past the edge of the chart.
+- b32a829: Fixed `endLabels` of a stacked chart standing at zero when the series ends with a gap.
+- b32a829: Fixed stacked lines leaving the chart where they total zero on a `'log'` axis.
+- c03efb8: Fixed `threshold` coloring the wrong side of a line on a reversed axis.
+- b32a829: Fixed the index `x.format` gets for time ticks in a `view`: it is `-1`, as without one.
+- 8212583: Fixed files of a chart without a `title` being named after its series, not `chart`.
+- a5dacb1: Fixed `valueLabels: { badge: true }` ignoring the custom `color` of a series, node or slice, and the color past a `threshold`.
+- a5dacb1: Fixed `valueLabels` of a bar on `axis: 'y2'` beside a stack sitting in its middle, not at its end.
+- a5dacb1: Fixed `valueLabels` of `bar` charts lying on the bars, not past their end, on an axis with `min` above `max`.
+- 4ae8bde: Fixed tooltips, dots, end labels and pulses drawn outside the chart for values past `y.min` or `y.max`.
+- b32a829: Fixed values past the last of `labels` stretching the axis and showing in `endLabels`.
+- 8212583: Fixed `valueLabels` writing values a second time in `treemap` and `funnel` charts.
+- 83b00d9: Fixed long labels of `radar` and `sankey` charts being cut in the middle of an emoji.
+- bc1b8c0: Fixed the zoomed or brushed range moving to other labels with new data; a range at the end of the data follows it.
+
 ## 0.4.0
 
 ### Minor Changes

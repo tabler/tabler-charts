@@ -16,8 +16,6 @@ React components and a hook for [`@tabler/charts`](../core). Charts render to SV
   </picture>
 </p>
 
-> 🚧 **Pre-release.** Not on npm yet; the API may still change.
-
 ```bash
 npm install @tabler/charts @tabler/charts-react
 ```

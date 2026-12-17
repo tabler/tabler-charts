@@ -1,24 +1,23 @@
 import type { Chart } from '../chart.ts'
-import { viewRange } from '../charts/view.ts'
 import { type Insets, insets } from '../layout.ts'
 import type { ChartPlugin } from '../plugin.ts'
 import { cancel, run, schedule } from '../scheduler.ts'
 import { gestures } from './gestures.ts'
 import { chartGroups } from './groups.ts'
 import { onKeys } from './keys.ts'
-import { type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
+import { type Point, plotTools, SVG_NS } from './plot.ts'
 import {
   configOf,
   countOf,
   isBrush,
   isChosen,
-  isTimed,
-  labelKeys,
   least,
   type Range,
+  rangeIn,
   rangeKey,
   rangeOf,
   setRange,
+  TYPES,
   whole,
 } from './range.ts'
 
@@ -113,30 +112,15 @@ function alignSoon(chart: Chart<object>, group: () => Chart<object>[]): void {
   })
 }
 
-/**
- * The range each chart last passed on or was given, so that only a range
- * that changed is passed on, and never back to where it came from.
- */
+/** The range each chart last passed on or was given: only one that changed since is passed on. */
 const passed = /* @__PURE__ */ new WeakMap<Chart<object>, string>()
+/** The chart of each group whose range the others follow: theirs can be rounded. */
+const leads = /* @__PURE__ */ new WeakSet<Chart<object>>()
 const rangeText = (chart: Chart<object>) => `${rangeKey(chart)} ${rangeOf(chart)}`
 
 /** Sets the range of a chart, when it is not the one it has. */
 function give(chart: Chart<object>, range: Range, chose?: boolean): void {
   if (`${range}` !== `${rangeOf(chart)}`) setRange(chart, range, chose)
-}
-
-/** The range of `from` in the categories of `to`: the same labels, or else the same indexes. */
-function mapRange(from: Chart<object>, to: Chart<object>, range: Range): Range | undefined {
-  if (whole(from, range)) return undefined
-  // Between two time axes the time counts, not how it is written.
-  const timed = isTimed(from) && isTimed(to)
-  const source = labelKeys(from, timed)
-  const target = labelKeys(to, timed)
-  const at = (index: number) => {
-    const found = target.indexOf(source[index] as string | number)
-    return found < 0 ? index : found
-  }
-  return viewRange({ start: at(range[0]), end: at(range[1]) }, target.length)
 }
 
 /** What a press on a brush does: move the range, move one of its ends, or draw a new one. */
@@ -176,32 +160,38 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
   // -- The group: ranges passed between a brush and the charts it drives -------
 
   const group = groups(chart)
-  /** Gives a range that changed to the other side: a brush to the charts, a chart to the brushes. */
+  /**
+   * Gives a range that changed to the rest of the group, when it has a brush.
+   * The chart that changed tells them all, so that no rounded range comes back.
+   */
   const pass = () => {
     group.join(cartesian() ? configOf(chart).sync : undefined)
     const members = group.charts()
-    if (!members.length) return
-    const range = rangeOf(chart)
+    if (!members.some(isBrush)) return
     const key = rangeText(chart)
     const first = !passed.has(chart)
     if (key === passed.get(chart)) return
     passed.set(chart, key)
-    const others = members.filter((other) => isBrush(other) !== isBrush(chart))
-    if (first && whole(chart, range)) {
+    const others = members.filter((other) => other !== chart)
+    const tell = (from: Chart<object>, to: Chart<object>) => {
+      const range: Range | undefined = whole(from, rangeOf(from))
+        ? [0, countOf(to) - 1]
+        : rangeIn(from, to)
+      if (range) give(to, range, isChosen(from))
+      passed.set(to, rangeText(to))
+      leads.delete(to)
+    }
+    if (first && whole(chart, rangeOf(chart))) {
       // A chart that starts with everything has nothing to say: it takes the
-      // range the other side already has.
-      for (const other of others) {
-        const given = mapRange(other, chart, rangeOf(other))
-        if (given) return give(chart, given, isChosen(other))
-      }
+      // range the group has, and so do others that were waiting for a brush.
+      const ranged = others.filter((other) => !whole(other, rangeOf(other)))
+      const from = ranged.find((other) => leads.has(other)) ?? ranged[0]
+      if (!from) return
+      for (const other of members) if (whole(other, rangeOf(other))) tell(from, other)
       return
     }
-    for (const other of others) {
-      give(other, mapRange(chart, other, range) ?? [0, countOf(other) - 1], isChosen(chart))
-      // What a chart was given is not news to pass back. A brush passes it on,
-      // to the other charts it drives.
-      if (!isBrush(other)) passed.set(other, rangeText(other))
-    }
+    leads.add(chart)
+    for (const other of others) tell(chart, other)
   }
 
   // -- The mark and its two ends, drawn over the plot ---------------------------
@@ -235,11 +225,12 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     const low = p.vertical ? p.area.y : p.area.x
     const length = p.vertical ? p.area.height : p.area.width
     const within = (value: number) => Math.min(low + length, Math.max(low, value))
-    // Half a step past the first and the last category, kept on the plot.
+    // As far as the first and the last category reach, kept on the plot.
     const a = p.at(start) ?? low
     const b = p.at(end) ?? low + length
-    const from = within(Math.min(a, b) - p.step / 2)
-    const to = within(Math.max(a, b) + p.step / 2)
+    const sides = [p.reach(start, -1), p.reach(end, 1)] as const
+    const from = within(Math.min(a, b) - sides[p.reversed ? 1 : 0])
+    const to = within(Math.max(a, b) + sides[p.reversed ? 0 : 1])
     const box = (node: SVGRectElement, at: number, size: number) => {
       const attrs = p.vertical
         ? { x: p.area.x, y: at, width: p.area.width, height: size }
@@ -248,7 +239,7 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
     }
     box(nodes[1], from, to - from)
     // The ends: the one at the start of the data first, wherever it is drawn.
-    const ends = a <= b ? [from, to] : [to, from]
+    const ends = p.reversed ? [to, from] : [from, to]
     box(nodes[2], (ends[0] as number) - 3, 6)
     box(nodes[3], (ends[1] as number) - 3, 6)
   }
@@ -286,11 +277,8 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
       const [start, end] = press.range
       const index = indexAt(now)
       if (press.mode === 'move') {
-        const moved = (now[i] - press.from[i]) / p.step
-        const by = Math.round(p.reversed ? -moved : moved)
-        const last = Math.max(0, countOf(chart) - 1)
-        const shift = Math.min(last - end, Math.max(-start, by))
-        mark(start + shift, end + shift)
+        const moved = p.slide(press.range, now[i] - press.from[i])
+        mark(moved.start, moved.end)
       } else if (index === undefined) {
         return
       } else if (press.mode === 'new') {

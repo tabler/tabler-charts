@@ -236,6 +236,24 @@ describe('zoom', () => {
     expect(view()).toEqual({ start: 6, end: 12 })
   })
 
+  test('a drag with Shift keeps the length of the range on a time axis with a gap', () => {
+    // Days 1 to 10, and 31 to 40.
+    const dates = Array.from({ length: 20 }, (_, i) => new Date(2026, 0, i < 10 ? i + 1 : i + 21))
+    create({
+      x: { type: 'time' },
+      data: { labels: dates, series: [{ name: 'A', values: dates.map((_, i) => i) }] },
+      view: { start: 0, end: 12 },
+    })
+    // Four days to the left: the range ends at day 37, and starts at day 5.
+    drag(spot(5), spot(1), { shiftKey: true })
+    expect(view()).toEqual({ start: 4, end: 16 })
+    chart.update({ view: { start: 0, end: 12 } })
+    flush()
+    // Further than the data goes: it stops at the end, as long as before.
+    drag(spot(10), spot(2), { shiftKey: true })
+    expect(view()).toEqual({ start: 7, end: 19 })
+  })
+
   test('a drag with Shift moves the range', () => {
     create({ view: { start: 5, end: 9 } })
     // Two categories to the left with the pointer: two further into the data.

@@ -1,0 +1,16 @@
+{
+  "name": "@tabler/charts-example-static",
+  "private": true,
+  "type": "module",
+  "description": "A dashboard rendered by a Node script into one HTML file, with no JavaScript in the page.",
+  "scripts": {
+    "build": "node build.mjs",
+    "pdf": "node pdf.mjs"
+  },
+  "dependencies": {
+    "@tabler/charts": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

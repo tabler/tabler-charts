@@ -127,6 +127,12 @@ export interface ChartType<
     format?(model: M): NumberFormat | undefined
   }
   /**
+   * `false` for a type whose marks wear no pattern fills, since their colors
+   * show values (heatmap, calendar) or overlap (sankey): its legend and
+   * tooltip then show plain colors too, whatever `patterns` says.
+   */
+  readonly patterns?: false
+  /**
    * Plugins the chart type brings along (the zoom of a map), installed after
    * the default ones while a chart has this type.
    */
@@ -311,6 +317,19 @@ function sizeOf(options: ChartConfig<object>, measured?: Partial<Size>): Size {
   return { width, height: Math.max(0, Math.round(height)) }
 }
 
+/**
+ * What markup made at `size`, without knowing the width, does in a container of
+ * another width: `'scale'` when the height follows the width by a ratio, `'fill'`
+ * when the height stays the same, `undefined` when neither can be told.
+ */
+export function fluidSize(options: ChartConfig<object>, size: Size): 'scale' | 'fill' | undefined {
+  if (Number.isFinite(options.width) || options.height === 'container') return
+  const { height } = sizeOf(options, { width: size.width * 2 })
+  if (height === size.height) return 'fill'
+  // (Both heights are rounded.)
+  return Math.abs(height - size.height * 2) <= 1 ? 'scale' : undefined
+}
+
 /** Chart models by the config they were worked out from. */
 const models = /* @__PURE__ */ new WeakMap<object, object>()
 
@@ -375,7 +394,7 @@ export function renderContext<O extends object>(
  * numbers nothing can be drawn with (NaN, ±Infinity, from a division or a
  * parse gone wrong outside): their defaults apply, as if they were left out.
  */
-function cleanData<O extends object>(config: ChartConfig<O>): ChartConfig<O> {
+export function cleanData<O extends object>(config: ChartConfig<O>): ChartConfig<O> {
   const out = {
     ...(config.type?.clean ? (config.type.clean(config) as object) : config),
   } as Record<string, unknown>
@@ -458,7 +477,7 @@ function composeChart(
   const { patterns } = config
   // [class, root style, defs] of the pattern fills, when the chart has them.
   const fills =
-    patterns === false
+    patterns === false || config.type.patterns === false
       ? undefined
       : (patterns === true ? feature('patterns') : features.patterns)?.(config, id)
   return h(
