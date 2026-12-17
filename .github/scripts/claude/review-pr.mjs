@@ -1,7 +1,8 @@
 // Reviews a pull request with the Claude Agent SDK.
 //
-// The model can read the checkout and run `gh pr diff` and `gh pr view`,
-// nothing else. It answers with a verdict and a list of findings that must
+// The script fetches the diff and the description itself. The model can only
+// read files: the checkout and those two. It gets no GitHub token and no
+// shell. It answers with a verdict and a list of findings that must
 // match a JSON schema. This script submits them as one review: a finding on a
 // line that the diff shows becomes a comment on that line, the rest go into the
 // review body. Run by .github/workflows/claude-review.yml.
@@ -11,12 +12,18 @@
 // sets the cost limit of one run. Runs in the root of the checkout.
 
 import { execFileSync } from 'node:child_process'
+import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 
 const MODEL = 'claude-sonnet-5-5'
 // Starts every line comment of this workflow, so a later run can find them.
 const INLINE_MARKER = '<!-- claude-review-finding -->'
 const BOT_LOGIN = 'github-actions[bot]'
+// A pull request that changes only these files is not reviewed. The workflow
+// still runs for it, so earlier approvals are dismissed after every push.
+const SKIPPED_FILES = [/^\.changeset\//, /^\.github\/[^/]+\.md$/, /^[^/]+\.md$/, /^LICENSE$/]
 
 const prNumber = process.env.PR_NUMBER ?? ''
 const baseRef = process.env.BASE_REF ?? ''
@@ -42,9 +49,19 @@ function ghJson(path) {
   ).flat()
 }
 
+// The tokens of this run never go into anything posted on GitHub, whatever the
+// model writes.
+const secrets = [process.env.GH_TOKEN, process.env.ANTHROPIC_AUTH_TOKEN].filter(
+  (secret) => secret && secret.length >= 8,
+)
+
+function redact(text) {
+  return secrets.reduce((result, secret) => result.split(secret).join('[redacted]'), text)
+}
+
 function ghSend(method, path, payload) {
   execFileSync('gh', ['api', '--method', method, path, ...(payload ? ['--input', '-'] : [])], {
-    input: payload ? JSON.stringify(payload) : undefined,
+    input: payload ? redact(JSON.stringify(payload)) : undefined,
     stdio: ['pipe', 'ignore', 'inherit'],
   })
 }
@@ -79,6 +96,75 @@ function dismissEarlierApprovals() {
 
 dismissEarlierApprovals()
 
+const files = ghJson(`repos/${repo}/pulls/${prNumber}/files`)
+
+if (files.every((file) => SKIPPED_FILES.some((pattern) => pattern.test(file.filename)))) {
+  console.log('Only changesets, Markdown files or the license changed: no review')
+  process.exit(0)
+}
+
+// The diff and the description go into a folder outside the checkout, which
+// the model may read along with the checkout.
+const checkout = realpathSync(process.cwd())
+const inputDir = realpathSync(mkdtempSync(join(tmpdir(), 'claude-review-')))
+const diffFile = join(inputDir, 'pr.diff')
+const descriptionFile = join(inputDir, 'pr.json')
+
+writeFileSync(
+  diffFile,
+  execFileSync('gh', ['pr', 'diff', prNumber], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }),
+)
+writeFileSync(
+  descriptionFile,
+  execFileSync(
+    'gh',
+    ['pr', 'view', prNumber, '--json', 'title,body,author,baseRefName,headRefName'],
+    {
+      encoding: 'utf8',
+    },
+  ),
+)
+
+function isReadable(path) {
+  let real
+
+  try {
+    // Follows symbolic links, so a link in the pull request cannot point outside.
+    real = realpathSync(resolve(checkout, path))
+  } catch {
+    return false
+  }
+
+  return [checkout, inputDir].some((root) => {
+    const rest = relative(root, real)
+    return !rest.startsWith('..') && !isAbsolute(rest)
+  })
+}
+
+// Every Read, Grep and Glob call goes through this hook, also for paths that
+// the permission rules would allow: only the checkout and the input folder.
+async function onlyReviewFiles(input) {
+  const toolInput = input.tool_input ?? {}
+  const path = input.tool_name === 'Read' ? toolInput.file_path : (toolInput.path ?? '.')
+
+  // A Glob pattern can name a folder of its own.
+  const pattern = input.tool_name === 'Glob' ? (toolInput.pattern ?? '') : ''
+  const safePattern =
+    typeof pattern === 'string' && !isAbsolute(pattern) && !pattern.split('/').includes('..')
+
+  if (typeof path === 'string' && isReadable(path) && safePattern) {
+    return {}
+  }
+
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: 'Only files in the checkout and the review input can be read.',
+    },
+  }
+}
+
 const systemPrompt = `You review pull requests in the tabler/tabler-charts repository: zero-dependency SVG charts styled with CSS, published as \`@tabler/charts\` (core, \`packages/core\`), \`@tabler/charts-react\`, \`@tabler/charts-vue\`, \`@tabler/charts-elements\` (Web Components) and \`@tabler/charts-bootstrap\`.
 The current directory is a checkout of the pull request. Follow the terms in \`GLOSSARY.md\`, the decisions in \`docs/adr/\`, \`ACCESSIBILITY.md\`, and the changeset rules in \`.changeset/README.md\` and \`.claude/skills/generate-changeset/SKILL.md\`.
 
@@ -100,7 +186,7 @@ Every finding needs \`file\`, the path from the repository root, and \`line\`, a
 Set \`complete\` to false if you could not read the whole diff. Give the verdict "approve" only when you read the whole diff and found no blocking problems. Otherwise give "comment". Put a short summary in \`body\`, in GitHub Markdown, and do not repeat the findings there.`
 
 const prompt = `Review pull request #${prNumber} in ${repo}. It targets \`${baseRef}\`.
-Read the diff with \`gh pr diff ${prNumber}\` and the description with \`gh pr view ${prNumber}\`, and open the changed files for context.`
+The diff is in \`${diffFile}\` and the title and description are in \`${descriptionFile}\`. Open the changed files in the checkout for context.`
 
 const schema = {
   type: 'object',
@@ -175,23 +261,24 @@ for await (const message of query({
   options: {
     model: MODEL,
     systemPrompt,
-    tools: ['Read', 'Grep', 'Glob', 'Bash'],
-    allowedTools: [
-      'Read',
-      'Grep',
-      'Glob',
-      `Bash(gh pr diff ${prNumber}:*)`,
-      `Bash(gh pr view ${prNumber}:*)`,
-    ],
+    tools: ['Read', 'Grep', 'Glob'],
+    allowedTools: ['Read', 'Grep', 'Glob'],
     // Anything not allowed above is refused instead of waiting for a prompt.
     permissionMode: 'dontAsk',
+    hooks: { PreToolUse: [{ hooks: [onlyReviewFiles], onFailure: 'block' }] },
     maxTurns: 30,
     maxBudgetUsd,
     // Ignore the checkout's .claude settings, hooks and CLAUDE.md.
     settingSources: [],
     persistSession: false,
     outputFormat: { type: 'json_schema', schema },
-    env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: 'tabler-charts-pr-review/1.0' },
+    // Only what Claude Code needs: no GitHub token, no Actions OIDC variables.
+    env: {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      ANTHROPIC_AUTH_TOKEN: process.env.ANTHROPIC_AUTH_TOKEN,
+      CLAUDE_AGENT_SDK_CLIENT_APP: 'tabler-charts-pr-review/1.0',
+    },
   },
 })) {
   if (message.type === 'result') {
@@ -249,12 +336,7 @@ console.log(
 )
 console.log(body)
 
-const shown = new Map(
-  ghJson(`repos/${repo}/pulls/${prNumber}/files`).map((file) => [
-    file.filename,
-    shownLines(file.patch),
-  ]),
-)
+const shown = new Map(files.map((file) => [file.filename, shownLines(file.patch)]))
 
 // One comment for each line, with every finding about that line.
 const inline = new Map()

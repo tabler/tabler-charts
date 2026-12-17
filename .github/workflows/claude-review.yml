@@ -7,13 +7,9 @@ on:
       - synchronize
       - reopened
       - ready_for_review
-    paths-ignore:
-      - ".changeset/**"
-      - ".github/release-notes/**"
-      - ".github/*.md"
-      - ".github/ISSUE_TEMPLATE/**"
-      - "*.md"
-      - "LICENSE"
+    # No paths-ignore: a run that is skipped would leave an earlier approval in
+    # place. review-pr.mjs dismisses it and skips pull requests that change
+    # only changesets, Markdown files or the license.
 
 permissions:
   contents: read

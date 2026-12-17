@@ -4,13 +4,14 @@
 set -euo pipefail
 
 : "${ACTIONS_ID_TOKEN_REQUEST_URL:?the job needs permissions: id-token: write}"
+: "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?the job needs permissions: id-token: write}"
 : "${ANTHROPIC_FEDERATION_RULE_ID:?}"
 : "${ANTHROPIC_ORGANIZATION_ID:?}"
 : "${ANTHROPIC_SERVICE_ACCOUNT_ID:?}"
 : "${ANTHROPIC_WORKSPACE_ID:?}"
 
 jwt=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-  "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r .value)
+  "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er .value)
 
 body=$(jq -n --arg assertion "$jwt" '{
   grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
