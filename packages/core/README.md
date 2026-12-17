@@ -242,7 +242,7 @@ new Chart('#el', { type: bar, data }) // only the line is labelled
 
 The shares on the slices of a `pie` or `donut` are white with a dark halo in both themes. Over a palette of pale slices, set `--tc-slice-value-color` and `--tc-slice-value-halo`.
 
-A chart type of your own gets labels from its hits like the built-in ones. Its `valueLabels` says what its marks are, when not bars or points (`{ marks: 'slice' }` for shares inside slices, `{ marks: 'cell' }` for values in the middle of cells), and where its number format is (`{ format: (options) => options.format }`).
+A chart type of your own gets labels from its hits like the built-in ones. Its `valueLabels` says what its marks are, when not bars or points (`{ marks: 'slice' }` for shares inside slices, `{ marks: 'cell' }` for values in the middle of cells), and where its number format is (`{ format: (options) => options.format }`). A hit item with a `box` is a bar, with its `x` and `y` at the end it grows to; `stacked: true` on the item makes it a segment of a stack, with its label in the middle.
 
 ### Right to left
 

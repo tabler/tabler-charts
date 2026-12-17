@@ -26,6 +26,8 @@ export interface HitItem {
   outside?: boolean
   /** The mark's rectangle (bar, segment, cell) as far as it is in sight, for value labels inside it. */
   box?: Rect
+  /** The mark is a segment of a stack, with no free end: its value label goes in its middle. */
+  stacked?: true
 }
 
 /** What lies under the pointer. */
