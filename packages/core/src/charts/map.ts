@@ -1,5 +1,5 @@
 import type { ChartType, DataTable, RenderContext, RenderResult, TableContext } from '../chart.ts'
-import { formatNumber, type NumberFormat } from '../format.ts'
+import { formatDetail, formatNumber, type NumberFormat } from '../format.ts'
 import type { Hit, Interaction } from '../interaction.ts'
 import {
   estimateTextWidth,
@@ -299,6 +299,7 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
   const shapes = shapesOf(map)
   const data = options.data ?? {}
   const value = formatNumber(options.format, locale)
+  const detail = formatDetail(options.format, locale)
   const radius = Math.max(0, finite(options.markerRadius) ?? 4)
 
   // Regions with a value, in the order of the data (the order the keyboard walks).
@@ -402,7 +403,7 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
           name,
           seriesIndex: 0,
           value: v,
-          text: v === null ? '' : value(v),
+          text: v === null ? '' : detail(v),
           x,
           y,
           color: marker ? MARKER : v === null ? EMPTY : paint(position(v)).color,
@@ -593,7 +594,7 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
 function mapTable(options: MapOptions, ctx: TableContext, limit: number): DataTable {
   const map = typeof options.map === 'string' ? maps[options.map] : options.map
   const shapes = isMap(map) ? shapesOf(map) : undefined
-  const value = formatNumber(options.format, ctx.locale)
+  const value = formatDetail(options.format, ctx.locale)
   const rows: string[][] = []
   for (const [code, raw] of Object.entries(options.data ?? {})) {
     const v = finite(raw)

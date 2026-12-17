@@ -1,6 +1,6 @@
 import type { DataTable } from '../a11y.ts'
 import type { ChartType, RenderContext, RenderResult, TableContext } from '../chart.ts'
-import { formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
+import { formatDetail, formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { estimateTextWidth, type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { rectPath } from '../shapes/rect.ts'
@@ -283,6 +283,7 @@ function renderTreemap(options: TreemapModel, ctx: RenderContext): RenderResult 
 
   const paint = byValue(options) ? scale(options) : undefined
   const value = formatNumber(options.format, locale)
+  const detail = formatDetail(options.format, locale)
   const share = getNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const hitFor = (tile: Tile, index: number): Hit => {
     const x = tile.x + tile.width / 2
@@ -290,7 +291,7 @@ function renderTreemap(options: TreemapModel, ctx: RenderContext): RenderResult 
       name: tile.node.name,
       seriesIndex: tile.top,
       value: tile.value,
-      text: `${value(tile.value)} (${share.format(total > 0 ? tile.value / total : 0)})`,
+      text: `${detail(tile.value)} (${share.format(total > 0 ? tile.value / total : 0)})`,
       x,
       y: tile.y + tile.height / 2,
     }
@@ -396,7 +397,7 @@ function renderTreemap(options: TreemapModel, ctx: RenderContext): RenderResult 
 function treemapTable(options: TreemapModel, ctx: TableContext, limit: number): DataTable {
   const entries = visible(options, ctx.hidden)
   const total = entries.reduce((sum, { entry }) => sum + entry.value, 0)
-  const value = formatNumber(options.format, ctx.locale)
+  const value = formatDetail(options.format, ctx.locale)
   const share = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   const rows: string[][] = []
   const walk = (items: readonly Sized[], trail: readonly string[]) => {

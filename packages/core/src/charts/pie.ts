@@ -1,7 +1,7 @@
 import type { DataTable } from '../a11y.ts'
 import type { ChartType, RenderContext, RenderResult, TableContext } from '../chart.ts'
 import { feature } from '../features.ts'
-import { formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
+import { formatDetail, formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets } from '../layout.ts'
 import { arcNode, centerProps, countNode, sweep } from '../render/sweep.ts'
@@ -97,6 +97,7 @@ function renderPie(
   const { slices, total } = layoutSlices(options, ctx.hidden)
   const drawn = slices.filter((slice) => slice.value > 0)
   const value = formatNumber(options.format, locale)
+  const detail = formatDetail(options.format, locale)
   const share = getNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const frame = innerRect(width, height, insets(options.padding, 0))
   const shown = options.labels === true ? 'share' : options.labels ? options.labels.value : false
@@ -148,7 +149,7 @@ function renderPie(
       name: slice.data.name,
       seriesIndex: slice.index,
       value: slice.value,
-      text: `${value(slice.value)} (${share.format(total > 0 ? slice.value / total : 0)})`,
+      text: `${detail(slice.value)} (${share.format(total > 0 ? slice.value / total : 0)})`,
       x: cx + x,
       y: cy + y,
     }
@@ -253,7 +254,7 @@ function renderPie(
 
 function pieTable(options: PieModel, ctx: TableContext): DataTable {
   const { slices, total } = layoutSlices(options, ctx.hidden)
-  const value = formatNumber(options.format, ctx.locale)
+  const value = formatDetail(options.format, ctx.locale)
   const share = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   return {
     columns: ['', 'Value', 'Share'],

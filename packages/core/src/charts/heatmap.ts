@@ -1,6 +1,6 @@
 import type { ChartType, LegendItem, RenderContext } from '../chart.ts'
 import { axis, bandTicks, thinTicks } from '../components/axis.ts'
-import { formatNumber, type Locale, type NumberFormat } from '../format.ts'
+import { formatDetail, formatNumber, type Locale, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, round } from '../layout.ts'
 import { band } from '../scales/band.ts'
@@ -108,7 +108,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   const { gap = 2, radius = 3 } = options
   const labels = resolveLabels(options.data)
   const formatLabel = options.x?.format ?? ((label: Label) => String(label))
-  const value = formatNumber(options.format, locale)
+  const detail = formatDetail(options.format, locale)
 
   // Color domain.
   const all = options.data.series.flatMap((s) => s.values)
@@ -214,7 +214,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
         seriesIndex: slot(s),
         value: v,
         // With ranges, the band's name says what the value means.
-        text: v === null ? '–' : range?.name ? `${value(v)} · ${range.name}` : value(v),
+        text: v === null ? '–' : range?.name ? `${detail(v)} · ${range.name}` : detail(v),
         x: cellX(i) + cellW / 2,
         y: cellY(r) + cellH / 2,
         box: { x: cellX(i), y: cellY(r), width: cellW, height: cellH },

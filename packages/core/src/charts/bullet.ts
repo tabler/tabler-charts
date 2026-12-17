@@ -1,6 +1,6 @@
 import type { DataTable } from '../a11y.ts'
 import type { ChartType, RenderContext, RenderResult, TableContext } from '../chart.ts'
-import { formatNumber, type NumberFormat } from '../format.ts'
+import { formatDetail, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { type ClassValue, h } from '../vnode.ts'
@@ -76,7 +76,7 @@ function renderBullet(options: BulletOptions, ctx: RenderContext): RenderResult 
     const x = max > 0 ? (clamp(value, max) / max) * area.width : 0
     return rtl ? area.x + area.width - x : area.x + x
   }
-  const format = formatNumber(options.format, locale)
+  const format = formatDetail(options.format, locale)
   const targetName = options.targetName ?? 'Target'
 
   const placed = bars.map((bar, position) => {
@@ -184,7 +184,7 @@ function renderBullet(options: BulletOptions, ctx: RenderContext): RenderResult 
 }
 
 function bulletTable(options: BulletOptions, ctx: TableContext): DataTable {
-  const format = formatNumber(options.format, ctx.locale)
+  const format = formatDetail(options.format, ctx.locale)
   return {
     columns: ['', 'Value', options.targetName ?? 'Target'],
     rows: barsOf(options.data)
