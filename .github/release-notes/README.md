@@ -39,4 +39,4 @@ Link the branch, not the tag: a tag such as `@tabler/charts@0.5.0` has a slash, 
 
 ## Fixing a published release
 
-Edit the release on GitHub. The workflow writes the body once, so a later change to the file here does not reach it.
+Edit the release on GitHub. The workflow writes the body once, so a later change to the file here does not reach it. `pnpm release-notes 0.4.0 notes.md` builds the whole body of an older version, ready for `gh release edit`.

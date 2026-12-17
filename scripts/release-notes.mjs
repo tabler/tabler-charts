@@ -1,5 +1,5 @@
 /**
- * Build the body of the GitHub release for the version in
+ * Build the body of the GitHub release of a version, by default the one in
  * packages/core/package.json: the hand-written intro from
  * .github/release-notes/<version>.md, when there is one, and under it the
  * changes of that version from the packages' changelogs.
@@ -8,7 +8,8 @@
  * every entry is shown once, under the first package that has it: core, then
  * the adapters. "Updated dependencies" lines are left out.
  *
- * Run: pnpm release-notes [outputFile]   (prints to stdout without a file)
+ * Run: pnpm release-notes [version] [outputFile]
+ * Without a version it takes the current one, without a file it prints to stdout.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
@@ -43,7 +44,10 @@ function bullets(lines) {
   return entries.filter((entry) => !entry.startsWith('- Updated dependencies'))
 }
 
-const { version } = JSON.parse(read('packages/core/package.json'))
+const args = process.argv.slice(2)
+const version = /^\d+\.\d+\.\d+/.test(args[0] ?? '')
+  ? args.shift()
+  : JSON.parse(read('packages/core/package.json')).version
 const intro = `.github/release-notes/${version}.md`
 const parts = existsSync(new URL(intro, ROOT)) ? [read(intro).trim()] : []
 
@@ -57,6 +61,6 @@ for (const [dir, title] of SECTIONS) {
 }
 
 const body = `${parts.join('\n\n')}\n`
-const [output] = process.argv.slice(2)
+const [output] = args
 if (output) writeFileSync(output, body)
 else process.stdout.write(body)
