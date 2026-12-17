@@ -116,9 +116,11 @@ export function download(): ChartPlugin {
         return true
       }
 
-      // Tabbing out of the menu closes it.
+      // Tabbing out of the menu closes it. Focus that goes nowhere is a click
+      // (Safari focuses no button it clicks): the click, or `onOutside`, decides.
       const onBlur = (event: FocusEvent) => {
-        if (!el?.contains(event.relatedTarget as Node)) setOpen(false)
+        const to = event.relatedTarget as Node | null
+        if (to && !el?.contains(to)) setOpen(false)
       }
 
       const remove = () => {

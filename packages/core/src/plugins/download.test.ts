@@ -128,6 +128,17 @@ describe('download()', () => {
     expect(menu().hidden).toBe(true)
   })
 
+  test('a click on a format in Safari, which focuses no button, still downloads it', () => {
+    chart = new Chart(el, { ...base, plugins: [download()], download: true })
+    toggle().click()
+    // Safari takes the focus off the first format and gives it to nothing.
+    items()[0]?.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+    expect(menu().hidden).toBe(false)
+    items()[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(menu().hidden).toBe(true)
+    expect(saved).toHaveBeenCalledWith(chart, expect.objectContaining({ format: 'svg' }))
+  })
+
   test('arrow keys walk the formats and wrap around', () => {
     chart = new Chart(el, { ...base, plugins: [download()], download: true })
     key(toggle(), 'ArrowDown')
