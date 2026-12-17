@@ -1,9 +1,10 @@
 import type { DataTable } from '../a11y.ts'
-import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
+import type { ChartType, RenderContext, RenderResult, TableContext } from '../chart.ts'
 import { formatDetail, formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { estimateTextWidth, type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { type ClassValue, h } from '../vnode.ts'
+import { numberCell } from './cell.ts'
 import { cleanData, finite, named, records } from './clean.ts'
 import { fit } from './fit.ts'
 import { keyOf } from './named.ts'
@@ -254,8 +255,8 @@ function renderFunnel(options: FunnelOptions, ctx: RenderContext): RenderResult 
   return { content, interaction }
 }
 
-function funnelTable(options: FunnelOptions, ctx: RenderContext, limit: number): DataTable {
-  const value = formatDetail(options.format, ctx.locale)
+function funnelTable(options: FunnelOptions, ctx: TableContext, limit: number): DataTable {
+  const value = numberCell(options.format, ctx)
   const percent = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   const rows = stagesOf(options).map((stage) => [
     stage.data.name,

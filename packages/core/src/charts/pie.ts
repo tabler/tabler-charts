@@ -7,6 +7,7 @@ import { type InsetsInput, innerRect, insets } from '../layout.ts'
 import { arcNode, centerProps, countNode, sweep } from '../render/sweep.ts'
 import { arcCentroid, arcPathStable, DEG, HALO, padAngleForGap } from '../shapes/arc.ts'
 import { type ClassValue, h } from '../vnode.ts'
+import { numberCell } from './cell.ts'
 import { cleanData, cleanItems } from './clean.ts'
 import { groupAttrs, keyOf } from './named.ts'
 import { type SliceGrouping, slicesLegend, type WithSlices, withSlices } from './others.ts'
@@ -254,7 +255,7 @@ function renderPie(
 
 function pieTable(options: PieModel, ctx: TableContext): DataTable {
   const { slices, total } = layoutSlices(options, ctx.hidden)
-  const value = formatDetail(options.format, ctx.locale)
+  const value = numberCell(options.format, ctx)
   const share = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   return {
     columns: ['', 'Value', 'Share'],

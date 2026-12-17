@@ -1,4 +1,4 @@
-import type { ChartType, DataTable, LegendItem, RenderContext } from '../chart.ts'
+import type { ChartType, DataTable, LegendItem, RenderContext, TableContext } from '../chart.ts'
 import { axis, axisSize, type Tick, thinTicks } from '../components/axis.ts'
 import {
   type DateFormat,
@@ -18,6 +18,7 @@ import {
 } from '../layout.ts'
 import { rectPath } from '../shapes/rect.ts'
 import { type ClassValue, h, type StyleValue, type VNode } from '../vnode.ts'
+import { numberCell } from './cell.ts'
 import { cleanData, finite, isRecord, named, records } from './clean.ts'
 import { toMs } from './moment.ts'
 import { keyOf, legendItems } from './named.ts'
@@ -599,11 +600,11 @@ const calendarLegend = (options: CalendarOptions): LegendItem[] =>
   Array.isArray(options.data) ? [] : legendItems(seriesOf(options.data))
 
 /** Table: one row per day of the range, one column per visible series. */
-function calendarTable(options: CalendarOptions, ctx: RenderContext, limit: number): DataTable {
+function calendarTable(options: CalendarOptions, ctx: TableContext, limit: number): DataTable {
   const series = seriesOf(options.data).filter((s) => !ctx.hidden.has(keyOf(s)))
   const utc = options.utc === true
-  const value = formatDetail(options.format, ctx.locale)
-  const title = formatDate(
+  const value = numberCell(options.format, ctx)
+  const read = formatDate(
     options.dateFormat ?? { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' },
     ctx.locale,
   )
@@ -621,15 +622,14 @@ function calendarTable(options: CalendarOptions, ctx: RenderContext, limit: numb
     }
   })
   const sorted = [...days.keys()].sort((a, b) => a - b)
+  const stamps = sorted.map((day) => dateOf(day).getTime())
+  const title = ctx.plain?.dates(stamps, true) ?? read
   return {
     columns: ['', ...series.map((s) => s.name)],
     total: sorted.length,
     rows: sorted
       .slice(0, limit)
-      .map((day) => [
-        title(dateOf(day)),
-        ...(days.get(day) ?? []).map((v) => (v === null ? '–' : value(v))),
-      ]),
+      .map((day) => [title(dateOf(day).getTime()), ...(days.get(day) ?? []).map(value)]),
   }
 }
 

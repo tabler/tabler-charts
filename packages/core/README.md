@@ -437,7 +437,7 @@ new Chart('#sales', { type: line, data, download: ['png', 'svg', 'jpeg', 'webp',
 new Chart('#sales', { type: line, data, download: { formats: ['svg'], filename: 'sales', background: false, scale: 3 } })
 ```
 
-`'csv'` saves the data instead of a picture: one row per category and one column per visible series, as in the chart's data table but with every row. Line, area, bar, heatmap and radar charts write plain values (numbers without their format, dates in ISO 8601 on the clock of the chart, gaps empty); the other types write the text of their table. `delimiter: ';'` changes the separator, and text that a spreadsheet would run as a formula is prefixed with `'`. `exportCSV()` takes the chart itself, not its element.
+`'csv'` saves the data instead of a picture: one row per category and one column per visible series, as in the chart's data table but with every row. Values are plain, ready to calculate with: numbers without their format, dates in ISO 8601 on the clock of the chart, gaps empty. Shares stay text ("12.5%"), and a chart type of your own gives the text of its `table()`, unless that reads `context.plain`. `delimiter: ';'` changes the separator, and text that a spreadsheet would run as a formula is prefixed with `'`. `exportCSV()` takes the chart itself, not its element.
 
 The menu is a `download()` plugin (in the default `Chart`; install it yourself on the core). The saving comes from `import '@tabler/charts/export'`, so charts without a download menu never carry the export code; the chart tells you when the import is missing.
 

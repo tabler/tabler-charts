@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import type { TableContext } from './chart.ts'
 import { Chart } from './chart-default.ts'
+import { types } from './chart-types.ts'
 import { line } from './charts/line.ts'
 import { pie } from './charts/pie.ts'
 import { downloadChart, exportCSV, exportSVG } from './export.ts'
 import { flush } from './scheduler.ts'
+import './log.ts'
 import './time.ts'
 
 const data = {
@@ -213,7 +216,7 @@ describe('exportCSV()', () => {
     expect(text()).toBe(",'+1+1\r\n'=SUM(A1:A9),-1\r\n'@cmd,2\r\n-5,3")
   })
 
-  test('other chart types give the text of their data table', () => {
+  test('shares stay text', () => {
     const { text } = csv({
       type: pie,
       data: [
@@ -222,6 +225,84 @@ describe('exportCSV()', () => {
       ],
     })
     expect(text()).toBe(',Value,Share\r\nDirect,75,75%\r\nSearch,25,25%')
+  })
+
+  test('the prices of a candle, also of one that is not drawn', () => {
+    const { text } = csv({
+      type: types.candlestick,
+      data: [
+        { x: new Date(2026, 0, 1), open: 24_810, high: 24_821.5, low: 24_803, close: 24_814 },
+        { x: new Date(2026, 0, 2), open: 1, high: 2, low: null, close: 2 },
+      ],
+      x: { type: 'time' },
+      y: { format: { notation: 'compact' } },
+    })
+    expect(text()).toBe(
+      ',Open,High,Low,Close\r\n2026-01-01,24810,24821.5,24803,24814\r\n2026-01-02,1,2,,2',
+    )
+  })
+
+  test('the ends of a range as dates, all as exact as one needs', () => {
+    const data = [
+      { name: 'A', from: new Date(2026, 0, 1), to: new Date(2026, 0, 3) },
+      { name: 'B', from: new Date(2026, 0, 2), to: new Date(2026, 0, 4) },
+    ]
+    const ranges = (more: object[] = []) =>
+      csv({ type: types['range-bar'], x: { type: 'time' }, data: [...data, ...more] }).text()
+    expect(ranges()).toBe(',From,To\r\nA,2026-01-01,2026-01-03\r\nB,2026-01-02,2026-01-04')
+    const noon = { name: 'C', from: new Date(2026, 0, 2), to: new Date(2026, 0, 2, 12) }
+    expect(ranges([noon])).toContain('A,2026-01-01T00:00,2026-01-03T00:00')
+  })
+
+  test('the days of a calendar that have an entry', () => {
+    const { text } = csv({
+      type: types.calendar,
+      data: [
+        { date: '2026-01-05', value: 1234.5 },
+        { date: '2026-01-07', value: 2 },
+      ],
+    })
+    expect(text()).toBe(',\r\n2026-01-05,1234.5\r\n2026-01-07,2')
+  })
+
+  test('a zero that a log axis cannot show', () => {
+    const { text } = csv({
+      type: line,
+      data: { labels: ['x', 'y'], series: [{ name: 'A', values: [0, 10] }] },
+      y: { scale: 'log' },
+    })
+    expect(text()).toBe(',A\r\nx,0\r\ny,10')
+  })
+
+  test('new data right away, before it is drawn', () => {
+    const { chart, text } = csv({ type: line, data })
+    const next = { labels: ['Mon'], series: [{ name: 'Visitors', values: [7] }] }
+    chart.setData(next as never)
+    expect(text()).toBe(',Visitors\r\nMon,7')
+    chart.toggleSeries('Visitors')
+    expect(text()).toBe('\r\nMon')
+  })
+
+  describe('a chart type of the page', () => {
+    const own = (more: object) => ({ name: 'own', render: () => null, ...more })
+
+    test('gives the text of its table', () => {
+      const table = () => ({ columns: ['', 'V'], rows: [['a', '1 zł']] })
+      expect(csv({ type: own({ table }), data: [1] }).text()).toBe(',V\r\na,1 zł')
+    })
+
+    test('or plain values, when it reads `context.plain`', () => {
+      const table = (_: object, { plain }: TableContext) => ({
+        columns: ['', 'V'],
+        rows: [['a', plain ? '1' : '1 zł']],
+      })
+      expect(csv({ type: own({ table }), data: [1] }).text()).toBe(',V\r\na,1')
+    })
+
+    test('needs no table for labels and series', () => {
+      expect(csv({ type: own({}), data }).text()).toContain('Mon,3')
+      expect(() => csv({ type: own({}), data: [1] }).text()).toThrow(/no data for a CSV/)
+    })
   })
 
   test('needs the chart, not its element', () => {

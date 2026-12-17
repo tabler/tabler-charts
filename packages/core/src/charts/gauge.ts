@@ -1,11 +1,12 @@
 import type { DataTable } from '../a11y.ts'
-import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
+import type { ChartType, RenderContext, RenderResult, TableContext } from '../chart.ts'
 import { formatDetail, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, innerRect, insets } from '../layout.ts'
 import { arcNode, centerProps, countNode, sweep as sweepArcs } from '../render/sweep.ts'
 import { arcCentroid, arcPathStable, DEG, HALO } from '../shapes/arc.ts'
 import { type ClassValue, h } from '../vnode.ts'
+import { numberCell } from './cell.ts'
 import { cleanData, cleanItems, isRecord } from './clean.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
@@ -252,8 +253,8 @@ function renderGauge(options: GaugeOptions, ctx: RenderContext): RenderResult {
   return { content, interaction }
 }
 
-function gaugeTable(options: GaugeOptions, ctx: RenderContext): DataTable {
-  const value = formatDetail(options.format, ctx.locale)
+function gaugeTable(options: GaugeOptions, ctx: TableContext): DataTable {
+  const value = numberCell(options.format, ctx)
   const share = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   return {
     columns: ['', 'Value', 'Share'],

@@ -1,5 +1,5 @@
 import type { DataTable } from '../a11y.ts'
-import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
+import type { ChartType, RenderContext, RenderResult, TableContext } from '../chart.ts'
 import { formatDetail, type NumberFormat } from '../format.ts'
 import type { Highlight, Hit, HitItem, Interaction } from '../interaction.ts'
 import {
@@ -14,6 +14,7 @@ import {
 } from '../layout.ts'
 import type { LegendItem } from '../legend.ts'
 import { h } from '../vnode.ts'
+import { numberCell } from './cell.ts'
 import { cleanData, finite, isRecord, named, records, text } from './clean.ts'
 import { fit } from './fit.ts'
 
@@ -516,9 +517,9 @@ function sankeyLegend(options: SankeyOptions): LegendItem[] {
   return [...seen.values()]
 }
 
-function sankeyTable(options: SankeyOptions, ctx: RenderContext): DataTable {
+function sankeyTable(options: SankeyOptions, ctx: TableContext): DataTable {
   const { links } = graph(options.data, ctx.hidden, true)
-  const value = formatDetail(options.format, ctx.locale)
+  const value = numberCell(options.format, ctx)
   return {
     columns: ['From', 'To', 'Value'],
     rows: links.map((link) => [link.data.from, link.data.to, value(link.data.value)]),

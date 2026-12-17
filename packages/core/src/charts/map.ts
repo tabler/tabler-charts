@@ -11,6 +11,7 @@ import {
 } from '../layout.ts'
 import { mapInteraction } from '../plugins/map.ts'
 import { h, type VNode } from '../vnode.ts'
+import { numberCell } from './cell.ts'
 import { finite, isRecord, list, records, text } from './clean.ts'
 import { EMPTY, heatScale } from './heat.ts'
 import { fitView, type MapLayout, type MapView } from './map-view.ts'
@@ -594,7 +595,7 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
 function mapTable(options: MapOptions, ctx: TableContext, limit: number): DataTable {
   const map = typeof options.map === 'string' ? maps[options.map] : options.map
   const shapes = isMap(map) ? shapesOf(map) : undefined
-  const value = formatDetail(options.format, ctx.locale)
+  const value = numberCell(options.format, ctx)
   const rows: string[][] = []
   for (const [code, raw] of Object.entries(options.data ?? {})) {
     const v = finite(raw)

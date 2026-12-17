@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
-/** A value reads the same in the tooltip and in the data table, whatever the chart type. */
+/** A value reads the same in the tooltip and in the data table, and is whole in a file, whatever the chart type. */
 import { afterEach, describe, expect, test } from 'vitest'
 import type { ChartConfig } from './chart.ts'
 import { Chart } from './chart-default.ts'
 import { types } from './chart-types.ts'
 import type { MapData } from './charts/map.ts'
+import { exportCSV } from './export-chart.ts'
 import './index.ts'
 import './log.ts'
 import { flush } from './scheduler.ts'
@@ -87,6 +88,14 @@ describe('a compact format keeps three digits in the tooltip and the table', () 
     // A sparkline has no table.
     if (name !== 'sparkline') expect(row(chart).join(' ')).toContain(text)
     expect([...tip(chart), ...row(chart)].join(' ')).not.toMatch(/(?<![\d.])(25|1\.2)K/)
+  })
+
+  test.each(Object.keys(samples))('%s: the whole number in a CSV file', (name) => {
+    const chart = make({ type: types[name], ...samples[name] })
+    // A sparkline has no table, so no file either.
+    if (name === 'sparkline') expect(() => exportCSV(chart)).toThrow(/no data for a CSV/)
+    else
+      expect(exportCSV(chart).split(/[,\r\n]+/)).toContain(name === 'parliament' ? '1248' : `${N}`)
   })
 
   test('digits the page asks for win', () => {

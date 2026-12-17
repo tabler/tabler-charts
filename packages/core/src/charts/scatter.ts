@@ -1,5 +1,5 @@
 import type { DataTable } from '../a11y.ts'
-import type { ChartType, RenderContext } from '../chart.ts'
+import type { ChartType, RenderContext, TableContext } from '../chart.ts'
 import { axis, axisTitle, type Tick, thinTicks } from '../components/axis.ts'
 import { grid } from '../components/grid.ts'
 import { formatDetail, formatNumber } from '../format.ts'
@@ -19,6 +19,7 @@ import {
   valueScale,
   valueTicks,
 } from './cartesian.ts'
+import { numberCell } from './cell.ts'
 import { cleanData, finite, isRecord, named, records, text } from './clean.ts'
 import { axisFrame } from './frame.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
@@ -345,12 +346,12 @@ function renderScatter(options: ScatterOptions, ctx: RenderContext) {
 
 function scatterTable(
   options: ScatterOptions,
-  ctx: RenderContext,
+  ctx: TableContext,
   limit: number = Number.POSITIVE_INFINITY,
 ): DataTable {
-  const fx = xText(options, ctx.locale)
-  const fy = formatDetail(options.y?.format, ctx.locale)
-  const fs = formatNumber(undefined, ctx.locale)
+  const fx = ctx.plain ? String : xText(options, ctx.locale)
+  const fy = numberCell(options.y?.format, ctx)
+  const fs = numberCell(undefined, ctx)
   const series = options.data.series.filter((s) => !ctx.hidden.has(keyOf(s)))
   const withSize = series.some((s) => s.points.some((p) => p.size != null))
   const withLabel = series.some((s) => s.points.some((p) => p.label != null))
@@ -367,7 +368,7 @@ function scatterTable(
         ...(withLabel ? [p.label ?? ''] : []),
         fx(p.x),
         fy(p.y),
-        ...(withSize ? [sizeOf(p) === undefined ? '–' : fs(sizeOf(p) as number)] : []),
+        ...(withSize ? [fs(sizeOf(p))] : []),
       ])
     }),
   }

@@ -1,4 +1,4 @@
-import type { DataTable, LegendItem, RenderContext, TableContext } from '../chart.ts'
+import type { DataTable, LegendItem, PlainCells, RenderContext, TableContext } from '../chart.ts'
 import {
   axis,
   axisTitle,
@@ -18,6 +18,7 @@ import { type LinearScale, linear } from '../scales/linear.ts'
 import { niceDomain } from '../scales/ticks.ts'
 import { type ClassValue, h, type Props, type StyleValue, type VNode } from '../vnode.ts'
 import type { Annotation } from './annotations.ts'
+import { numberCell } from './cell.ts'
 import { finite } from './clean.ts'
 import { axisFrame } from './frame.ts'
 import { toMs } from './moment.ts'
@@ -766,7 +767,7 @@ export function categoryInteraction(
   const axisOf = seriesAxes(options)
   // Each series reads its values like its axis: bounds (log) and format.
   const axes = data.series.map((s) => axisOf(s).axis)
-  const formats = axes.map((axis) => formatDetail(axis.format, ctx.locale))
+  const cells = axes.map((axis) => numberCell(axis.format, ctx))
   // The value under the pointer, on the first value axis, a pixel precise.
   const yAxis = options.y ?? {}
   const [d0, d1] = layout.y.domain
@@ -824,7 +825,8 @@ export function categoryInteraction(
         name: series.name,
         seriesIndex,
         value,
-        text: textOf(raw, formats[seriesIndex]),
+        // A value with no place on the axis (zero on a log scale) is still a value.
+        text: cells[seriesIndex]?.(raw) ?? '',
         ...point,
       }
       // The anchor may color a value apart from its series (below a threshold).
@@ -890,14 +892,20 @@ export function categoryInteraction(
   }
 }
 
-/**
- * A value as the tooltip and the table write it. A value with no place on the
- * axis (zero on a log scale) is still a value: only a missing one is a dash.
- */
-const textOf = (
-  value: number | null | undefined,
-  format: ((value: number) => string) | undefined,
-): string => (format && value != null && Number.isFinite(value) ? format(value) : '–')
+/** Dates and timestamps in ISO 8601, where the axis shows dates; labels given as text stay. */
+function plainLabels(
+  { x }: CartesianOptions,
+  labels: readonly Label[],
+  { dates }: PlainCells,
+): (label: Label) => string {
+  const dated = x?.type === 'time' || labels.some((label) => label instanceof Date)
+  const stamps = dated ? labels.map(labelKey).filter((key) => typeof key === 'number') : []
+  const date = dates(stamps, x?.utc === true)
+  return (label) => {
+    const key = labelKey(label)
+    return dated && typeof key === 'number' ? date(key) : String(key)
+  }
+}
 
 /** Accessible table of series values: one row per category, one column per visible series. */
 export function seriesTable(
@@ -907,19 +915,18 @@ export function seriesTable(
 ): DataTable {
   const all = resolveLabels(options.data)
   const labels = all.length > limit ? all.slice(0, limit) : all
-  const formatLabel = labelFormatter(options, ctx)
+  const formatLabel = ctx.plain
+    ? plainLabels(options, labels, ctx.plain)
+    : labelFormatter(options, ctx)
   const axisOf = seriesAxes(options)
   const series = options.data.series.filter((s) => !ctx.hidden.has(seriesKey(s)))
-  const formats = series.map((s) => formatDetail(axisOf(s).axis.format, ctx.locale))
+  const cells = series.map((s) => numberCell(axisOf(s).axis.format, ctx))
   return {
     columns: ['', ...series.map((s) => s.name)],
     total: all.length,
     rows: labels.map((label, i) => [
       formatLabel(label, i),
-      ...series.map((s, n) => {
-        const v = s.values[i]
-        return textOf(v, formats[n])
-      }),
+      ...series.map((s, n) => cells[n]?.(s.values[i]) ?? ''),
     ]),
   }
 }

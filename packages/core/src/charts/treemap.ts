@@ -5,6 +5,7 @@ import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { estimateTextWidth, type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { rectPath } from '../shapes/rect.ts'
 import { type ClassValue, h } from '../vnode.ts'
+import { numberCell } from './cell.ts'
 import { cleanData, finite, isRecord, list, named } from './clean.ts'
 import { fit } from './fit.ts'
 import { type HeatScale, heatScale } from './heat.ts'
@@ -397,7 +398,7 @@ function renderTreemap(options: TreemapModel, ctx: RenderContext): RenderResult 
 function treemapTable(options: TreemapModel, ctx: TableContext, limit: number): DataTable {
   const entries = visible(options, ctx.hidden)
   const total = entries.reduce((sum, { entry }) => sum + entry.value, 0)
-  const value = formatDetail(options.format, ctx.locale)
+  const value = numberCell(options.format, ctx)
   const share = getNumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
   const rows: string[][] = []
   const walk = (items: readonly Sized[], trail: readonly string[]) => {

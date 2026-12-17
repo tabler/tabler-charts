@@ -13,6 +13,7 @@ export type {
   ChartType,
   ContextOptions,
   CrosshairOptions,
+  PlainCells,
   RenderContext,
   RenderResult,
   ResolvedLegend,
