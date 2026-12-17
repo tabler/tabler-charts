@@ -1412,6 +1412,11 @@
   grid-template-columns: var(--tc-legend-column) minmax(0, 1fr);
 }
 
+/* In its own column also before the chart is there: the legend plugin measures it then. */
+:where([data-tabler-legend="end"]) > .tc-legend {
+  grid-column: 2;
+}
+
 :where([data-tabler-legend]) > :not(.tc-legend, svg.tc-chart) {
   grid-column: 1 / -1;
 }

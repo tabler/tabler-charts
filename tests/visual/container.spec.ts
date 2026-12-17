@@ -88,3 +88,44 @@ test('a legend that moves below a narrow chart keeps the keyboard focus', async 
     await expect(entry).toBeFocused()
   }
 })
+
+for (const position of ['right', 'left', 'auto']) {
+  test(`a chart has its width next to a long legend from the first render, ${position}`, async ({
+    page,
+  }) => {
+    await page.goto('/sandbox.html')
+    await page.locator('body[data-ready]').waitFor({ state: 'attached' })
+    const widths = await page.evaluate((side) => {
+      const { tc } = window as unknown as {
+        tc: { line: object; Chart: new (el: Element, config: object) => { render(): void } }
+      }
+      const name = 'A very long name of a series that wraps onto several lines in a legend'
+      return [400, 900].map((width) => {
+        const el = document.createElement('div')
+        el.style.width = `${width}px`
+        document.body.append(el)
+        const chart = new tc.Chart(el, {
+          type: tc.line,
+          height: 200,
+          animate: false,
+          legend: { position: side },
+          data: {
+            labels: ['a', 'b'],
+            series: [
+              { name: 'One', values: [1, 2] },
+              { name, values: [2, 1] },
+            ],
+          },
+        })
+        const svg = () => el.querySelector('svg.tc-chart') as SVGSVGElement
+        const first = [svg().getAttribute('width'), svg().getBoundingClientRect().width]
+        chart.render()
+        return [...first, svg().getAttribute('width')]
+      })
+    }, position)
+    for (const [first, drawn, second] of widths) {
+      expect(first).toBe(second)
+      expect(Math.round(Number(drawn))).toBe(Number(first))
+    }
+  })
+}
