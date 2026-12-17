@@ -1,6 +1,6 @@
 import type { ChartType, LegendItem, RenderContext } from '../chart.ts'
 import { axis, bandTicks, thinTicks } from '../components/axis.ts'
-import { formatDetail, formatNumber, type Locale, type NumberFormat } from '../format.ts'
+import { formatDetail, type Locale, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, round } from '../layout.ts'
 import { band } from '../scales/band.ts'
@@ -274,7 +274,7 @@ function heatmapLegend(options: HeatmapOptions): LegendItem[] {
   const { ranges } = options
   if (ranges?.length) {
     // The legend is asked with the whole config, so the names follow its locale.
-    const value = formatNumber(options.format, (options as { locale?: Locale }).locale)
+    const value = formatDetail(options.format, (options as { locale?: Locale }).locale)
     return ranges.map((range, index) => ({
       key: rangeKey(range, index),
       name:

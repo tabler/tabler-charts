@@ -1,12 +1,6 @@
 import type { ChartType, DataTable, LegendItem, RenderContext, TableContext } from '../chart.ts'
 import { axis, axisSize, type Tick, thinTicks } from '../components/axis.ts'
-import {
-  type DateFormat,
-  formatDate,
-  formatDetail,
-  formatNumber,
-  type NumberFormat,
-} from '../format.ts'
+import { type DateFormat, formatDate, formatDetail, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import {
   estimateTextWidth,
@@ -245,7 +239,6 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
   const levels = Math.min(64, Math.max(1, Math.floor(finite(options.levels) ?? 4)))
   const series = seriesOf(options.data)
   const visible = series.filter((s) => !ctx.hidden.has(keyOf(s)))
-  const value = formatNumber(options.format, locale)
   const detail = formatDetail(options.format, locale)
   const dates = { timeZone: 'UTC' as const }
   const title = formatDate(
@@ -298,8 +291,8 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
   const showY = options.y?.show !== false && count > 0
   const scale = options.scale !== false && count > 0
   const scaleText = typeof options.scale === 'object' ? options.scale : {}
-  const low = scaleText.low ?? (stops ? value(lo) : 'Less')
-  const high = scaleText.high ?? (stops ? value(hi) : 'More')
+  const low = scaleText.low ?? (stops ? detail(lo) : 'Less')
+  const high = scaleText.high ?? (stops ? detail(hi) : 'More')
   // Day 3 (4 January 1970) was a Sunday: the row's weekday, on a date of that weekday.
   const rowLabels = Array.from({ length: 7 }, (_, r) => dayName(dateOf(3 + ((weekStart + r) % 7))))
   const left = showY

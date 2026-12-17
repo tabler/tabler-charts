@@ -80,6 +80,48 @@ describe('formatTicks()', () => {
     expect(formatTicks(500_000, { notation: 'compact' }, 'en-US')(1_500_000)).toBe('1.5M')
   })
 
+  test('compact ticks keep the digits that tell them apart', () => {
+    const compact = { notation: 'compact' } as const
+    expect(axis(10_000, 11_000, 5, compact)).toEqual([
+      '10K',
+      '10.2K',
+      '10.4K',
+      '10.6K',
+      '10.8K',
+      '11K',
+    ])
+    expect(axis(1_000_000, 1_001_000, 2, compact)).toEqual(['1M', '1.0005M', '1.001M'])
+    // Axes that were right stay as they are.
+    expect(axis(0, 2_000_000, 4, compact)).toEqual(['0', '500K', '1M', '1.5M', '2M'])
+    expect(axis(-1000, 1000, 4, compact)).toEqual(['-1K', '-500', '0', '500', '1K'])
+    // Digits the page asks for win.
+    expect(axis(10_000, 10_400, 2, { ...compact, maximumFractionDigits: 0 })).toEqual([
+      '10K',
+      '10K',
+      '10K',
+    ])
+  })
+
+  test('two neighbouring ticks never read the same, in any built-in notation', () => {
+    const formats: NumberFormat[] = [
+      {},
+      { notation: 'compact' },
+      { notation: 'compact', compactSymbols: true },
+      { notation: 'compact', style: 'currency', currency: 'USD' },
+      { notation: 'compact', style: 'percent' },
+      { compactSymbols: ['k', 'M'], prefix: '~', suffix: '/h' },
+    ]
+    for (const format of formats)
+      for (const from of [-12_345_678, -990, 0, 0.5, 980, 10_100, 99_700, 1_234_500, 8.1e9])
+        for (const span of [0.004, 0.7, 13, 420, 60_000, 3.3e6])
+          for (const locale of ['en-US', 'pl-PL', 'ja-JP', 'hi-IN']) {
+            if (Math.abs(from) / span > 1e9) continue
+            const fmt = formatTicks(tickStep(from, from + span, 5), format, locale)
+            const labels = ticks(from, from + span, 5).map(fmt)
+            expect(new Set(labels).size, `${locale} ${from} ${span} ${labels}`).toBe(labels.length)
+          }
+  })
+
   test('formats floating point noise around zero as zero', () => {
     expect(formatTicks(0.1, undefined, 'en-US')(-1e-17)).toBe('0.0')
   })

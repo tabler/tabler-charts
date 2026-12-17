@@ -176,15 +176,14 @@ export function stepPrecision(step: number): number {
   return Math.max(0, -Math.floor(Math.log10(abs) + 1e-9))
 }
 
-function hasPrecision(options: NumberFormatOptions): boolean {
-  return (
-    digitsOf(options) || !!options.compactSymbols || (options.notation ?? 'standard') !== 'standard'
-  )
-}
+/** Power of ten a number starts at: `3` for 1000 to 9999. */
+const magnitude = (value: number): number => Math.floor(Math.log10(Math.abs(value)) + 1e-9)
+
 /**
  * Create a formatter for axis ticks `step` apart. Unless `format` sets its
  * own precision, every tick gets the same number of fraction digits, derived
- * from the step (`0, 0.5, 1` → `0.0, 0.5, 1.0`).
+ * from the step (`0, 0.5, 1` → `0.0, 0.5, 1.0`). Compact numbers get the
+ * digits that tell two ticks apart, and no more (`10K, 10.2K, 10.4K`).
  */
 export function formatTicks(
   step: number,
@@ -193,7 +192,17 @@ export function formatTicks(
 ): (value: number) => string {
   if (typeof format === 'function') return format
   const options = format ?? {}
-  if (hasPrecision(options)) return formatNumber(options, locale)
+  if (compactOf(options) && !digitsOf(options) && step) {
+    // Down to the digit the step changes; three at least, like a value read alone.
+    return (value) => {
+      const digits = value ? magnitude(value) - magnitude(step) + 1 : 0
+      const maximumSignificantDigits = Math.min(21, Math.max(3, digits || 0))
+      return formatNumber({ ...options, maximumSignificantDigits }, locale)(value)
+    }
+  }
+  if (digitsOf(options) || (options.notation ?? 'standard') !== 'standard') {
+    return formatNumber(options, locale)
+  }
 
   let digits = stepPrecision(step)
   if (options.style === 'percent') digits = Math.max(0, digits - 2)

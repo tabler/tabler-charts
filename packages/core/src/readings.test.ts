@@ -108,6 +108,36 @@ describe('a compact format keeps three digits in the tooltip and the table', () 
     expect(row(chart)).toEqual(['25K', '100%'])
   })
 
+  test.each(['bar', 'heatmap', 'scatter'])(
+    'a label on a mark of a %s reads like its tooltip',
+    (name) => {
+      // (Room over the bars.)
+      const room = name === 'bar' ? { y: { format, max: 30_000 } } : {}
+      const chart = make({ type: types[name], ...samples[name], ...room, valueLabels: true })
+      const labels = [...chart.element.querySelectorAll('.tc-value-label')].map(
+        (t) => t.textContent,
+      )
+      expect(labels[0]).toBe('24.8K')
+    },
+  )
+
+  test('a label is shorter where the cell has no room for more digits', () => {
+    const labels = Array.from({ length: 12 }, (_, i) => `${i}`)
+    const values = labels.map(() => N)
+    const data = { labels, series: [{ name: 'A', values }] }
+    const chart = make({ type: types.heatmap, data, format, valueLabels: true, width: 440 })
+    const texts = [...chart.element.querySelectorAll('.tc-value-label')].map((t) => t.textContent)
+    expect(texts).toEqual(values.map(() => '25K'))
+  })
+
+  test('the value at the pointer has the precision of a pixel', () => {
+    const data = { labels: ['x', 'y'], series: [{ name: 'A', values: [10_100, 10_900] }] }
+    const chart = make({ type: types.line, data, y: { format }, crosshair: { value: true } })
+    const read = new Set<string | undefined>()
+    for (let y = 100; y < 110; y++) read.add(chart.interaction?.hitTest(200, y)?.cursor?.text)
+    expect(read.size).toBe(10)
+  })
+
   test('the number drawn inside a donut and on a tile stays short', () => {
     const texts = (chart: Chart<object>) =>
       [...chart.element.querySelectorAll('svg.tc-chart text')].map((text) => text.textContent)

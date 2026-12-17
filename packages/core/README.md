@@ -139,7 +139,7 @@ new Chart('#chart', {
 
 Series on `y2` stay out of stacks (their bars stand beside the stack), and the grid lines follow `y`. Line, area and vertical bar charts.
 
-A number `format` is `Intl.NumberFormat` options or a function. `notation: 'compact'` shortens long numbers in the locale's words ("1.1M", "1,1 mln" in Polish); `compactSymbols` writes suffixes of your own in the locale's separators instead:
+A number `format` is `Intl.NumberFormat` options or a function. `notation: 'compact'` shortens long numbers in the locale's words ("1.1M", "1,1 mln" in Polish); `compactSymbols` writes suffixes of your own in the locale's separators instead. An axis adds the digits that tell its ticks apart ("10.2K", "10.4K"), unless the format sets its own (`maximumFractionDigits`):
 
 ```js
 y: { format: { notation: 'compact', compactSymbols: true } }            // 1K, 1,1M, 2,5B in pl-PL

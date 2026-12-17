@@ -11,7 +11,7 @@
  */
 import type { ChartConfig, RenderContext } from '../chart.ts'
 import type { PostStep } from '../features.ts'
-import { formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
+import { formatDetail, formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { estimateTextWidth, type Rect, round } from '../layout.ts'
 import { h, type VNode } from '../vnode.ts'
@@ -96,13 +96,16 @@ export function valueLabels(
   const cell = spec?.marks === 'cell'
   // Colors that show a value are not those of the series: a badge leaves them.
   const scaled = spec?.scaled?.(config as never)
-  const format = options.format
-    ? formatNumber(options.format, locale)
+  // (`spec.format`: as the tooltip writes it, or shorter where that does not fit.)
+  const formats = options.format
+    ? [formatNumber(options.format, locale)]
     : pie
-      ? (v: number) =>
-          getNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(v)
+      ? [
+          (v: number) =>
+            getNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(v),
+        ]
       : spec?.format
-        ? formatNumber(spec.format(config), locale)
+        ? [formatDetail, formatNumber].map((write) => write(spec.format?.(config), locale))
         : undefined
   // Numbers have no descenders: one em is their height, with room to spare.
   // A badge adds room around them.
@@ -137,12 +140,18 @@ export function valueLabels(
   }
 
   const placed: Placed[] = []
-  items.forEach(([key, item, hit], n) => {
+  /** Write a value in a format; `false` when there is no room for it. */
+  const place = (
+    [key, item, hit]: [string, HitItem, Hit],
+    n: number,
+    format?: (value: number) => string,
+  ): boolean => {
     const { area } = hit
-    if (!pie && !item.box && options.points !== 'all' && last.get(item.seriesIndex) !== n) return
+    if (!pie && !item.box && options.points !== 'all' && last.get(item.seriesIndex) !== n)
+      return true
     const { box, outside } = item
     // Nothing to label: the point, or all of the bar, is past the axis.
-    if (outside && !(box?.width && box.height)) return
+    if (outside && !(box?.width && box.height)) return true
     const value = markedOf(item) as number
     const share = value / (total || 1)
     const text = format ? format(pie ? share : value) : item.text
@@ -220,6 +229,10 @@ export function valueLabels(
       candidates.find((p) => fits(p)) ??
       (options.overMarks && !box && !pie ? candidates.find((p) => fits(p, true)) : undefined)
     if (spot) placed.push(spot)
+    return !!spot
+  }
+  items.forEach((entry, n) => {
+    ;(formats ?? [undefined]).some((format) => place(entry, n, format))
   })
 
   if (!placed.length) return null
