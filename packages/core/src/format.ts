@@ -194,10 +194,17 @@ export function formatTicks(
   const options = format ?? {}
   if (compactOf(options) && !digitsOf(options) && step) {
     // Down to the digit the step changes; three at least, like a value read alone.
+    // (One formatter per count of digits: an axis has a few, the pointer reads it often.)
+    const formats = new Map<number, (value: number) => string>()
     return (value) => {
       const digits = value ? magnitude(value) - magnitude(step) + 1 : 0
       const maximumSignificantDigits = Math.min(21, Math.max(3, digits || 0))
-      return formatNumber({ ...options, maximumSignificantDigits }, locale)(value)
+      let format = formats.get(maximumSignificantDigits)
+      if (!format) {
+        format = formatNumber({ ...options, maximumSignificantDigits }, locale)
+        formats.set(maximumSignificantDigits, format)
+      }
+      return format(value)
     }
   }
   if (digitsOf(options) || (options.notation ?? 'standard') !== 'standard') {
