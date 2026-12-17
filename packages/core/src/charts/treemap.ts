@@ -8,7 +8,7 @@ import { type ClassValue, h } from '../vnode.ts'
 import { numberCell } from './cell.ts'
 import { cleanData, finite, isRecord, list, named } from './clean.ts'
 import { fit } from './fit.ts'
-import { type HeatScale, heatScale } from './heat.ts'
+import { type HeatScale, heatScale, stopsOf } from './heat.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
 /** A tile of a treemap, or a group of them. */
@@ -110,13 +110,16 @@ function sized(nodes: readonly TreemapNode[]): Sized[] {
 /** The chart model of a treemap: its options, with every node's size worked out. */
 export type TreemapModel = TreemapOptions & { sized: Sized[] }
 
-/** The stops of the `colors` scale, when there are enough of them. */
-const stopsOf = (options: TreemapOptions): readonly string[] | undefined =>
-  Array.isArray(options.colors) && options.colors.length >= 2 ? options.colors : undefined
+/**
+ * The `colors` scale, when there is one. Tiles show sizes, which have no sign:
+ * `'diverging'` is not for them.
+ */
+const colorsOf = ({ colors }: TreemapOptions): readonly string[] | undefined =>
+  Array.isArray(colors) ? stopsOf(colors) : undefined
 
 /** Whether the tiles are colored by their value, not by their group. */
 const byValue = (options: TreemapOptions): boolean =>
-  options.colorBy === 'value' || stopsOf(options) !== undefined
+  options.colorBy === 'value' || colorsOf(options) !== undefined
 
 /** The color scale of a treemap shaded by value, over every tile (hidden ones too, so it stays put). */
 function scale(options: TreemapModel): (v: number) => ReturnType<HeatScale['paint']> {
@@ -129,10 +132,8 @@ function scale(options: TreemapModel): (v: number) => ReturnType<HeatScale['pain
   }
   walk(options.sized)
   const { position, paint } = heatScale(
-    finite(options.min) ?? 0,
-    finite(options.max) ?? largest,
-    finite(options.mid),
-    stopsOf(options),
+    { ...options, colors: colorsOf(options) },
+    [0, largest],
     FLOOR,
   )
   return (v) => paint(position(v))

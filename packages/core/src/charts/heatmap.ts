@@ -20,6 +20,7 @@ import {
 import { cleanData, cleanSeries } from './clean.ts'
 import { categoryLabels } from './dates.ts'
 import { axisFrame } from './frame.ts'
+import { EMPTY, heatScale, shade, stopsOf } from './heat.ts'
 
 /** A band of values drawn in one color, with its own legend entry. */
 export interface HeatmapRange {
@@ -50,13 +51,13 @@ export interface HeatmapOptions {
   ranges?: readonly HeatmapRange[]
   /**
    * A continuous scale through two or more colors (any CSS color, including
-   * `var(--tc-…)`), from `min` to `max`. For values around a reference
-   * point, use two hues with a neutral middle, e.g.
-   * `['var(--tc-color-1)', 'var(--tc-grid-color)', 'var(--tc-color-8)']`.
-   * Values that could inject CSS are ignored, as for series colors.
+   * `var(--tc-…)`), from `min` to `max`. `'diverging'` is two hues around a
+   * neutral middle, for values with a sign (changes, balances): the middle
+   * sits on `mid`, `0` by default, and the two ends are equally far from it
+   * unless `min` or `max` is set. Values that could inject CSS are ignored, as for series colors.
    */
-  colors?: readonly string[]
-  /** Value placed on the middle color of `colors` (e.g. `0` for changes). Defaults to halfway. */
+  colors?: 'diverging' | readonly string[]
+  /** Value placed on the middle color of `colors` (e.g. `0` for changes). Defaults to `0` for `'diverging'`, else halfway. */
   mid?: number
   /**
    * `'series'` shades every row in its own palette color (with a legend of
@@ -79,12 +80,6 @@ export interface HeatmapOptions {
 
 /** Share of the full color at the minimum, so zero still reads as a value, not a gap. */
 const FLOOR = 0.08
-
-const EMPTY = 'var(--tc-heat-empty,var(--tc-grid-color))'
-
-/** Cell color at `share` (0…1) of the way from the empty shade to `color`. */
-const shade = (share: number, color = 'var(--tc-heat-color,var(--tc-color-1))'): string =>
-  `color-mix(in oklab,${color} ${round(share * 100)}%,${EMPTY})`
 
 /** Legend key of a range. */
 const rangeKey = (range: HeatmapRange, index: number): string => range.name ?? `range-${index + 1}`
@@ -114,24 +109,10 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   // Color domain.
   const all = options.data.series.flatMap((s) => s.values)
   const [dataMin, dataMax] = extent(all) ?? [0, 1]
-  const lo = options.min ?? Math.min(0, dataMin)
-  const hi = options.max ?? dataMax
-  /** Position of a value in the domain, 0…1 (through `mid` for a scale with a middle). */
-  const position = (v: number) => {
-    const { mid } = options
-    let t: number
-    if (mid !== undefined && options.colors && lo < mid && mid < hi) {
-      t = v <= mid ? ((v - lo) / (mid - lo)) * 0.5 : 0.5 + ((v - mid) / (hi - mid)) * 0.5
-    } else {
-      t = hi > lo ? (v - lo) / (hi - lo) : v > lo ? 1 : 0
-    }
-    return Math.min(1, Math.max(0, t))
-  }
-  const share = (v: number) => FLOOR + (1 - FLOOR) * position(v)
+  const scale = heatScale(options, [Math.min(0, dataMin), dataMax], FLOOR)
 
   const ranges = options.ranges?.length ? options.ranges : undefined
-  const stops = !ranges && options.colors && options.colors.length >= 2 ? options.colors : undefined
-  const bySeries = !ranges && !stops && options.colorBy === 'series'
+  const bySeries = !ranges && !scale.stops && options.colorBy === 'series'
   // Rows hidden from the legend (rows are legend entries when colored by series).
   const rows = bySeries
     ? options.data.series.filter((s) => !ctx.hidden.has(seriesKey(s)))
@@ -146,24 +127,10 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
       if (!range || ctx.hidden.has(rangeKey(range, index))) return { color: EMPTY, empty: true }
       return { style: { '--tc-cell-fill': range.color }, color: range.color }
     }
-    if (stops) {
-      const at = position(v) * (stops.length - 1)
-      const k = Math.min(stops.length - 2, Math.floor(at))
-      const u = round((at - k) * 100)
-      const from = stops[k] as string
-      const color =
-        u <= 0
-          ? from
-          : u >= 100
-            ? (stops[k + 1] as string)
-            : `color-mix(in oklab,${stops[k + 1]} ${u}%,${from})`
-      return { style: { '--tc-cell-fill': color }, color }
-    }
-    const pct = share(v)
-    return {
-      style: `--tc-heat:${round(pct * 100)}%`,
-      color: bySeries ? shade(pct, slotColor(row, slot(row))) : shade(pct),
-    }
+    const painted = scale.paint(scale.position(v))
+    if (!bySeries) return painted
+    const share = FLOOR + (1 - FLOOR) * scale.position(v)
+    return { ...painted, color: shade(share, slotColor(row, slot(row))) }
   }
 
   // Margins for the labels, then one band per column and per row.
@@ -321,7 +288,7 @@ function heatmapLegend(options: HeatmapOptions): LegendItem[] {
       color: range.color,
     }))
   }
-  if (options.colors && options.colors.length >= 2) return []
+  if (stopsOf(options.colors)) return []
   return options.colorBy === 'series' ? seriesLegend(options.data) : []
 }
 
@@ -329,7 +296,7 @@ function heatmapLegend(options: HeatmapOptions): LegendItem[] {
  * Heatmap: a grid of cells, one row per series and one column per label,
  * shaded from light to the full color by value (a single hue, so it reads
  * as magnitude). Set the hue with `--tc-heat-color`, or color the cells by
- * `ranges` of values, a `colors` scale (with a `mid` for diverging data),
+ * `ranges` of values, a `colors` scale (`'diverging'` for values with a sign),
  * or one palette color per row with `colorBy: 'series'`.
  *
  * ```ts
