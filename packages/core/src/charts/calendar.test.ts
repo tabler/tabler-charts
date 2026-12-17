@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest'
-import { buildChart, type ChartConfig, chartToString, resolveSize } from '../chart.ts'
+import {
+  buildChart,
+  type ChartConfig,
+  chartToString,
+  resolveLegend,
+  resolveSize,
+} from '../chart.ts'
 import type { Interaction } from '../interaction.ts'
 import { chartInteraction, findByClass, highlightOf, renderOf, tableOf } from '../test-utils.ts'
 import { h } from '../vnode.ts'
@@ -152,11 +158,33 @@ describe('calendar', () => {
     expect(tableOf(base, 1)?.total).toBe(4)
   })
 
+  test('days out of the range take no part: not in the shades, the sums or the table', () => {
+    const inside = [
+      { date: '2026-10-05', value: 5 },
+      { date: '2026-10-06', value: 10 },
+    ]
+    const outside = [
+      { date: '2025-01-01', value: 1000 },
+      { date: '2026-11-20', value: -50 },
+    ]
+    const range = { from: '2026-10-05', to: '2026-10-11' }
+    const config = { ...base, data: [...outside, ...inside], ...range }
+    expect(cells(render(config))).toEqual(cells(render({ ...config, data: inside })))
+    expect(tableOf(config, 100)).toEqual(tableOf({ ...config, data: inside }, 100))
+    expect(tableOf(config, 100)?.rows).toEqual([
+      ['Oct 5, 2026', '5'],
+      ['Oct 6, 2026', '10'],
+    ])
+    expect(tableOf(config, 1)?.total).toBe(2)
+    const weeks = { ...base, data: [...outside.slice(0, 1), ...inside], weeks: 2 }
+    expect(tableOf(weeks, 100)?.rows).toHaveLength(2)
+  })
+
   test('takes a plain list of days, with no legend', () => {
     const config = { ...base, data: [{ date: '2026-10-05', value: 1 }] }
-    expect(calendar.legend?.(config)).toEqual([])
+    expect(resolveLegend(config).items).toEqual([])
     expect(cells(render(config))).toHaveLength(1)
-    expect(calendar.legend?.(base).map((i) => i.name)).toEqual(['Commits', 'Reviews'])
+    expect(resolveLegend(base).items.map((i) => i.name)).toEqual(['Commits', 'Reviews'])
   })
 
   test('more than a year is split into bands of twelve months, named by their years', () => {
