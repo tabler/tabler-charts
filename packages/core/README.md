@@ -16,8 +16,6 @@ Zero-dependency SVG charts styled with CSS: the engine, every chart type, the pl
   </picture>
 </p>
 
-> 🚧 **Pre-release.** Not on npm yet; the API may still change.
-
 ```bash
 npm install @tabler/charts
 ```
