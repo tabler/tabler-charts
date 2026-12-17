@@ -275,7 +275,7 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
       // Binary search the first point within reach on x, then scan the window.
       let lo = 0
       let hi = placed.length
-      const reach = HIT_RADIUS + rMax
+      const reach = HIT_RADIUS + Math.max(radius, rMax)
       while (lo < hi) {
         const mid = (lo + hi) >> 1
         if ((placed[mid] as Placed).cx < px - reach) lo = mid + 1
@@ -290,7 +290,11 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
         // Not a point out of sight (the keyboard still walks it).
         if (Math.hypot(p.cx - at.x.at, p.cy - at.y.at) > p.r) continue
         const distance = Math.hypot(p.cx - px, p.cy - py) - p.r
-        if (distance < bestDistance && distance <= HIT_RADIUS) {
+        if (distance > HIT_RADIUS) continue
+        // Of bubbles on top of each other the smallest is meant: the large one shows around it.
+        const other = placed[best]
+        const both = other && distance <= 0 && bestDistance <= 0
+        if (both && p.r !== other.r ? p.r < other.r : distance < bestDistance) {
           best = i
           bestDistance = distance
         }
