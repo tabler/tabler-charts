@@ -58,7 +58,7 @@ jobs:
           # Workload identity federation: the rule matches only pull_request runs
           # in tabler/tabler-charts. These are identifiers, not secrets.
           ANTHROPIC_ORGANIZATION_ID: 2a8ad898-a9d7-48df-a519-5288c9c6d084
-          ANTHROPIC_FEDERATION_RULE_ID: fdrl_01AGxmAiqEVeGQBnrK6NUqCq
+          ANTHROPIC_FEDERATION_RULE_ID: fdrl_014ENzPCkX8XCaX4msC47z2P
           ANTHROPIC_SERVICE_ACCOUNT_ID: svac_01KPDxehmcyTJQH4GHyZUnnA
           ANTHROPIC_WORKSPACE_ID: wrkspc_01KcRvEPURtBi54r8tXN9J3V
         run: |
