@@ -241,7 +241,7 @@ new Chart('#visits', {
 
 Regions take one hue from the empty shade to the full color (`--tc-heat-color` and `--tc-heat-empty`, as heatmap cells do), or a scale through `colors`. Countries too small for a shape are drawn as a dot when they have a value. `--tc-map-marker-color` and `--tc-map-line-color` color the markers and the lines. The `click` event gives the region code in `hit.region` (or the marker's name in `hit.marker`).
 
-`zoom: true` lets the map be magnified with its buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys, and dragged around; `zoom: { max: 16, wheel: false }` sets the limit and leaves the wheel to the page. The part in sight is the `view` option (`{ x, y, scale }` in the coordinates of the map file): zooming writes it, and you can set it to start on a part of the map, or `chart.update({ view: undefined })` to show all of it again. The view and the selection of the reader stay when you call `chart.setConfig()` again, until you give another value than the last time.
+`zoom: true` lets the map be magnified with its buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys, and dragged around; `zoom: { max: 16, wheel: false }` sets the limit and leaves the wheel to the page. An arrow key that reaches a region out of sight moves the map to it. The part in sight is the `view` option (`{ x, y, scale }` in the coordinates of the map file): zooming writes it, and you can set it to start on a part of the map, or `chart.update({ view: undefined })` to show all of it again. The view and the selection of the reader stay when you call `chart.setConfig()` again, until you give another value than the last time.
 
 `select: 'single'` or `'multiple'` lets a click (or Enter on the region the keyboard is on) select regions; a click on a selected region takes it out. The codes are the `selected` option, and `onSelect(selected, code)` is called when they change. `.tc-region-selected` styles the outline.
 
@@ -289,6 +289,8 @@ new Chart('#el', { type: bar, data }) // only the line is labelled
 The shares on the slices of a `pie` or `donut` are white with a dark halo in both themes. Over a palette of pale slices, set `--tc-slice-value-color` and `--tc-slice-value-halo`.
 
 A chart type of your own gets labels from its hits like the built-in ones. Its `valueLabels` says what its marks are, when not bars or points (`{ marks: 'slice' }` for shares inside slices, `{ marks: 'cell' }` for values in the middle of cells), and where its number format is (`{ format: (options) => options.format }`). A hit item with a `box` is a bar, with its `x` and `y` at the end it grows to; `stacked: true` on the item makes it a segment of a stack, with its label in the middle.
+
+Pointing at a legend entry fades every mark of another entry. A mark belongs to the entry in its color slot (`tc-series-{n}`). When the legend of your type lists something else, such as ranges of values, put the key of the entry on the mark (`data-entry`) and on its hit item (`entry`, for the value label). An empty key is a mark that several entries share: it never fades.
 
 ### Right to left
 

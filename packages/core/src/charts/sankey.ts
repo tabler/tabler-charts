@@ -166,11 +166,10 @@ function graph(data: SankeyData, hidden: ReadonlySet<string>, justify: boolean) 
     return found
   }
   const declared = new Map((data.nodes ?? []).map((n) => [n.name, n]))
+  const entryOf = entries(data)
   /** A legend key hides every node of its color, see `sankeyLegend`. */
-  const isHidden = (name: string) => {
-    const n = declared.get(name)
-    return hidden.has(name) || (n?.color !== undefined && hidden.has(legendKey(data, n.color)))
-  }
+  const isHidden = (name: string) =>
+    hidden.has(name) || hidden.has(entryOf(declared.get(name) ?? { name }))
   const links: Link[] = []
   data.links.forEach((link, index) => {
     if (link.from === link.to || isHidden(link.from) || isHidden(link.to)) return
@@ -223,9 +222,16 @@ function graph(data: SankeyData, hidden: ReadonlySet<string>, justify: boolean) 
   return { nodes, links, columns: last + 1 }
 }
 
-/** Key of the legend entry of `color`: the first node that wears it. */
-const legendKey = (data: SankeyData, color: string): string =>
-  (data.nodes ?? []).find((n) => n.color === color)?.name ?? color
+/**
+ * The key of a node's legend entry: the first node that wears its color. A
+ * node without a color has no entry, and goes by its own name.
+ */
+function entries(data: SankeyData): (node: SankeyNode) => string {
+  const first = new Map<string, string>()
+  for (const { name, color } of data.nodes ?? [])
+    if (color && !first.has(color)) first.set(color, name)
+  return ({ name, color }) => (color && first.get(color)) || name
+}
 
 function layout(options: SankeyOptions, ctx: RenderContext): Layout {
   const { width, height, fontSize, locale } = ctx
@@ -374,6 +380,7 @@ function renderSankey(options: SankeyOptions, ctx: RenderContext): RenderResult 
   const { nodes, links, plot, nodeWidth, labels } = layout(options, ctx)
   const drawn = links.filter((link) => link.data.value > 0)
   const formatValue = formatDetail(options.format, ctx.locale)
+  const entryOf = entries(options.data)
 
   const nodeMark = (n: Node): Highlight => ({
     kind: 'halo',
@@ -392,6 +399,7 @@ function renderSankey(options: SankeyOptions, ctx: RenderContext): RenderResult 
     name: `${link.source.data.name} ${ctx.rtl ? '←' : '→'} ${link.target.data.name}`,
     seriesIndex: link.index,
     color: colorOf(link.source),
+    entry: entryOf(link.source.data),
     value: link.data.value,
     text: formatValue(link.data.value),
     x: (link.source.x + nodeWidth + link.target.x) / 2,
@@ -402,6 +410,7 @@ function renderSankey(options: SankeyOptions, ctx: RenderContext): RenderResult 
       name: n.data.name,
       seriesIndex: links.length + n.index,
       color: colorOf(n),
+      entry: entryOf(n.data),
       value: n.value,
       // The node has its value under its name: value labels are for the flows.
       marked: null,
@@ -465,6 +474,7 @@ function renderSankey(options: SankeyOptions, ctx: RenderContext): RenderResult 
         h('path', {
           key: `${link.source.data.name}→${link.target.data.name}#${link.index}`,
           class: ['tc-series', `tc-series-${link.source.slot}`, 'tc-sankey-link'],
+          'data-entry': entryOf(link.source.data),
           style: { '--tc-series-color': link.source.data.color },
           d: linkPath(link, nodeWidth),
         }),
@@ -479,6 +489,7 @@ function renderSankey(options: SankeyOptions, ctx: RenderContext): RenderResult 
           {
             key: n.data.name,
             class: ['tc-series', `tc-series-${n.slot}`],
+            'data-entry': entryOf(n.data),
             'data-series': n.data.name,
             style: { '--tc-series-color': n.data.color },
           },

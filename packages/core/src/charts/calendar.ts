@@ -381,7 +381,7 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
       const v = byDay[k]?.get(day) ?? null
       return {
         // Several series share the cell, which shows their sum.
-        ...(visible.length > 1 ? { marked: k ? null : (totals.get(day) ?? null) } : {}),
+        ...(visible.length > 1 ? { marked: k ? null : (totals.get(day) ?? null), entry: '' } : {}),
         name: s.name,
         seriesIndex: series.indexOf(s),
         value: v,

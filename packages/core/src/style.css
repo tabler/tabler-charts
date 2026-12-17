@@ -1235,11 +1235,11 @@
 /* Series focus: pointing at a legend entry (or reaching it with the keyboard)
    fades every other series. No specificity, so marks with transitions of their
    own keep them (and only skip the fade). */
-:where(.tc-chart .tc-series) {
+:where(.tc-chart .tc-series, .tc-chart [data-entry]) {
   transition: opacity var(--tc-duration-fast) var(--tc-easing);
 }
 
-.tc-chart[data-focus] .tc-series:not(.tc-series-focus) {
+.tc-chart[data-focus] :is(.tc-series, [data-entry]):not(.tc-series-focus) {
   opacity: var(--tc-fade-opacity);
 }
 
