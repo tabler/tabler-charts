@@ -60,6 +60,10 @@ _Avoid_: symbol, point shape (for the drawn thing)
 The small drawing that stands for a series in a legend or tooltip entry: a dot, a marker or a short line, in the style of the series.
 _Avoid_: legend icon, bullet, key
 
+**Legend entry**:
+What the legend lists, hides and highlights as one: a series, a slice, a range of values or a color, with a key. A mark belongs to one entry, or is shared by several, whatever its color slot.
+_Avoid_: legend item, series (for a range or a color)
+
 **Built-in chart type**:
 A chart type that ships with the library, with its own entry point, a component in each framework adapter and a size budget; the opposite of a chart type a user writes.
 _Avoid_: default type, core type

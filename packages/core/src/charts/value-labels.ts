@@ -37,6 +37,7 @@ const GAP = 4
 interface Placed {
   key: string
   series: number
+  entry: string | undefined
   color: string | undefined
   text: string
   x: number
@@ -158,6 +159,7 @@ export function valueLabels(
       return {
         key,
         series: item.seriesIndex,
+        entry: item.entry,
         color,
         text,
         x,
@@ -238,7 +240,7 @@ export function valueLabels(
       return badge
         ? h(
             'g',
-            { key: p.key, class: ['tc-value-badge', ...series], style },
+            { key: p.key, class: ['tc-value-badge', ...series], style, 'data-entry': p.entry },
             h('rect', {
               class: 'tc-value-badge-box',
               x: round(-p.width / 2),
@@ -253,6 +255,7 @@ export function valueLabels(
             key: p.key,
             class: ['tc-value-label', ...series, p.inside && 'tc-value-label-inside'],
             style,
+            'data-entry': p.entry,
           })
     }),
   )

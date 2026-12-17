@@ -8,6 +8,11 @@ export interface HitItem {
   seriesIndex: number
   /** Custom series color, if one was set. */
   color?: string
+  /**
+   * Key of the legend entry the mark belongs to, when that is not the one of
+   * its series (`seriesIndex`); `''` for a mark that several entries share.
+   */
+  entry?: string
   value: number | null
   /**
    * What a value label writes on the mark, when that is not `value`: the sum
