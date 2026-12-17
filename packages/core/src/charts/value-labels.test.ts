@@ -7,6 +7,7 @@ import {
   type RenderResult,
 } from '../chart.ts'
 import { features } from '../features.ts'
+import { world } from '../maps/world.ts'
 import '../line.ts'
 import '../value-labels.ts'
 import { bar } from './bar.ts'
@@ -16,6 +17,7 @@ import { candlestick } from './candlestick.ts'
 import { funnel } from './funnel.ts'
 import { heatmap } from './heatmap.ts'
 import { line } from './line.ts'
+import { map } from './map.ts'
 import { donut, pie } from './pie.ts'
 import { sankey } from './sankey.ts'
 import { scatter } from './scatter.ts'
@@ -48,6 +50,24 @@ const render = (config: Record<string, unknown>) =>
   )
 
 describe('value labels', () => {
+  test('every region of a map gets its value', () => {
+    const data = { PL: 5, AU: 9, US: 3 }
+    expect(valueLabels(render({ type: map, map: world, data })).map((l) => l.text)).toEqual([
+      '5',
+      '9',
+      '3',
+    ])
+  })
+
+  test('the flows of a sankey get their value, not the nodes, which show theirs', () => {
+    const links = [
+      { from: 'A', to: 'X', value: 5 },
+      { from: 'B', to: 'X', value: 2 },
+    ]
+    const found = valueLabels(render({ type: sankey, data: { links } }))
+    expect(found.map((l) => l.text).sort()).toEqual(['2', '5'])
+  })
+
   test('bars get their value at their end, negative ones below it', () => {
     const svg = render({
       type: bar,
@@ -467,7 +487,10 @@ describe('value labels read their mark from the hit', () => {
       { name: 'A', color: '#f0f' },
       { name: 'B', color: '#0ff' },
     ]
-    const links = [{ from: 'A', to: 'B', value: 5 }]
+    const links = [
+      { from: 'A', to: 'B', value: 5 },
+      { from: 'B', to: 'C', value: 4 },
+    ]
     const flows = badges({ type: sankey, data: { nodes, links } })
     expect(flows).toContain('#f0f')
     expect(flows).toContain('#0ff')

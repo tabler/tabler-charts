@@ -272,6 +272,47 @@ describe('calendar', () => {
     expect(fills({ colors: ['red'] })[0]).toBeUndefined()
   })
 
+  test('writes each day as itself in every time zone, whoever formats it', () => {
+    const zone = process.env.TZ
+    const local = (options: Intl.DateTimeFormatOptions) => (date: Date) =>
+      date.toLocaleDateString('en-US', options)
+    const short = { month: 'short', day: 'numeric' } as const
+    try {
+      for (const name of [
+        'America/Los_Angeles',
+        'Pacific/Pago_Pago',
+        'UTC',
+        'Europe/Warsaw',
+        'Pacific/Auckland',
+        'Pacific/Kiritimati',
+      ]) {
+        process.env.TZ = name
+        for (const dateFormat of [short, local(short), local({ ...short, timeZone: 'UTC' })]) {
+          const config = {
+            dateFormat,
+            utc: false,
+            data: [
+              { date: '2026-01-05', value: 1 },
+              { date: '2026-07-06', value: 3 },
+            ],
+            y: { format: local({ weekday: 'short' }) },
+            x: { format: local({ month: 'short' }) },
+          }
+          const table = tableOf({ ...base, ...config })
+          expect(table?.rows.map((row) => row[0])).toEqual(['Jan 5', 'Jul 6'])
+          expect(interactionOf(config).hitIndex(0)?.title).toBe('Jan 5')
+          const names = findByClass(render(config), 'tc-tick-label').map((t) => t.children.join(''))
+          expect(names).toContain('Jan')
+          expect(names).not.toContain('Dec')
+          expect(names.filter((text) => /day|^(Mon|Sun)$/.test(text))[0]).toBe('Mon')
+        }
+      }
+    } finally {
+      if (zone === undefined) delete process.env.TZ
+      else process.env.TZ = zone
+    }
+  })
+
   test('renders empty, junk and flat data without NaN', () => {
     for (const data of [
       [],
