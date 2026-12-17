@@ -190,9 +190,20 @@ test('markup from renderContainer() takes the room the chart has in the browser'
       ],
     }
     const out: [string, string, string][] = []
-    for (const width of [320, 900]) {
+    const cases = [320, 900].flatMap((width) => [
+      { width, height: 0 },
+      { width, height: 240 },
+    ])
+    for (const { width, height } of cases) {
       for (const position of ['top', 'bottom', 'left', 'right'] as const) {
-        const config = { type: tc.line, id: 'ssr', data, animate: false, legend: { position } }
+        const config = {
+          type: tc.line,
+          id: 'ssr',
+          data,
+          animate: false,
+          legend: { position },
+          ...(height && { height }),
+        }
         const el = document.createElement('div')
         el.style.width = `${width}px`
         const { html, attributes } = tc.renderContainer(config)
@@ -210,13 +221,13 @@ test('markup from renderContainer() takes the room the chart has in the browser'
             .join(' ')
         const before = boxes()
         const chart = new tc.Chart(el, config)
-        out.push([`${position} ${width}`, before, boxes()])
+        out.push([`${position} ${width} ${height}`, before, boxes()])
         chart.destroy()
         el.remove()
       }
     }
     return out
   })
-  expect(sizes).toHaveLength(8)
+  expect(sizes).toHaveLength(16)
   for (const [name, server, browser] of sizes) expect(server, name).toBe(browser)
 })
