@@ -14,6 +14,7 @@ import { endLabels } from './charts/end-labels.ts'
 import { logDomain, logTicks } from './charts/log-axis.ts'
 import { patternFills } from './charts/patterns.ts'
 import { markerClip, markerPath } from './charts/point-shapes.ts'
+import { belowColor, seriesLines } from './charts/series-lines.ts'
 import { sliceLabels } from './charts/slice-labels.ts'
 import { timeAxis } from './charts/time-axis.ts'
 import { labelsStep } from './charts/value-labels.ts'
@@ -23,7 +24,6 @@ import { morph } from './render/morph.ts'
 import { log } from './scales/log.ts'
 import { time, timePointScale } from './scales/time.ts'
 import { lttb, lttbIndices } from './shapes/decimate.ts'
-import { areaPath, linePath } from './shapes/path.ts'
 
 // Registered here, in the entry itself, so no bundler can shake it away.
 register({
@@ -31,7 +31,7 @@ register({
   dates: dateLabels,
   log: { scale: log, domain: logDomain, ticks: logTicks },
   decimate: lttbIndices,
-  line: { linePath, areaPath },
+  line: { seriesLines, belowColor },
   annotations: { layers: annotationLayers, values: annotationValues, head: annotationHead },
   'end-labels': endLabels,
   'slice-labels': sliceLabels,

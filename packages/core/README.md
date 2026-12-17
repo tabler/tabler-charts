@@ -107,7 +107,7 @@ A feature you use but did not import throws an error that names the import. Only
 
 `types` (from `@tabler/charts`) has every type by its name, for charts declared in markup (`types[name]`); it brings all of them into the bundle.
 
-Series take `name`, `values`, and optionally `id` (stable identity), `color`, `dash`, `width`, `class` and `hidden`. In line and area charts `dashFrom: '2025'` dashes a line only from that label on (a forecast): solid before it, `dash` (`'5 4'` by default) after.
+Series take `name`, `values`, and optionally `id` (stable identity), `color`, `dash`, `width`, `class` and `hidden`. `dashFrom: '2025'` dashes a line only from that label on (a forecast): solid before it, `dash` (`'5 4'` by default) after. `threshold: 0` colors the part of a line below that value. Both work in line and area charts, and on the lines and areas over the bars of a bar chart.
 
 `hidden: true` starts a series hidden. What the reader then shows or hides in the legend stays with new data and options, until you give another `hidden` for that series than the last time, or another kind of chart.
 

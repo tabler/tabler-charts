@@ -54,8 +54,8 @@ export interface Series {
   /**
    * Dash the line only from this label on (a forecast, provisional figures):
    * it stays solid up to the label and takes `dash` (`'5 4'` when left out)
-   * after it, also when a zoom leaves the label out of sight. Line and
-   * area charts; past it the area is hatched
+   * after it, also when a zoom leaves the label out of sight. Lines and
+   * areas, over bars too; past it the area is hatched
    * (`--tc-forecast-hatch` / `--tc-forecast-wash`), and in bar charts the
    * bars after the label are lighter (`--tc-forecast-bar-opacity`).
    */
@@ -66,7 +66,7 @@ export interface Series {
    * Color the series by value: the part of the line (its area and dots too)
    * below `value` takes `color`, `--tc-negative-color` when left out (the
    * palette's red by default); the rest keeps the series color. A number is
-   * the value alone. Line and area charts.
+   * the value alone. Lines and areas, over bars too (not the bars).
    *
    * ```ts
    * { name: 'Profit', values: [4, -2, 3], threshold: 0 }

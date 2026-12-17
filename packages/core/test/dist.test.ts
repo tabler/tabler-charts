@@ -42,7 +42,7 @@ describe('built package', () => {
     expect(core.features.time?.scale).toBe(time.time)
     expect(core.features.log?.scale).toBe(log.log)
     expect(core.features.decimate).toBe(decimate.lttbIndices)
-    expect(core.features.line?.linePath).toBe(core.linePath)
+    expect(core.features.line?.seriesLines).toBeTypeOf('function')
     expect(core.features.annotations).toBeDefined()
     expect(core.features.dates).toBeDefined()
     expect(core.features.hydrate).toBeDefined()

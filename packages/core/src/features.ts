@@ -5,6 +5,7 @@ import type { endLabels } from './charts/end-labels.ts'
 import type { logDomain, logTicks } from './charts/log-axis.ts'
 import type { patternFills } from './charts/patterns.ts'
 import type { markerClip, markerPath } from './charts/point-shapes.ts'
+import type { belowColor, seriesLines } from './charts/series-lines.ts'
 import type { sliceLabels } from './charts/slice-labels.ts'
 import type { timeAxis } from './charts/time-axis.ts'
 import type { viewWindow } from './charts/view.ts'
@@ -16,7 +17,7 @@ import type { morph } from './render/morph.ts'
 import type { sweep } from './render/sweep.ts'
 import type { log } from './scales/log.ts'
 import type { time, timePointScale } from './scales/time.ts'
-import type { areaPath, linePath, Point } from './shapes/path.ts'
+import type { Point } from './shapes/path.ts'
 import type { ChildInput } from './vnode.ts'
 
 /**
@@ -44,8 +45,8 @@ export interface Features {
   morph?: typeof morph
   /** Arcs turning to their new angles on data updates (installed by a chart whose type has `sweep`). */
   sweep?: typeof sweep
-  /** Line and area paths behind `series.type: 'line' | 'area'` in bar charts. */
-  line?: { linePath: typeof linePath; areaPath: typeof areaPath }
+  /** Lines and areas behind `series.type: 'line' | 'area'` in bar charts. */
+  line?: { seriesLines: typeof seriesLines; belowColor: typeof belowColor }
   /** Reference lines and bands behind `annotations` in cartesian charts. */
   annotations?: {
     layers: typeof annotationLayers
