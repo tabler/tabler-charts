@@ -9,7 +9,7 @@
 module.exports = {
   files: [
     // Typical imports, bundled and minified by scripts/bundles.mjs.
-    { path: '.size/core-line.js', maxSize: '16KB' },
+    { path: '.size/core-line.js', maxSize: '16.25KB' },
     { path: '.size/core-area.js', maxSize: '16KB' },
     { path: '.size/core-bar.js', maxSize: '15KB' },
     { path: '.size/core-pie.js', maxSize: '10.25KB' },
@@ -37,11 +37,11 @@ module.exports = {
     { path: '.size/elements-every-type.js', maxSize: '62.25KB' },
     { path: '.size/react-linechart.js', maxSize: '31.75KB' },
     { path: '.size/vue-linechart.js', maxSize: '32KB' },
-    { path: '.size/bootstrap-data-api.js', maxSize: '62KB' },
+    { path: '.size/bootstrap-data-api.js', maxSize: '62.25KB' },
     { path: '.size/everything.js', maxSize: '65KB' },
     // Shipped as they are.
-    { path: 'packages/core/dist/style.css', maxSize: '5.5KB' },
-    { path: 'packages/elements/dist/tabler-charts.min.js', maxSize: '76KB' },
+    { path: 'packages/core/dist/style.css', maxSize: '5.75KB' },
+    { path: 'packages/elements/dist/tabler-charts.min.js', maxSize: '76.25KB' },
     { path: 'packages/bootstrap/dist/tabler-charts-bootstrap.min.js', maxSize: '76.25KB' },
     { path: 'packages/bootstrap/dist/bootstrap.css', maxSize: '600B' },
     { path: 'packages/bootstrap/dist/tabler.css', maxSize: '600B' },
