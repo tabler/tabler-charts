@@ -3,8 +3,9 @@ import type { ChartPlugin } from '../plugin.ts'
 import { useContainer } from './container.ts'
 import { gestures } from './gestures.ts'
 import { onKeys } from './keys.ts'
-import { type Point, plotTools, SVG_NS, TYPES } from './plot.ts'
-import { configOf, countOf, isBrush, least, rangeOf, setRange } from './range.ts'
+import { type Plot, type Point, plotTools, SVG_NS } from './plot.ts'
+import { configOf, countOf, isBrush, least, rangeOf, setRange, TYPES } from './range.ts'
+import type { Slid } from './slide.ts'
 
 /** One step of a button or a key. */
 const ZOOM_STEP = 2
@@ -25,6 +26,8 @@ const BUTTONS = [
 interface Press {
   from: Point
   range: [number, number]
+  /** The plot then: it has another scale once the range moves. */
+  plot: Plot
   pan: boolean
 }
 
@@ -65,11 +68,18 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
    * The range as fractions of categories, with the whole categories it
    * stands for: small steps of the wheel add up instead of rounding away.
    */
-  let fine: { a: number; b: number; start: number; end: number } | undefined
+  let fine: Slid | undefined
   const edges = (): Point => {
     const [start, end] = range()
     if (fine?.start !== start || fine.end !== end) fine = { a: start, b: end, start, end }
     return [fine.a, fine.b]
+  }
+  const set = (next: Slid): boolean => {
+    const [start, end] = range()
+    fine = next
+    if (next.start === start && next.end === end) return false
+    setRange(chart, [next.start, next.end])
+    return true
   }
   /** Shows the categories from `a` to `b`, kept within the data and the smallest range. */
   const show = (a: number, b: number): boolean => {
@@ -85,11 +95,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
       end = Math.min(last, start + least(chart))
       start = end - least(chart)
     }
-    const [was, wasEnd] = range()
-    fine = { a, b, start, end }
-    if (start === was && end === wasEnd) return false
-    setRange(chart, [start, end])
-    return true
+    return set({ a, b, start, end })
   }
   /** Magnifies by a factor around a category, which stays where it is. */
   const zoomBy = (factor: number, anchor?: number): boolean => {
@@ -144,7 +150,8 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
     },
     press(at, event, first) {
       if (!on() || !onPlot(event)) return false
-      press = first ? { from: at, range: drawn, pan: event.shiftKey } : undefined
+      const p = plot()
+      press = first && p ? { from: at, range: drawn, plot: p, pan: event.shiftKey } : undefined
       clearSelection()
       return true
     },
@@ -156,12 +163,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
         return
       }
       const i = p.vertical ? 1 : 0
-      const [start, end] = press.range
-      const moved = (now[i] - press.from[i]) / p.step
-      const by = Math.round(p.reversed ? moved : -moved)
-      const last = Math.max(0, count() - 1)
-      const shift = Math.min(last - end, Math.max(-start, by))
-      show(start + shift, end + shift)
+      set(press.plot.slide(press.range, press.from[i] - now[i]))
     },
     pinch: (factor, middle) => zoomBy(factor, indexAt(middle)),
     drop(at) {
@@ -185,7 +187,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
     const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)
     const delta = sideways ? event.deltaX || event.deltaY : event.deltaY
     const changed = sideways
-      ? panBy((p.reversed ? -delta : delta) / p.step)
+      ? set(p.slide([a, b], delta))
       : zoomBy(Math.exp(-delta * (event.ctrlKey ? WHEEL_SPEED_PINCH : WHEEL_SPEED)), indexAt(at))
     // At the end of the data, or with everything shown, the page scrolls on.
     const moved = fine && (fine.a !== a || fine.b !== b)
