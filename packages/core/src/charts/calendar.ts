@@ -20,6 +20,7 @@ import { rectPath } from '../shapes/rect.ts'
 import { type ClassValue, h, type StyleValue, type VNode } from '../vnode.ts'
 import { numberCell } from './cell.ts'
 import { cleanData, finite, isRecord, named, records } from './clean.ts'
+import { heatScale } from './heat.ts'
 import { toMs } from './moment.ts'
 import { keyOf, legendItems } from './named.ts'
 
@@ -104,8 +105,6 @@ export interface CalendarOptions {
 }
 
 const DAY = 86_400_000
-/** `colors: 'diverging'`: two hues around a neutral middle. */
-const DIVERGING = ['var(--tc-color-1)', 'var(--tc-grid-color)', 'var(--tc-color-8)']
 const MONDAY = 1
 /** Most days drawn (ten years): a range from junk dates stays finite. */
 const MAX_DAYS = 3660
@@ -283,56 +282,15 @@ function renderCalendar(options: CalendarOptions, ctx: RenderContext) {
     if (v < dataMin) dataMin = v
     if (v > dataMax) dataMax = v
   }
-  let lo = finite(options.min) ?? dataMin
-  let hi = Math.max(finite(options.max) ?? dataMax, lo)
   // A color scale instead of one hue: `levels` steps through its colors.
-  const diverging = options.colors === 'diverging'
-  const stops = diverging
-    ? DIVERGING
-    : Array.isArray(options.colors) && options.colors.length >= 2
-      ? (options.colors as readonly string[])
-      : undefined
-  const mid = finite(options.mid) ?? (diverging ? 0 : null)
-  if (diverging && mid !== null) {
-    // The ends are equally far from the middle, so both hues mean the same distance.
-    const reach = Math.max(hi - mid, mid - lo)
-    if (finite(options.min) === null) lo = mid - reach
-    if (finite(options.max) === null) hi = mid + reach
-  }
-  /** Position of a value on the scale, 0…1 (through `mid` when it lies inside). */
-  const position = (v: number) => {
-    const t =
-      stops && mid !== null && lo < mid && mid < hi
-        ? v <= mid
-          ? ((v - lo) / (mid - lo)) * 0.5
-          : 0.5 + ((v - mid) / (hi - mid)) * 0.5
-        : hi > lo
-          ? (v - lo) / (hi - lo)
-          : v > lo
-            ? 1
-            : 0
-    return Math.min(1, Math.max(0, t))
-  }
+  const { lo, hi, stops, position, paint } = heatScale(options, [dataMin, dataMax], 0)
   const level = (v: number) =>
     stops
       ? Math.round(position(v) * levels)
       : v <= lo
         ? 0
         : Math.min(levels, Math.ceil(position(v) * levels) || levels)
-  const shade = (step: number): StyleValue => {
-    if (!stops) return `--tc-heat:${round((step / levels) * 100)}%`
-    const at = (step / levels) * (stops.length - 1)
-    const k = Math.min(stops.length - 2, Math.floor(at))
-    const u = round((at - k) * 100)
-    return {
-      '--tc-cell-fill':
-        u <= 0
-          ? stops[k]
-          : u >= 100
-            ? stops[k + 1]
-            : `color-mix(in oklab,${stops[k + 1]} ${u}%,${stops[k]})`,
-    }
-  }
+  const shade = (step: number): StyleValue => paint(step / levels).style
 
   // Margins: weekday names on the left, months on top, the scale below.
   const pad = insets(options.padding, 0)

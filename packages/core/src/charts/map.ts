@@ -67,10 +67,13 @@ export interface MapOptions {
   /**
    * A continuous scale through two or more colors (any CSS color, including
    * `var(--tc-…)`), from `min` to `max`, instead of one hue (`--tc-heat-color`).
+   * `'diverging'` is two hues around a neutral middle, for values with a sign
+   * (changes, balances): the middle sits on `mid`, `0` by default, and the two
+   * ends are equally far from it unless `min` or `max` is set.
    * Values that could inject CSS are ignored, as for series colors.
    */
-  colors?: readonly string[]
-  /** Value placed on the middle color of `colors` (e.g. `0` for changes). Defaults to halfway. */
+  colors?: 'diverging' | readonly string[]
+  /** Value placed on the middle color of `colors` (e.g. `0` for changes). Defaults to `0` for `'diverging'`, else halfway. */
   mid?: number
   /** Places drawn as dots over the map. */
   markers?: readonly MapMarker[]
@@ -320,11 +323,11 @@ function renderMap(options: MapOptions, ctx: RenderContext): RenderResult {
   const valued = entries.length
 
   // Color domain and the scale of colors.
-  const lo = finite(options.min) ?? (valued ? Math.min(0, dataMin) : 0)
-  const hi = finite(options.max) ?? (valued ? dataMax : 1)
-  const stops = options.colors && options.colors.length >= 2 ? options.colors : undefined
-  const mid = finite(options.mid)
-  const { position, paint } = heatScale(lo, hi, mid, stops, FLOOR)
+  const { lo, hi, position, paint } = heatScale(
+    options,
+    valued ? [Math.min(0, dataMin), dataMax] : [0, 1],
+    FLOOR,
+  )
 
   // The map keeps its proportions, centered in the room above the scale.
   const pad = insets(options.padding, 0)
@@ -616,7 +619,7 @@ function heightOf(options: MapOptions, width: number): number | undefined {
   return width / round(600 / ((600 * map.height) / map.width + (scale ? 23 : 0)))
 }
 
-/** Values that are finite numbers, markers with real coordinates, lines and colors that are text. */
+/** Values that are finite numbers, markers with real coordinates and lines that are text. */
 const cleanMap = (options: MapOptions): MapOptions => {
   const o = options as unknown as Record<string, unknown>
   const data: Record<string, number> = {}
@@ -629,7 +632,6 @@ const cleanMap = (options: MapOptions): MapOptions => {
     ...options,
     map: typeof o.map === 'string' || isMap(o.map) ? o.map : (undefined as never),
     data,
-    colors: list(o.colors).filter((c): c is string => typeof c === 'string' && c.trim() !== ''),
     markers: records(o.markers, (m) => ({
       lat: finite(m.lat) as number,
       lng: finite(m.lng) as number,
