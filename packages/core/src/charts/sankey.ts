@@ -625,7 +625,7 @@ export const sankey: ChartType<SankeyOptions> = {
   clean: cleanData(cleanSankey),
   render: renderSankey,
   legend: sankeyLegend,
-  patterns: false,
+  colors: () => 'flow',
   table: sankeyTable,
   // Each flow gets its value, in its middle.
   valueLabels: { marks: 'cell' },

@@ -117,21 +117,24 @@ export interface ChartType<
    * slice; `marks: 'cell'` writes it in the middle of its mark. `format`
    * names the number format of the values in the options (by default a label
    * shows the text of the tooltip). `own` tells when the chart type writes
-   * its values itself, so they get no labels as well. `scaled` tells when the
-   * colors of the marks show values, not series: badges keep the series color.
+   * its values itself, so they get no labels as well.
    */
   readonly valueLabels?: {
     marks?: 'slice' | 'cell'
     own?(model: M): boolean
+    /** @deprecated Say `colors` of the chart type returns `'value'`. */
     scaled?(model: M): boolean
     format?(model: M): NumberFormat | undefined
   }
   /**
-   * `false` for a type whose marks wear no pattern fills, since their colors
-   * show values (heatmap, calendar) or overlap (sankey): its legend and
-   * tooltip then show plain colors too, whatever `patterns` says.
+   * What the colors of the marks show, when not their series: `'value'` for
+   * shades of a scale (heatmap, calendar, map), `'flow'` for colors that
+   * overlap (sankey links). Such marks wear no pattern fills, and their legend
+   * and tooltip swatches keep plain colors, also in forced colors; value
+   * labels on a `'value'` mark keep the series color. The root `<svg>` has the
+   * class `tc-colors-value` or `tc-colors-flow`.
    */
-  readonly patterns?: false
+  colors?(model: M): 'value' | 'flow' | undefined
   /**
    * Plugins the chart type brings along (the zoom of a map), installed after
    * the default ones while a chart has this type.
@@ -337,6 +340,10 @@ const models = /* @__PURE__ */ new WeakMap<object, object>()
  * The chart model of a config: what its type's `prepare()` works out from
  * it, once per config object, or the config itself for a type without one.
  */
+/** What the colors of a chart's marks show, when not their series (`ChartType.colors`). */
+export const colorsOf = (config: ChartConfig<object>): 'value' | 'flow' | undefined =>
+  config.type.colors?.(chartModel(config) as never)
+
 export function chartModel(config: ChartConfig<object>): object {
   const { prepare } = config.type
   if (!prepare) return config
@@ -475,9 +482,10 @@ function composeChart(
   const { width, height } = size
   const descId = config.description ? `${id}-desc` : undefined
   const { patterns } = config
+  const colors = colorsOf(config)
   // [class, root style, defs] of the pattern fills, when the chart has them.
   const fills =
-    patterns === false || config.type.patterns === false
+    patterns === false || colors
       ? undefined
       : (patterns === true ? feature('patterns') : features.patterns)?.(config, id)
   return h(
@@ -486,6 +494,7 @@ function composeChart(
       class: [
         'tc-chart',
         `tc-chart-${config.type.name}`,
+        colors && `tc-colors-${colors}`,
         still && 'tc-static',
         rtl && 'tc-rtl',
         fills?.[0],

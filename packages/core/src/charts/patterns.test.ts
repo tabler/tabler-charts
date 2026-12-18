@@ -7,6 +7,7 @@ import '../patterns.ts'
 import { flush } from '../scheduler.ts'
 import { bar } from './bar.ts'
 import { pie } from './pie.ts'
+import { treemap } from './treemap.ts'
 
 const size = { width: 400, height: 200 }
 const series = (n: number) =>
@@ -39,6 +40,27 @@ describe('pattern fills', () => {
     const off = render({ patterns: false })
     expect(off).not.toContain('<pattern')
     expect(off).not.toContain('tc-pattern')
+  })
+
+  test('marks whose colors show values wear none, by what the chart type says', () => {
+    const tiles = (more: object) =>
+      render({
+        type: treemap,
+        data: [
+          { name: 'A', value: 3 },
+          { name: 'B', value: 1 },
+        ],
+        ...more,
+      })
+    // A treemap by group wears them; shaded by value it does not.
+    expect(tiles({})).toContain('<pattern')
+    const shaded = tiles({ colorBy: 'value' })
+    expect(shaded).not.toContain('<pattern')
+    expect(shaded).toMatch(/class="tc-chart tc-chart-treemap tc-colors-value"/)
+    // A chart type of the page says so the same way, under any name.
+    const own = render({ type: { ...bar, name: 'own', colors: () => 'flow' } })
+    expect(own).not.toContain('<pattern')
+    expect(own).toMatch(/class="tc-chart tc-chart-own tc-colors-flow"/)
   })
 
   test('each of the eight slots has a shape of its own; series 9+ share one', () => {

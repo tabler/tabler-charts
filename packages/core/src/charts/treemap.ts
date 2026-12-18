@@ -468,5 +468,6 @@ export const treemap: ChartType<TreemapOptions, TreemapModel> = {
   // Shaded by value there is one hue, and nothing for a legend to tell apart.
   legend: (options) => (byValue(options) ? [] : legendItems(options.data)),
   table: treemapTable,
-  valueLabels: { own: (options) => options.labels !== false, scaled: byValue },
+  colors: (options) => (byValue(options) ? 'value' : undefined),
+  valueLabels: { own: (options) => options.labels !== false },
 }

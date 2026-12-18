@@ -31,7 +31,7 @@ const heat = (node: ReturnType<typeof render>) =>
 describe('heatmap', () => {
   test('draws one keyed row per series and one cell per label', () => {
     const node = render()
-    expect(node.attrs.class).toBe('tc-chart tc-chart-heatmap')
+    expect(node.attrs.class).toBe('tc-chart tc-chart-heatmap tc-colors-value')
     const rows = findByClass(node, 'tc-heatmap-row')
     expect(rows.map((r) => r.key)).toEqual(['Mon', 'Tue'])
     expect(findByClass(rows[0] ?? node, 'tc-cell').map((c) => c.key)).toEqual(['W1', 'W2', 'W3'])

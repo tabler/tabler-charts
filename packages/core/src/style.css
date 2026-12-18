@@ -1764,8 +1764,8 @@
   .tc-tooltip-swatch {
     background: CanvasText;
   }
-  /* Marks that keep their colors there: so do their swatches. */
-  :has(> svg:is(.tc-chart-heatmap, .tc-chart-calendar, .tc-chart-sankey))
+  /* Marks whose colors show values or flows keep them there: so do their swatches. */
+  :has(> svg:is(.tc-colors-value, .tc-colors-flow))
     > :is(.tc-legend, .tc-tooltip)
     :is(.tc-legend-swatch, .tc-tooltip-swatch) {
     forced-color-adjust: none;

@@ -736,7 +736,8 @@ export const map: ChartType<MapOptions> = {
   render: renderMap,
   height: heightOf,
   table: mapTable,
-  valueLabels: { marks: 'cell', scaled: () => true },
+  colors: () => 'value',
+  valueLabels: { marks: 'cell' },
   // Zoom, drag and selection: at work only with `zoom` or `select`.
   plugins: [mapInteraction()],
 }

@@ -52,7 +52,7 @@ const cells = (node: ReturnType<typeof render>) =>
 describe('calendar', () => {
   test('draws one keyed cell per day of the data range, rows by weekday', () => {
     const node = render()
-    expect(node.attrs.class).toBe('tc-chart tc-chart-calendar')
+    expect(node.attrs.class).toBe('tc-chart tc-chart-calendar tc-colors-value')
     const days = cells(node)
     expect(days).toHaveLength(14)
     // Monday on the first row, Sunday on the last; the second week one column right.

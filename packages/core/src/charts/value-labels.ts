@@ -9,7 +9,7 @@
  * that would cover a mark of another series is left out too, unless
  * `overMarks` lets the labels of points lie over the bars they cross.
  */
-import type { ChartConfig, RenderContext } from '../chart.ts'
+import { type ChartConfig, colorsOf, type RenderContext } from '../chart.ts'
 import type { PostStep } from '../features.ts'
 import { formatDetail, formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
@@ -96,7 +96,7 @@ export function valueLabels(
   const pie = spec?.marks === 'slice'
   const cell = spec?.marks === 'cell'
   // Colors that show a value are not those of the series: a badge leaves them.
-  const scaled = spec?.scaled?.(config as never)
+  const scaled = colorsOf(config) === 'value' || !!spec?.scaled?.(config as never)
   // (`spec.format`: as the tooltip writes it, or shorter where that does not fit.)
   const formats = options.format
     ? [formatNumber(options.format, locale)]
