@@ -8,10 +8,12 @@ name: Visual
 # it has a name and a queue of its own: it is not the check of its commit, and
 # it leaves the comparison of the same branch running.
 #
-# Pushes and pull requests compare in Chromium only, without the leak checks
-# (the slowest tests): a runner of a private repository has two cores, so
-# Playwright runs one test at a time on it. Run it by hand with "full" for
-# Firefox, WebKit and the leak checks too, split into jobs run side by side.
+# Pushes and pull requests compare in Chromium and WebKit, without the leak
+# checks (the slowest tests): a runner of a private repository has two cores,
+# so Playwright runs one test at a time on it. WebKit is a job of its own, run
+# side by side: Safari differs from Chromium in focus, downloads and events,
+# and those bugs show only there. Run it by hand with "full" for Firefox and
+# the leak checks too, split into jobs run side by side.
 #
 # Pushes and pull requests run it only when something that can change a
 # screenshot changed: code, styles, markup, the baselines, dependencies or
@@ -75,6 +77,7 @@ jobs:
     name: >-
       ${{ inputs.update-snapshots && 'Update baselines'
         || inputs.full && format('Full visual regression ({0})', matrix.part.name)
+        || matrix.part.name == 'webkit' && 'Visual regression (webkit)'
         || 'Visual regression' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -94,7 +97,8 @@ jobs:
             {"name": "firefox", "args": "--project=firefox"},
             {"name": "webkit", "args": "--project=webkit"}
           ]' || '[
-            {"name": "chromium", "args": "--project=chromium --grep-invert @leaks"}
+            {"name": "chromium", "args": "--project=chromium --grep-invert @leaks"},
+            {"name": "webkit", "args": "--project=webkit --grep-invert @leaks"}
           ]') }}
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
