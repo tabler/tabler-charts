@@ -330,6 +330,13 @@ describe('map selection', () => {
     expect(el.querySelector('.tc-map-selectable')).toBeNull()
   })
 
+  test('selects on a map type under another name', () => {
+    create({ type: { ...map, name: 'world' }, select: 'single' })
+    click(40, 40)
+    flush()
+    expect(selected()).toEqual(['A'])
+  })
+
   test('selects one region at a time, and a second click takes it out', () => {
     const onSelect = vi.fn()
     create({ select: 'single', onSelect })

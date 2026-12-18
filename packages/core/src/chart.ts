@@ -127,6 +127,12 @@ export interface ChartType<
     format?(model: M): NumberFormat | undefined
   }
   /**
+   * `true` for a type whose categories can be shown in a window (the `view`
+   * option, its `prepare()` being `windowed`): the zoom and the brush apply to
+   * it. A type says so itself, so it keeps them under another name.
+   */
+  readonly windowed?: true
+  /**
    * What the colors of the marks show, when not their series: `'value'` for
    * shades of a scale (heatmap, calendar, map), `'flow'` for colors that
    * overlap (sankey links). Such marks wear no pattern fills, and their legend

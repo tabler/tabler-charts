@@ -112,6 +112,7 @@ export const candlestick: ChartType<CandlestickOptions> = {
     })),
   ),
   prepare: windowed,
+  windowed: true,
   render(options, ctx) {
     const { maxCandleWidth = 16, groupPadding = 0.3, radius = 1 } = options
     const cartesian = asCartesian(options)
