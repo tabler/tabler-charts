@@ -47,7 +47,7 @@ const HALF = /\p{Surrogate}/u
 describe('sankey', () => {
   test('draws a rect per node and a ribbon per link', () => {
     const node = render()
-    expect(node.attrs.class).toBe('tc-chart tc-chart-sankey')
+    expect(node.attrs.class).toBe('tc-chart tc-chart-sankey tc-colors-flow')
     expect(findByClass(node, 'tc-sankey-node')).toHaveLength(5)
     const links = findByClass(node, 'tc-sankey-link')
     expect(links).toHaveLength(4)

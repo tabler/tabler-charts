@@ -41,7 +41,7 @@ const styles = (node: ReturnType<typeof render>) =>
 describe('map', () => {
   test('draws one keyed shape per region, scaled to fit', () => {
     const node = render({ data: { A: 1 } })
-    expect(node.attrs.class).toBe('tc-chart tc-chart-map')
+    expect(node.attrs.class).toBe('tc-chart tc-chart-map tc-colors-value')
     const group = findByClass(node, 'tc-map-regions')[0]
     expect(group?.attrs.transform).toBe('translate(0 0) scale(2)')
     const regions = findByClass(node, 'tc-region')
