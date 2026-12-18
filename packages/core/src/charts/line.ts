@@ -1,6 +1,6 @@
 import type { ChartType, RenderContext, RenderResult } from '../chart.ts'
 import { fadeMask } from '../components/fade.ts'
-import { feature } from '../features.ts'
+import { feature, features } from '../features.ts'
 import { inSight, type Rect, round } from '../layout.ts'
 import type { Curve, Point } from '../shapes/path.ts'
 import { h, type VNode } from '../vnode.ts'
@@ -317,6 +317,7 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
       },
       drawing.areas,
       drawing.lines,
+      features.trend?.lines(options, layout, ctx.hidden),
     ),
     layout.foreground,
     // Where each line ends: its last value (the running total in a stack, where gaps count as zero).

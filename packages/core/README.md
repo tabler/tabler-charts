@@ -68,6 +68,7 @@ Chart types have their own entries (`@tabler/charts/line`, `/bar`, `/pie` …). 
 | `@tabler/charts/decimate` | `decimate: 500` on line and area charts (LTTB downsampling) |
 | `@tabler/charts/annotations` | `annotations` on line, area, bar, candlestick and range bar charts |
 | `@tabler/charts/end-labels` | `endLabels` on line and area charts: each line named at its end |
+| `@tabler/charts/trend` | `trend` on a series: the line of best fit, a moving average, the average or the median; and the functions that work them out |
 | `@tabler/charts/slice-labels` | `labels` on pie and donut charts: each slice named beside the chart |
 | `@tabler/charts/value-labels` | `valueLabels`: values written on the marks |
 | `@tabler/charts/point-shapes` | `shapes`: a point shape per series in line, radar and scatter charts |
@@ -77,7 +78,7 @@ Chart types have their own entries (`@tabler/charts/line`, `/bar`, `/pie` …). 
 | `@tabler/charts/export` | `exportSVG()`, `exportImage()`, `exportCSV()`, `downloadChart()`, and the `download` menu option (also with the default `Chart`) |
 | `@tabler/charts/zoom` | `zoom: true`, `brush: true` and `view` on line, area, bar and candlestick charts (also with the default `Chart`) |
 
-A feature you use but did not import throws an error that names the import. Only `valueLabels` and `shapes` are left out without one.
+A feature you use but did not import throws an error that names the import. Only `valueLabels`, `shapes` and `trend` are left out without one.
 
 ## Chart types
 
@@ -256,6 +257,50 @@ For charts declared in markup or JSON, register the map under a name and pass th
 ```js
 new Chart('#el', { type: line, data, endLabels: true, legend: false })
 ```
+
+### Trend lines
+
+`trend` on a series draws a line worked out from its values, over the series and in its color: thinner and dashed.
+
+```js
+series: [
+  { name: 'Visitors', values, trend: 'linear' },
+  { name: 'Sign-ups', values: signups, trend: { type: 'movingAverage', window: 7, name: '7-day average' } },
+  { name: 'Orders', values: orders, trend: ['average', 'median'] },
+]
+```
+
+| `type` | The line |
+| --- | --- |
+| `'linear'` | The straight line of best fit (least squares), from the first value to the last |
+| `'movingAverage'` | The average of the last `window` values (7 by default) at each category, from the first one that has a whole window behind it |
+| `'average'` | A level line at the average of the values |
+| `'median'` | A level line at their median |
+
+- A trend line is a type alone, a type with options, or a list of several. The options are `name`, `color`, `dash`, `width` and `class`; `window` is for a moving average.
+- A line with a `name` has a row in the tooltip, under its series, and a column in the data table and in a CSV export. Without a name it is only drawn.
+- It belongs to its series: it has no legend entry of its own, hides with the series and is highlighted with it.
+- Missing values are skipped. A moving average over a window with gaps is the average of the values it has.
+- The lines are worked out from all the values of the series, also when a `view` or a zoom shows a part of them and when `decimate` draws fewer points.
+- They take no part in the scale of the value axis: a line of best fit that leaves the plot is cut at its edge.
+- On a time axis (`x: { type: 'time' }`) a line of best fit follows the dates, so uneven gaps between them do not bend it. On a log axis it is drawn through every category and curves as the axis does.
+- A series in a stack (`stacked`) gets no trend line, as its values are not where its marks are. Series on `y2` and lines over stacked bars do.
+- Line, area and bar charts (also horizontal ones). In a `scatter` chart a series takes `trend: 'linear'`: the line of best fit through its points, from the lowest `x` to the highest, on value axes.
+
+Style them with `.tc-trend` (and `.tc-trend-linear`, `.tc-trend-moving-average`, `.tc-trend-average`, `.tc-trend-median`), or with `--tc-trend-width` (1.5px), `--tc-trend-dash` (`4 4`) and `--tc-trend-opacity` (0.8).
+
+The functions behind them are exported, for a caption, a tooltip or a server:
+
+```js
+import { average, linearRegression, median, movingAverage } from '@tabler/charts/trend'
+
+linearRegression([[0, 1], [1, 3], [2, 5]]) // { slope: 2, intercept: 1, r2: 1 }
+movingAverage([1, 2, 3, 4, 5], 3) // [null, null, 2, 3, 4]
+average([1, 2, 6]) // 3
+median([5, 1, 3]) // 3
+```
+
+On the core, `import '@tabler/charts/trend'` enables them.
 
 ### Slice labels
 

@@ -5,6 +5,7 @@ import {
   type Label,
   resolveLabels,
   type Series,
+  TRENDS,
 } from './cartesian.ts'
 import { finite } from './clean.ts'
 
@@ -108,6 +109,9 @@ export function viewWindow<O extends object>(options: O): O {
       const from = series.dashFrom == null ? Number.NaN : place(series.dashFrom)
       if (from < start) next.dashFrom = Number.NEGATIVE_INFINITY
       if (from > end) next.dashFrom = Number.POSITIVE_INFINITY
+      // Trend lines are worked out from all the values: the range shows its part of them.
+      const trends = series[TRENDS]
+      if (trends) next[TRENDS] = trends.map((line) => ({ ...line, values: cut(line.values) }))
       return next
     }),
   }

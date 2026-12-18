@@ -40,24 +40,35 @@ export function tooltipContent(hit: Hit, options: TooltipOptions = {}, shape?: S
     ? options.format(hit)
     : [
         hit.title && h('div', { class: 'tc-tooltip-title' }, hit.title),
-        hit.items.map((item) =>
-          h(
-            'div',
-            {
-              key: item.seriesIndex,
-              class: [
-                'tc-tooltip-item',
-                'tc-series',
-                `tc-series-${item.seriesIndex + 1}`,
-                hit.seriesIndex === item.seriesIndex && 'tc-tooltip-item-active',
-              ],
-              style: { '--tc-series-color': item.color, ...shape?.(item.seriesIndex) },
-            },
-            swatch('tooltip'),
-            h('span', { class: 'tc-tooltip-name' }, item.name),
-            h('span', { class: 'tc-tooltip-value' }, item.text),
-          ),
-        ),
+        hit.items.map((item) => {
+          const row = (key: string | number, name: string, text: string, color?: string) =>
+            h(
+              'div',
+              {
+                key,
+                class: [
+                  'tc-tooltip-item',
+                  'tc-series',
+                  `tc-series-${item.seriesIndex + 1}`,
+                  key !== item.seriesIndex && 'tc-tooltip-trend',
+                  hit.seriesIndex === item.seriesIndex && 'tc-tooltip-item-active',
+                ],
+                style: { '--tc-series-color': color, ...shape?.(item.seriesIndex) },
+              },
+              swatch('tooltip'),
+              h('span', { class: 'tc-tooltip-name' }, name),
+              h('span', { class: 'tc-tooltip-value' }, text),
+            )
+          return [
+            row(item.seriesIndex, item.name, item.text, item.color),
+            // The named trend lines of the series, under it.
+            hit.trends?.map(
+              (trend, n) =>
+                trend.seriesIndex === item.seriesIndex &&
+                row(`${item.seriesIndex}-${n}`, trend.name, trend.text, trend.color),
+            ),
+          ]
+        }),
         options.footer && h('div', { class: 'tc-tooltip-footer' }, options.footer(hit)),
       ]
   return h('div', { class: 'tc-tooltip-content' }, body)

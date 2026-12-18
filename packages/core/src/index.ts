@@ -2,7 +2,7 @@
  * `@tabler/charts`: everything from `@tabler/charts/core`, with a `Chart`
  * that installs the built-in plugins (tooltip, legend, keyboard, …) and
  * every optional feature registered (time and log axes, decimation,
- * annotations, pattern fills, value labels, end labels, slice labels, point shapes). The exceptions
+ * annotations, pattern fills, value labels, end labels, slice labels, point shapes, trend lines). The exceptions
  * are the `download` menu's saver and zoom: `import '@tabler/charts/export'`
  * and `import '@tabler/charts/zoom'` add them, so charts that never offer a
  * download or a zoom do not carry their code.
@@ -17,6 +17,7 @@ import { markerClip, markerPath } from './charts/point-shapes.ts'
 import { belowColor, seriesLines } from './charts/series-lines.ts'
 import { sliceLabels } from './charts/slice-labels.ts'
 import { timeAxis } from './charts/time-axis.ts'
+import { resolveTrends, scatterTrends, trendLines } from './charts/trend.ts'
 import { labelsStep } from './charts/value-labels.ts'
 import { addPost, register } from './features.ts'
 import { hydrate } from './render/hydrate.ts'
@@ -38,6 +39,7 @@ register({
   patterns: patternFills,
   'point-shapes': markerPath,
   swatch: markerClip,
+  trend: { resolve: resolveTrends, lines: trendLines, scatter: scatterTrends },
   hydrate,
   morph,
 })
@@ -47,6 +49,7 @@ addPost(labelsStep)
 
 export { Chart } from './chart-default.ts'
 export { types } from './chart-types.ts'
+export { average, linearRegression, median, movingAverage } from './charts/trend.ts'
 export * from './core.ts'
 export type {
   CSVOptions,

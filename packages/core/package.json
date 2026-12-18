@@ -68,7 +68,10 @@
     "./src/export.ts",
     "./dist/zoom.js",
     "./dist/zoom.cjs",
-    "./src/zoom.ts"
+    "./src/zoom.ts",
+    "./dist/trend.js",
+    "./dist/trend.cjs",
+    "./src/trend.ts"
   ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -205,6 +208,10 @@
     "./treemap": {
       "import": "./dist/treemap.js",
       "require": "./dist/treemap.cjs"
+    },
+    "./trend": {
+      "import": "./dist/trend.js",
+      "require": "./dist/trend.cjs"
     },
     "./value-labels": {
       "import": "./dist/value-labels.js",

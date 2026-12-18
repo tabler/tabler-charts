@@ -132,6 +132,12 @@ const chart = new Chart('#sales', {
             <code>width</code>, <code>class</code> and <code>hidden</code>.
             <code>dashFrom</code> marks a forecast and <code>threshold</code> colors values below a
             limit: see <a href="#emphasis">Forecasts, thresholds and motion</a>.
+            <code>trend</code> draws a line worked out from the values over the series, in its
+            color: <code>'linear'</code> (the line of best fit), <code>'movingAverage'</code>,
+            <code>'average'</code> or <code>'median'</code>, one of them with options
+            (<code>{ type: 'movingAverage', window: 7, name: '7-day average' }</code>), or a list.
+            A line with a <code>name</code> is read in the tooltip and the data table. A scatter
+            series takes <code>trend: 'linear'</code>.
           </p>
           <p>
             Other types have the shape of their data: a pie or donut takes
@@ -467,11 +473,11 @@ import '@tabler/charts/time' // only if you use x: { type: 'time' }
 new Chart('#el', { type: line, data, plugins: [highlight(), tooltip()] })</code></pre>
           <p>
             Optional features register themselves when imported: <code>/time</code>, <code>/log</code>,
-            <code>/decimate</code>, <code>/annotations</code>, <code>/value-labels</code>, <code>/end-labels</code>, <code>/slice-labels</code>,
+            <code>/decimate</code>, <code>/annotations</code>, <code>/value-labels</code>, <code>/end-labels</code>, <code>/slice-labels</code>, <code>/trend</code>,
             <code>/patterns</code>, <code>/point-shapes</code>, <code>/morph</code>, <code>/hydrate</code>,
             <code>/export</code>, <code>/zoom</code>. The last two are needed with
             <code>@tabler/charts</code> too. A feature you use but did not import throws an error
-            that names the import; only <code>valueLabels</code> and <code>shapes</code> are left out
+            that names the import; only <code>valueLabels</code>, <code>shapes</code> and <code>trend</code> are left out
             without one.
           </p>
         </section>

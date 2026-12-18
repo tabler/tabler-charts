@@ -28,6 +28,7 @@ import './line.ts'
 import './log.ts'
 import { flush } from './scheduler.ts'
 import './time.ts'
+import './trend.ts'
 import './value-labels.ts'
 import { world } from './maps/world.ts'
 import { missingTypes } from './test-utils.ts'
@@ -77,6 +78,22 @@ const list = <T>(make: () => T): unknown =>
   chance(0.1) ? junk() : Array.from({ length: pick([0, 1, 2, 5, 12]) }, make)
 const color = () => (chance(0.5) ? undefined : chance(0.5) ? junk() : pick(['red', '#0f0', 'nope']))
 
+/** A trend line, a list of them, or junk in their place and in their options. */
+const trendLine = (): unknown =>
+  chance(0.15)
+    ? junk()
+    : chance(0.4)
+      ? pick(['linear', 'movingAverage', 'average', 'median', 'nope'])
+      : {
+          type: pick(['linear', 'movingAverage', 'average', 'median', junk()]),
+          window: chance(0.5) ? junk() : pick([2, 3, 0, -1, 2.5, 1e9]),
+          name: text(),
+          color: color(),
+          dash: chance(0.5) ? junk() : pick([3, '2 2', 'x;y']),
+          width: num(),
+        }
+const trend = (): unknown => (chance(0.5) ? trendLine() : list(trendLine))
+
 const series = (): unknown =>
   chance(0.08)
     ? junk()
@@ -85,6 +102,7 @@ const series = (): unknown =>
         values: list(num),
         color: color(),
         ...(chance(0.1) ? { hidden: junk() } : {}),
+        ...(chance(0.3) ? { trend: trend() } : {}),
       }
 const seriesData = (): unknown =>
   chance(0.08) ? junk() : { labels: chance(0.15) ? junk() : list(text), series: list(series) }
@@ -208,6 +226,7 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
                         ? junk()
                         : { x: num(), y: num(), r: chance(0.3) ? num() : undefined },
                     ),
+                    ...(chance(0.3) ? { trend: trend() } : {}),
                   },
             ),
           },

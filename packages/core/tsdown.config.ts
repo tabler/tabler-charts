@@ -42,5 +42,6 @@ export default defineConfig({
     'src/time.ts',
     'src/log.ts',
     'src/zoom.ts',
+    'src/trend.ts',
   ],
 })

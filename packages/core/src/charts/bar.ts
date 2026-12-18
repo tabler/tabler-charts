@@ -1,6 +1,6 @@
 import type { ChartType } from '../chart.ts'
 import { type BarDirection, barFadeMasks } from '../components/fade.ts'
-import { feature } from '../features.ts'
+import { feature, features } from '../features.ts'
 import { barPath, hbarPath } from '../shapes/bar.ts'
 import type { Curve, Point } from '../shapes/path.ts'
 import { h } from '../vnode.ts'
@@ -346,6 +346,7 @@ export const bar: ChartType<BarOptions> = {
         groups,
         drawing?.areas,
         drawing?.lines,
+        features.trend?.lines(options, layout, ctx.hidden),
       ),
       layout.foreground,
     ]

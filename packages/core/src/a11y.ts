@@ -52,6 +52,10 @@ export function describeHit(hit: Hit): string {
     hit.seriesIndex === undefined
       ? hit.items
       : hit.items.filter((item) => item.seriesIndex === hit.seriesIndex)
-  const values = items.map((item) => `${item.name} ${item.text}`).join(', ')
+  // Named trend lines are read after the series they belong to.
+  const shown = (hit.trends ?? []).filter((trend) =>
+    items.some((item) => item.seriesIndex === trend.seriesIndex),
+  )
+  const values = [...items, ...shown].map((item) => `${item.name} ${item.text}`).join(', ')
   return hit.title ? `${hit.title}: ${values}` : values
 }

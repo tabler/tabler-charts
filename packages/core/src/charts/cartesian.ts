@@ -10,7 +10,7 @@ import {
 import { grid } from '../components/grid.ts'
 import { type Features, feature, features } from '../features.ts'
 import { formatDetail, formatTicks, type NumberFormat } from '../format.ts'
-import type { Hit, HitCursor, HitItem, Interaction } from '../interaction.ts'
+import type { Hit, HitCursor, HitItem, HitTrend, Interaction } from '../interaction.ts'
 import { type InsetsInput, inSight, LINE_HEIGHT, type PlotFrame, type Rect } from '../layout.ts'
 import { type BandKey, type BandScale, band, point } from '../scales/band.ts'
 import { extent } from '../scales/extent.ts'
@@ -24,6 +24,7 @@ import { categoryLabels } from './dates.ts'
 import { axisFrame } from './frame.ts'
 import { toMs } from './moment.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
+import type { TrendInput, TrendOptions } from './trend.ts'
 import type { Zoomable } from './view.ts'
 
 /** Category label on the x axis. */
@@ -32,6 +33,32 @@ export type Label = string | number | Date
 /** A label as a `key` for keyed rendering (dates by their timestamp). */
 export const labelKey = (label: Label): string | number =>
   label instanceof Date ? label.getTime() : label
+
+/**
+ * Where a series carries its trend lines once they are worked out (see
+ * `trended()`). A symbol, so that nothing in the data of a page can stand in
+ * for them.
+ */
+export const TRENDS: unique symbol = /* @__PURE__ */ Symbol()
+
+/** A trend line of a series, worked out: its value at each category, `null` where it has none. */
+export interface TrendLine extends TrendOptions {
+  /** Identity among the lines of its series, for keyed updates. */
+  key: string
+  values: readonly (number | null)[]
+  /** The decimals its values are read with (tooltip, table): one more than those of the series. */
+  digits: number
+}
+
+/**
+ * The value of a trend line as it is read: an average of whole numbers has
+ * endless decimals, of which one says enough.
+ */
+export function trendValue(line: TrendLine, value: number | null | undefined): number | null {
+  if (value == null) return null
+  const rounded = Math.round(value * 10 ** line.digits) / 10 ** line.digits
+  return Number.isFinite(rounded) ? rounded : value
+}
 
 /** One data series. `null` values are gaps. */
 export interface Series {
@@ -98,6 +125,22 @@ export interface Series {
    * it out. Needs `@tabler/charts/value-labels` on the core.
    */
   valueLabels?: boolean
+  /**
+   * Lines worked out from the values and drawn over the series, in its color:
+   * `'linear'` (the line of best fit), `'movingAverage'`, `'average'` or
+   * `'median'`, one of them with options, or a list of several. They hide
+   * with the series, and take no part in the scale of the axis. Not for a
+   * series in a stack. Line, area and bar charts. Needs
+   * `@tabler/charts/trend` on the core.
+   *
+   * ```ts
+   * { name: 'Visitors', values: [...], trend: 'linear' }
+   * { name: 'Visitors', values: [...], trend: { type: 'movingAverage', window: 7, name: '7-day average' } }
+   * ```
+   */
+  trend?: TrendInput | readonly TrendInput[]
+  /** The trend lines, worked out from `trend` by the chart. */
+  [TRENDS]?: readonly TrendLine[]
 }
 
 export interface CartesianData {
@@ -231,9 +274,18 @@ export interface CartesianLayout {
  * The options a chart type draws: the ones given, or only the categories of
  * their `view` (`prepare()` of the chart types that can be zoomed). A brush asks
  * for the feature too: without it there would be no brush, and no error.
+ * One function for all of them: chart types that share it are of one kind.
  */
-export const windowed = <O extends Zoomable>(options: O): O =>
-  options.view || options.zoom || options.brush ? feature('zoom').window(options) : options
+export const windowed = <O extends Zoomable>(options: O): O => {
+  // Trend lines first, from all the values of their series (where the `trend`
+  // feature is registered): the view then cuts them with the rest.
+  const series = (options as { data?: Partial<CartesianData> }).data?.series
+  const all =
+    features.trend && Array.isArray(series) && series.some((s) => s.trend)
+      ? (features.trend.resolve(options as O & CartesianOptions) as O)
+      : options
+  return all.view || all.zoom || all.brush ? feature('zoom').window(all) : all
+}
 
 export const TICK_SPACING = 60
 /** Horizontal value axes need more room per label. */
@@ -833,6 +885,7 @@ export function categoryInteraction(
     // Where a missing value is anchored: the category center on its axis.
     const empty = horizontal ? { x: area.x, y: center } : { x: center, y: null }
     const items: HitItem[] = []
+    const trends: HitTrend[] = []
     data.series.forEach((series, seriesIndex) => {
       if (ctx.hidden.has(seriesKey(series))) return
       const raw = series.values[index]
@@ -853,6 +906,20 @@ export function categoryInteraction(
       if (item.color === undefined) delete item.color
       if (series.color && !item.color) item.color = series.color
       items.push(item)
+      // Named trend lines are read with their series.
+      for (const line of series[TRENDS] ?? []) {
+        const at = trendValue(line, line.values[index])
+        if (!line.name || at === null) continue
+        const trend: HitTrend = {
+          name: line.name,
+          seriesIndex,
+          value: at,
+          text: cells[seriesIndex]?.(at) ?? '',
+        }
+        const color = line.color ?? series.color
+        if (color) trend.color = color
+        trends.push(trend)
+      }
     })
     // Horizontal bars run the categories along y: the hit sits at the plot center on x.
     const hit: Hit = {
@@ -863,6 +930,7 @@ export function categoryInteraction(
       area,
       items,
     }
+    if (trends.length) hit.trends = trends
     if (timed) hit.time = toMs(label, options.x?.utc)
     if (horizontal) {
       hit.y = center
@@ -939,14 +1007,28 @@ export function seriesTable(
     ? plainLabels(options, labels, ctx.plain)
     : labelFormatter(options, ctx)
   const axisOf = seriesAxes(options)
-  const series = options.data.series.filter((s) => !ctx.hidden.has(seriesKey(s)))
-  const cells = series.map((s) => numberCell(axisOf(s).axis.format, ctx))
+  // A column per visible series, and one after it for each of its named trend lines.
+  const columns = options.data.series
+    .filter((s) => !ctx.hidden.has(seriesKey(s)))
+    .flatMap((s) => {
+      const cell = numberCell(axisOf(s).axis.format, ctx)
+      return [
+        { name: s.name, cell, values: s.values },
+        ...(s[TRENDS] ?? [])
+          .filter((line) => line.name)
+          .map((line) => ({
+            name: line.name as string,
+            cell,
+            values: line.values.map((v) => trendValue(line, v)),
+          })),
+      ]
+    })
   return {
-    columns: ['', ...series.map((s) => s.name)],
+    columns: ['', ...columns.map((column) => column.name)],
     total: all.length,
     rows: labels.map((label, i) => [
       formatLabel(label, i),
-      ...series.map((s, n) => cells[n]?.(s.values[i]) ?? ''),
+      ...columns.map((column) => column.cell(column.values[i]) ?? ''),
     ]),
   }
 }
