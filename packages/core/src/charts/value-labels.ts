@@ -9,7 +9,7 @@
  * that would cover a mark of another series is left out too, unless
  * `overMarks` lets the labels of points lie over the bars they cross.
  */
-import type { ChartConfig, RenderContext } from '../chart.ts'
+import { type ChartConfig, chartModel, type RenderContext } from '../chart.ts'
 import type { PostStep } from '../features.ts'
 import { formatDetail, formatNumber, getNumberFormat, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
@@ -92,11 +92,12 @@ export function valueLabels(
   const { fontSize, locale } = ctx
   // What the chart type says about its marks (slices, cells) and its number format.
   const spec = config.type.valueLabels
-  if (spec?.own?.(config as never)) return null
+  const model = chartModel(config) as never
+  if (spec?.own?.(model)) return null
   const pie = spec?.marks === 'slice'
   const cell = spec?.marks === 'cell'
   // Colors that show a value are not those of the series: a badge leaves them.
-  const scaled = spec?.scaled?.(config as never)
+  const scaled = spec?.scaled?.(model)
   // (`spec.format`: as the tooltip writes it, or shorter where that does not fit.)
   const formats = options.format
     ? [formatNumber(options.format, locale)]
@@ -106,7 +107,7 @@ export function valueLabels(
             getNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(v),
         ]
       : spec?.format
-        ? [formatDetail, formatNumber].map((write) => write(spec.format?.(config), locale))
+        ? [formatDetail, formatNumber].map((write) => write(spec.format?.(model), locale))
         : undefined
   // Numbers have no descenders: one em is their height, with room to spare.
   // A badge adds room around them.
