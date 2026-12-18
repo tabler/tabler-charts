@@ -109,9 +109,12 @@ export interface MapOptions {
    * selected region takes it out again.
    */
   select?: 'single' | 'multiple'
-  /** Codes of the selected regions. Selecting writes it; `onSelect` hears of it. */
+  /** Codes of the selected regions. Selecting writes it; the `select` event tells of it. */
   selected?: readonly string[]
-  /** Called when a click or a key changes the selection, with the codes now selected and the one that changed. */
+  /**
+   * Called when a click or a key changes the selection, with the codes now
+   * selected and the one that changed, as the chart's `select` event is.
+   */
   onSelect?: (selected: string[], code: string) => void
 }
 

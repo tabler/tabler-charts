@@ -74,7 +74,7 @@ Changing an attribute, the property or the script's text updates the chart, and 
 
 ## Events
 
-Chart events bubble out of the element as DOM events, with the payload in `detail`. They are `tc-hover`, `tc-click`, `tc-legend-toggle` and `tc-render`.
+Chart events bubble out of the element as DOM events, with the payload in `detail`. They are `tc-hover`, `tc-click`, `tc-legend-toggle`, `tc-render` and, on a map with `select`, `tc-select`.
 
 ```js
 el.addEventListener('tc-click', (event) => console.log(event.detail.hit))

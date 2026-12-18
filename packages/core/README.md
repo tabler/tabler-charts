@@ -243,7 +243,7 @@ Regions take one hue from the empty shade to the full color (`--tc-heat-color` a
 
 `zoom: true` lets the map be magnified with its buttons, the wheel, a double click, a pinch or the `+`, `-` and `0` keys, and dragged around with one finger or two; `zoom: { max: 16, wheel: false }` sets the limit and leaves the wheel to the page. An arrow key that reaches a region out of sight moves the map to it. The part in sight is the `view` option (`{ x, y, scale }` in the coordinates of the map file): zooming writes it, and you can set it to start on a part of the map, or `chart.update({ view: undefined })` to show all of it again. The view and the selection of the reader stay when you call `chart.setConfig()` again, until you give another value than the last time.
 
-`select: 'single'` or `'multiple'` lets a click (or Enter on the region the keyboard is on) select regions; a click on a selected region takes it out. The codes are the `selected` option, and `onSelect(selected, code)` is called when they change. `.tc-region-selected` styles the outline.
+`select: 'single'` or `'multiple'` lets a click (or Enter on the region the keyboard is on) select regions; a click on a selected region takes it out. The codes are the `selected` option. When they change, the chart sends the `select` event, `{ selected, code }` (the codes now selected and the one that changed), and calls `onSelect(selected, code)` if the options have one. `.tc-region-selected` styles the outline.
 
 For charts declared in markup or JSON, register the map under a name and pass that name: `addMap('world', world)`, then `map: 'world'`.
 
@@ -420,7 +420,7 @@ chart.clearHighlight()
 chart.resize()
 chart.destroy()                       // chart.destroyed is true from now on
 
-const off = chart.on('hover', ({ hit }) => {}) // also: click, legend-toggle, render
+const off = chart.on('hover', ({ hit }) => {}) // also: click, legend-toggle, render, select
 ```
 
 `chartEvents` lists the event names, for code that passes all of them on (as the adapters do).

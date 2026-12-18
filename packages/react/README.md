@@ -63,7 +63,7 @@ Every chart option is a prop: `data`, `title`, `locale`, `aspectRatio`, `legend`
 />
 ```
 
-The latest callbacks are always used; changing them does not re-render the chart.
+The latest callbacks are always used; changing them does not re-render the chart. A map also has `onSelect={({ selected, code }) => {}}`, the `select` event: the codes now selected and the one that changed.
 
 ## The `Chart` instance
 

@@ -16,7 +16,9 @@ describe('public types', () => {
   })
 
   test('every chart event is emitted', () => {
-    expectTypeOf<keyof ChartEmits>().toEqualTypeOf<'hover' | 'click' | 'legend-toggle' | 'render'>()
+    expectTypeOf<keyof ChartEmits>().toEqualTypeOf<
+      'hover' | 'click' | 'legend-toggle' | 'render' | 'select'
+    >()
   })
 
   test('useChart returns the chart of its config', () => {

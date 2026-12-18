@@ -28,10 +28,14 @@ export interface ChartEventProps {
   onClick?: (event: ChartEvents['click']) => void
   onLegendToggle?: (event: ChartEvents['legend-toggle']) => void
   onRender?: (event: ChartEvents['render']) => void
+  onSelect?: (event: ChartEvents['select']) => void
 }
 
-/** Props of `<TablerChart>`: the chart config, event callbacks and the container's class and style. */
-export type ChartProps<O extends object> = ChartConfig<O> &
+/**
+ * Props of `<TablerChart>`: the chart config, event callbacks and the
+ * container's class and style. (`onSelect` is the event, not the option of a map.)
+ */
+export type ChartProps<O extends object> = Omit<ChartConfig<O>, keyof ChartEventProps> &
   ChartEventProps & {
     /** Classes on the container `<div>` (the svg takes `class`). */
     className?: string
@@ -48,11 +52,8 @@ const EVENTS = {
   click: 'onClick',
   'legend-toggle': 'onLegendToggle',
   render: 'onRender',
+  select: 'onSelect',
 } as const satisfies Record<keyof ChartEvents, keyof ChartEventProps>
-
-type Select = (selected: string[], code: string) => void
-/** The options of a chart whose marks can be selected (a map). */
-type Selectable = { onSelect?: Select }
 
 /** Whether two configs have the same values, key by key (not deep). */
 function shallowEqual(a: object, b: object): boolean {
@@ -87,14 +88,10 @@ export function useChart<O extends object>(
 ): UseChart<O> {
   const [element, setElement] = useState<HTMLElement | null>(null)
   const [chart, setChart] = useState<Chart<O> | null>(null)
-  const { onSelect } = options as Selectable
   // Latest values for the effects and event handlers, without re-subscribing.
-  const latest = useRef({ config: options, events, onSelect })
-  // `onSelect` of a map is an option of the chart, often written inline: the chart
-  // gets the same function every time, so a new one does not draw the map again.
-  const select = useRef<Select>((...args) => latest.current.onSelect?.(...args))
-  const config = typeof onSelect === 'function' ? { ...options, onSelect: select.current } : options
-  latest.current = { config, events, onSelect }
+  const latest = useRef({ config: options, events })
+  latest.current = { config: options, events }
+  const config = options
   const applied = useRef<ChartConfig<O> | null>(null)
 
   useEffect(() => {
@@ -147,7 +144,8 @@ function TablerChartImpl<O extends object>(
   props: ChartProps<O>,
   ref: ForwardedRef<Chart<O> | null>,
 ): ReactElement {
-  const { onHover, onClick, onLegendToggle, onRender, className, style, ...options } = props
+  const { onHover, onClick, onLegendToggle, onRender, onSelect, className, style, ...options } =
+    props
   // Ids from useId() match between the server and the client, so hydration lines up.
   const reactId = useId()
   const config = { ...options, id: options.id ?? idFrom(reactId) } as ChartConfig<O>
@@ -159,7 +157,13 @@ function TablerChartImpl<O extends object>(
     const markup: ContainerMarkup = server ? renderContainer(config) : { html: '', attributes: {} }
     return { html: { __html: markup.html }, attributes: markup.attributes }
   })
-  const { ref: attach, chart } = useChart(config, { onHover, onClick, onLegendToggle, onRender })
+  const { ref: attach, chart } = useChart(config, {
+    onHover,
+    onClick,
+    onLegendToggle,
+    onRender,
+    onSelect,
+  })
   useImperativeHandle<Chart<O> | null, Chart<O> | null>(ref, () => chart, [chart])
   return (
     <div

@@ -92,7 +92,7 @@ await init() // every [data-tc-chart] on the page
 | `getChart(element)` | The [`Chart`](../core#the-chart-instance) of an element |
 | `dispose(element)` | Destroy an element's chart |
 
-Chart events bubble out of the element as DOM events (`tc-hover`, `tc-click`, `tc-legend-toggle`, `tc-render`), with the payload in `detail`.
+Chart events bubble out of the element as DOM events (`tc-hover`, `tc-click`, `tc-legend-toggle`, `tc-render`, and `tc-select` on a map with `data-tc-select`), with the payload in `detail`.
 
 ## CDN
 

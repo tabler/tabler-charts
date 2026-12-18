@@ -332,12 +332,15 @@ describe('map selection', () => {
 
   test('selects one region at a time, and a second click takes it out', () => {
     const onSelect = vi.fn()
+    const heard = vi.fn()
     create({ select: 'single', onSelect })
+    chart.on('select', heard)
     expect(el.querySelector('.tc-map-selectable')).not.toBeNull()
     click(40, 40)
     flush()
     expect(selected()).toEqual(['A'])
     expect(onSelect).toHaveBeenLastCalledWith(['A'], 'A')
+    expect(heard).toHaveBeenLastCalledWith({ selected: ['A'], code: 'A' })
     click(140, 40)
     flush()
     expect(selected()).toEqual(['B'])

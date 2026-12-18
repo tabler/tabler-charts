@@ -363,12 +363,11 @@ describe('@tabler/charts-vue', () => {
 })
 
 describe('@select of a map', () => {
-  type Select = (selected: string[], code: string) => void
-  const listener = (chart: Chart | null | undefined) =>
-    (chart?.config as { onSelect?: Select } | undefined)?.onSelect
-  const select = (chart: Chart | null | undefined, code: string) => listener(chart)?.([code], code)
+  type Select = (event: { selected: string[]; code: string }) => void
+  const select = (chart: Chart | null | undefined, code: string) =>
+    chart?.emit('select', { selected: [code], code })
 
-  test('reaches the chart, the latest listener without new options', async () => {
+  test('is the select event of the chart, heard by the latest listener, and no option', async () => {
     const seen: string[] = []
     const name = ref('first')
     const exposed = shallowRef<{ chart: Chart | null } | null>(null)
@@ -379,17 +378,16 @@ describe('@select of a map', () => {
         data: data(),
         width: 300,
         height: 150,
-        onSelect: ((_, code) => seen.push(`${name.value} ${code}`)) as Select,
+        onSelect: (({ code }) => seen.push(`${name.value} ${code}`)) as Select,
       } as never),
     )
     await nextTick()
     select(exposed.value?.chart, 'PL')
-    const before = listener(exposed.value?.chart)
     name.value = 'second'
     await nextTick()
     select(exposed.value?.chart, 'DE')
     expect(seen).toEqual(['first PL', 'second DE'])
-    expect(listener(exposed.value?.chart)).toBe(before)
+    expect(exposed.value?.chart?.config).not.toHaveProperty('onSelect')
   })
 
   test('several listeners are all called', async () => {
@@ -405,7 +403,7 @@ describe('@select of a map', () => {
     )
     await nextTick()
     select(exposed.value?.chart, 'PL')
-    expect(a).toHaveBeenCalledWith(['PL'], 'PL')
-    expect(b).toHaveBeenCalledWith(['PL'], 'PL')
+    expect(a).toHaveBeenCalledWith({ selected: ['PL'], code: 'PL' })
+    expect(b).toHaveBeenCalledWith({ selected: ['PL'], code: 'PL' })
   })
 })

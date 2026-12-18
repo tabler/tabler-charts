@@ -158,7 +158,7 @@ describe('<tabler-chart>', () => {
   test('forwards chart events as tc-* DOM events', async () => {
     const el = await mount(`<tabler-chart type="line" width="300" height="150"></tabler-chart>`)
     const seen: string[] = []
-    for (const name of ['tc-render', 'tc-legend-toggle', 'tc-hover']) {
+    for (const name of ['tc-render', 'tc-legend-toggle', 'tc-hover', 'tc-select']) {
       document.body.addEventListener(name, (event) => seen.push(event.type))
     }
     el.data = {
@@ -172,7 +172,9 @@ describe('<tabler-chart>', () => {
     await Promise.resolve()
     el.chart?.toggleSeries('A')
     el.chart?.highlightIndex(0)
-    expect(seen).toEqual(['tc-render', 'tc-legend-toggle', 'tc-hover'])
+    // (A map sends it when a region is selected.)
+    el.chart?.emit('select', { selected: ['PL'], code: 'PL' })
+    expect(seen).toEqual(['tc-render', 'tc-legend-toggle', 'tc-hover', 'tc-select'])
   })
 
   test('takes every option all charts share as an attribute, but those of HTML', async () => {
