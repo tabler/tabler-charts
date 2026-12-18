@@ -77,6 +77,7 @@ export const bar: ChartType<BarOptions> = {
   name: 'bar',
   clean: cleanData(cleanSeries),
   prepare: windowed,
+  windowed: true,
   render(options, ctx) {
     const {
       radius = 4,

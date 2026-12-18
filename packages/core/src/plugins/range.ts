@@ -7,8 +7,8 @@ import { categoryCount, type ViewWindow, viewRange, type Zoomable } from '../cha
 /** The first and the last category of a range, both included. */
 export type Range = [number, number]
 
-/** The chart types whose categories can be zoomed and brushed. */
-export const TYPES: ReadonlySet<string> = new Set(['line', 'area', 'bar', 'candlestick'])
+/** Whether the chart type of a chart has categories the zoom and the brush can window. */
+export const windowedType = (chart: Chart<object>): boolean => chart.config.type.windowed === true
 
 /** The options the zoom and the brush read. */
 export type Config = Zoomable & {
@@ -150,7 +150,7 @@ export function followRange(chart: Chart<object>): void {
   const choice = choices.get(chart)
   if (!choice) return
   const { range, labels } = choice
-  if (!TYPES.has(chart.config.type.name) || configOf(chart)[rangeKey(chart)] !== range) {
+  if (!windowedType(chart) || configOf(chart)[rangeKey(chart)] !== range) {
     choices.delete(chart)
     return
   }

@@ -21,6 +21,7 @@ export const area: ChartType<AreaOptions> = {
   name: 'area',
   clean: cleanData(cleanSeries),
   prepare: windowed,
+  windowed: true,
   render: (options, ctx) => renderLines(options, ctx, true),
   legend: (options) => seriesLegend(options.data),
   table: (options, ctx, limit) => seriesTable(options, ctx, limit),
