@@ -342,6 +342,7 @@ export const line: ChartType<LineOptions> = {
   name: 'line',
   clean: cleanData(cleanSeries),
   prepare: windowed,
+  windowed: true,
   render: (options, ctx) => renderLines(options, ctx, false),
   legend: (options) => seriesLegend(options.data),
   table: (options, ctx, limit) => seriesTable(options, ctx, limit),

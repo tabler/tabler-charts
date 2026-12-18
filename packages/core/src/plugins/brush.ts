@@ -17,8 +17,8 @@ import {
   rangeKey,
   rangeOf,
   setRange,
-  TYPES,
   whole,
+  windowedType,
 } from './range.ts'
 
 /** The charts of each `sync` group that can pass a range on. */
@@ -29,7 +29,7 @@ const flow = (chart: Chart<object>) => plotTools(chart).plot()?.vertical
 /** Whether a chart takes part: every zoomable chart, but a brush with `align: false`. */
 const aligns = (chart: Chart<object>) => {
   const { brush } = configOf(chart)
-  return TYPES.has(chart.config.type.name) && !(typeof brush === 'object' && brush.align === false)
+  return windowedType(chart) && !(typeof brush === 'object' && brush.align === false)
 }
 /** The space added around the plot of each chart, so that it lines up with the others of its group. */
 const margins = /* @__PURE__ */ new WeakMap<Chart<object>, Insets>()
@@ -152,7 +152,7 @@ export const installBrush: ChartPlugin['install'] = (chart) => {
   if (typeof host.addEventListener !== 'function') return {}
   const doc = host.ownerDocument
   const { svg, plot, locate, onPlot } = plotTools(chart)
-  const cartesian = () => TYPES.has(chart.config.type.name)
+  const cartesian = () => windowedType(chart)
   const on = () => cartesian() && isBrush(chart)
   /** Marks the categories from `start` to `end`, kept within the data and the smallest range. */
   const mark = (start: number, end: number) => {

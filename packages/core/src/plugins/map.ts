@@ -29,7 +29,7 @@ const ICONS = ['M12 5v14M5 12h14', 'M5 12h14']
  * keeps no state, the view and the selection live in the options.
  */
 export function mapInteraction(): ChartPlugin {
-  return {
+  const self: ChartPlugin = {
     name: 'map',
     install(chart) {
       const host = chart.element
@@ -37,7 +37,9 @@ export function mapInteraction(): ChartPlugin {
       const doc = host.ownerDocument
       const win = doc.defaultView
       const options = () => chart.config as unknown as MapOptions & { animate?: boolean }
-      const isMap = () => chart.config.type.name === 'map'
+      // The chart type that brought this plugin, under whatever name: not the next one,
+      // whose config the chart may already have before it puts its own plugins in.
+      const isMap = () => !!chart.config.type.plugins?.includes(self)
       const zoomOn = () => isMap() && !!options().zoom
       const layout = () => (chart.interaction as Partial<MapInteraction> | undefined)?.map
       const svg = () => host.querySelector(':scope > svg.tc-chart')
@@ -294,4 +296,5 @@ export function mapInteraction(): ChartPlugin {
       }
     },
   }
+  return self
 }

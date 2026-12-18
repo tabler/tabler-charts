@@ -4,7 +4,7 @@ import { useContainer } from './container.ts'
 import { gestures } from './gestures.ts'
 import { onKeys } from './keys.ts'
 import { type Plot, type Point, plotTools, SVG_NS } from './plot.ts'
-import { configOf, countOf, isBrush, least, rangeOf, setRange, TYPES } from './range.ts'
+import { configOf, countOf, isBrush, least, rangeOf, setRange, windowedType } from './range.ts'
 import type { Slid } from './slide.ts'
 
 /** One step of a button or a key. */
@@ -45,7 +45,7 @@ export const installZoom: ChartPlugin['install'] = (chart) => {
   if (typeof host.addEventListener !== 'function') return {}
   const doc = host.ownerDocument
   // (A chart that is a brush shows everything: it is not zoomed itself.)
-  const on = () => TYPES.has(chart.config.type.name) && !!configOf(chart).zoom && !isBrush(chart)
+  const on = () => windowedType(chart) && !!configOf(chart).zoom && !isBrush(chart)
   const options = (): ZoomOptions => {
     const { zoom } = configOf(chart)
     return typeof zoom === 'object' ? zoom : {}

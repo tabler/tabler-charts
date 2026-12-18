@@ -107,6 +107,18 @@ describe('zoom', () => {
     other.destroy()
   })
 
+  test('goes by what the chart type says, not by its name', () => {
+    // A built-in type under a name of the page keeps its zoom.
+    create({ type: { ...line, name: 'sales' } })
+    expect(buttons()).toHaveLength(3)
+    buttons()[0]?.click()
+    expect(view()).toBeDefined()
+    chart.destroy()
+    // A type of the page named as a built-in one gets none.
+    chart = new Chart(el, { ...base, type: { ...pie, name: 'bar' } } as never)
+    expect(el.querySelector('.tc-zoom')).toBeNull()
+  })
+
   test('has named buttons that zoom in, out and back', () => {
     create()
     const [zoomIn, zoomOut, reset] = buttons() as [
