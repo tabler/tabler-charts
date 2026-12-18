@@ -246,6 +246,29 @@ describe('value labels', () => {
     ])
   })
 
+  test('a chart type reads its labels from its chart model', () => {
+    // What `prepare()` works out is there for the type to read, as in `render()`.
+    type Model = { digits: object; quiet: boolean }
+    const grid = {
+      ...heatmap,
+      prepare: (options: object) => ({
+        ...options,
+        digits: { minimumFractionDigits: 2 },
+        quiet: (options as { quiet?: boolean }).quiet === true,
+      }),
+      valueLabels: {
+        marks: 'cell',
+        format: (model: Model) => model.digits,
+        own: (model: Model) => model.quiet,
+      },
+    }
+    const data = { labels: ['a', 'b'], series: [{ name: 'r', values: [1200, 3400] }] }
+    const texts = (config: object) =>
+      valueLabels(render({ type: grid, data, ...config })).map((l) => l.text)
+    expect(texts({})).toEqual(['1,200.00', '3,400.00'])
+    expect(texts({ quiet: true })).toEqual([])
+  })
+
   test('off by default and with false; on the core, only with its import', () => {
     const data = { labels, series: series(2) }
     expect(render({ type: bar, data, valueLabels: false })).not.toContain('tc-value-label')
