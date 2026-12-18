@@ -336,14 +336,14 @@ export function fluidSize(options: ChartConfig<object>, size: Size): 'scale' | '
 /** Chart models by the config they were worked out from. */
 const models = /* @__PURE__ */ new WeakMap<object, object>()
 
-/**
- * The chart model of a config: what its type's `prepare()` works out from
- * it, once per config object, or the config itself for a type without one.
- */
 /** What the colors of a chart's marks show, when not their series (`ChartType.colors`). */
 export const colorsOf = (config: ChartConfig<object>): 'value' | 'flow' | undefined =>
   config.type.colors?.(chartModel(config) as never)
 
+/**
+ * The chart model of a config: what its type's `prepare()` works out from
+ * it, once per config object, or the config itself for a type without one.
+ */
 export function chartModel(config: ChartConfig<object>): object {
   const { prepare } = config.type
   if (!prepare) return config
