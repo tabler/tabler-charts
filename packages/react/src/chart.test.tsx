@@ -206,7 +206,7 @@ describe('@tabler/charts-react', () => {
           data={values}
           width={300}
           select="multiple"
-          onSelect={(next) => set(next)}
+          onSelect={({ selected }) => set(selected)}
         />
       )
     }
@@ -221,7 +221,7 @@ describe('@tabler/charts-react', () => {
     expect(el.querySelectorAll('.tc-region-selected')).toHaveLength(2)
   })
 
-  test('a new onSelect alone does not draw the map again, and the latest one is called', () => {
+  test('onSelect is the select event: a new one alone does not draw the map again', () => {
     const square = { name: 'A', path: 'M0 0h10v10h-10z' }
     const shapes = { width: 10, height: 10, regions: { A: square } }
     const values = { A: 1 }
@@ -234,7 +234,7 @@ describe('@tabler/charts-react', () => {
         data={values}
         width={300}
         select="single"
-        onSelect={(_, code) => seen.push(`${name} ${code}`)}
+        onSelect={({ code }) => seen.push(`${name} ${code}`)}
       />
     )
     const el = mount(node('first'))

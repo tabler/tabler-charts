@@ -583,6 +583,11 @@ export interface ChartEvents {
   hover: { hit: Hit | null; event?: PointerEvent }
   /** A click on the plot. */
   click: { hit: Hit; event: MouseEvent }
+  /**
+   * A click or a key changed the selected regions of a map (`select`): the
+   * codes now selected, and the one that changed.
+   */
+  select: { selected: string[]; code: string }
 }
 
 /** The name of every chart event, for adapters that pass them all on. */
@@ -591,6 +596,7 @@ export const chartEvents: readonly (keyof ChartEvents)[] = [
   'click',
   'legend-toggle',
   'render',
+  'select',
 ]
 
 type Handler<T> = (event: T) => void

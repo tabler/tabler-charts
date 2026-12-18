@@ -44,6 +44,7 @@ const EVENTS = Object.keys({
   click: 0,
   'legend-toggle': 0,
   render: 0,
+  select: 0,
 } satisfies Record<keyof ChartEvents, 0>) as (keyof ChartEvents)[]
 
 const TAG = '<tabler-chart>'

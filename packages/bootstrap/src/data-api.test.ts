@@ -147,12 +147,14 @@ describe('data API', () => {
       },
     )}'></div>`
     const seen: string[] = []
-    for (const name of ['tc-render', 'tc-legend-toggle']) {
+    for (const name of ['tc-render', 'tc-legend-toggle', 'tc-select']) {
       document.body.addEventListener(name, (event) => seen.push(event.type))
     }
     const [chart] = await init()
     chart?.toggleSeries('A')
-    expect(seen).toEqual(['tc-render', 'tc-legend-toggle'])
+    // (A map sends it when a region is selected.)
+    chart?.emit('select', { selected: ['PL'], code: 'PL' })
+    expect(seen).toEqual(['tc-render', 'tc-legend-toggle', 'tc-select'])
   })
 
   test('observe() initializes added charts and destroys removed ones', async () => {

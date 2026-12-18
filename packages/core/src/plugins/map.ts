@@ -162,6 +162,7 @@ export function mapInteraction(): ChartPlugin {
               : [code]
         chart.update({ selected: next } as never)
         o.onSelect?.(next, code)
+        chart.emit('select', { selected: next, code })
       }
 
       /** How much the map was magnified when a second finger went down. */

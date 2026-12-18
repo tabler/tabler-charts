@@ -65,6 +65,8 @@ Every chart option is an attribute, in kebab-case or camelCase: `:data`, `title`
 />
 ```
 
+A map also emits `@select="({ selected, code }) => {}"`: the codes now selected and the one that changed.
+
 ## The `Chart` instance
 
 A template ref exposes `chart`, the [`Chart`](../core#the-chart-instance):
