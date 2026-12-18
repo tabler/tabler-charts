@@ -61,7 +61,7 @@ on:
         type: boolean
         default: false
       full:
-        description: Also run Firefox, WebKit and the leak checks
+        description: Also run Firefox and the leak checks
         type: boolean
         default: false
 
