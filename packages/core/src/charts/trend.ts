@@ -269,7 +269,8 @@ export function resolveTrends<O extends object>(
       return plottable(v, axis) ? v : null
     })
     // One decimal more than the values of the series are given with.
-    const digits = 1 + Math.max(0, ...values.map(decimals))
+    // (Not `Math.max(...)`: a series may have more values than a call takes arguments.)
+    const digits = 1 + values.reduce<number>((most, v) => Math.max(most, decimals(v)), 0)
     const lines: TrendLine[] = []
     specs.forEach((spec, n) => {
       const line = trendValues(spec, values, at)

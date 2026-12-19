@@ -370,6 +370,25 @@ describe('series.trend', () => {
   })
 })
 
+describe('series.trend on a long series', () => {
+  // More values than a call takes arguments: nothing may spread them.
+  const long = Array.from({ length: 200_000 }, (_, i) => (i % 97) + (i % 4) / 4)
+  const config = (trend: Series['trend']) =>
+    lineOf({ values: long, trend }, { data: { labels: long.map((_, i) => i), series: [] } })
+
+  test('works every trend line out', () => {
+    const lines = worked(config(['linear', 'movingAverage', 'average', 'median']))
+    expect(lines).toHaveLength(4)
+    for (const line of lines ?? []) expect(line.values).toHaveLength(long.length)
+    expect(lines?.[0]?.digits).toBe(3)
+  })
+
+  test('draws them', () => {
+    const node = draw(config(['linear', 'average']))
+    expect(trends(node)).toHaveLength(2)
+  })
+})
+
 describe('series.trend in bar charts', () => {
   const barOf = (
     series: Partial<Series>[],
