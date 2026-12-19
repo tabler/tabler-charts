@@ -22,5 +22,11 @@ register({
   },
 })
 
-export type { Regression, TrendInput, TrendOptions, TrendType } from './charts/trend.ts'
+export type {
+  Regression,
+  ScatterTrendInput,
+  TrendInput,
+  TrendOptions,
+  TrendType,
+} from './charts/trend.ts'
 export { average, linearRegression, median, movingAverage } from './charts/trend.ts'

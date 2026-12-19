@@ -285,7 +285,7 @@ series: [
 - They take no part in the scale of the value axis: a line of best fit that leaves the plot is cut at its edge.
 - On a time axis (`x: { type: 'time' }`) a line of best fit follows the dates, so uneven gaps between them do not bend it. On a log axis it is drawn through every category and curves as the axis does.
 - A series in a stack (`stacked`) gets no trend line, as its values are not where its marks are. Series on `y2` and lines over stacked bars do.
-- Line, area and bar charts (also horizontal ones). In a `scatter` chart a series takes `trend: 'linear'`: the line of best fit through its points, from the lowest `x` to the highest, on value axes.
+- Line, area and bar charts (also horizontal ones). In a `scatter` chart a series takes `trend: 'linear'`: the line of best fit through its points, from the lowest `x` to the highest, on value axes. The other types are not drawn there, and the line takes no `name`: the tooltip of a scatter chart reads the points.
 
 Style them with `.tc-trend` (and `.tc-trend-linear`, `.tc-trend-moving-average`, `.tc-trend-average`, `.tc-trend-median`), or with `--tc-trend-width` (1.5px), `--tc-trend-dash` (`4 4`) and `--tc-trend-opacity` (0.8). Over bars and over the points of a scatter chart a line has a casing under it in the color of the surface (`.tc-trend-casing`), so it shows on marks of its own color.
 

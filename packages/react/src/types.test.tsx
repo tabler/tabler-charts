@@ -45,6 +45,9 @@ describe('public types', () => {
     expectTypeOf<Series<ComponentProps<typeof ScatterChart>>['trend']>().toEqualTypeOf<
       Series<ScatterOptions>['trend']
     >()
+    // A scatter series takes the line of best fit alone.
+    expectTypeOf<'linear'>().toExtend<Series<ScatterOptions>['trend']>()
+    expectTypeOf<'average'>().not.toExtend<Series<ScatterOptions>['trend']>()
 
     const named = (
       <LineChart

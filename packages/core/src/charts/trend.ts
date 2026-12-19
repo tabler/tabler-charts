@@ -59,6 +59,15 @@ export interface TrendOptions {
 /** A trend line by its type alone, or with options. */
 export type TrendInput = TrendType | TrendOptions
 
+/**
+ * The trend line of a scatter series: the line of best fit alone, without a
+ * `window` (it has none) or a `name` (a scatter chart reads its points, not
+ * the line).
+ */
+export type ScatterTrendInput =
+  | 'linear'
+  | (Omit<TrendOptions, 'type' | 'window' | 'name'> & { type: 'linear' })
+
 /** A straight line through points: `y = slope * x + intercept`. */
 export interface Regression {
   slope: number

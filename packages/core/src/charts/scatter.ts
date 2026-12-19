@@ -24,7 +24,7 @@ import { numberCell } from './cell.ts'
 import { cleanData, finite, isRecord, named, records, text } from './clean.ts'
 import { axisFrame } from './frame.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
-import type { TrendInput } from './trend.ts'
+import type { ScatterTrendInput } from './trend.ts'
 
 /** A point of a scatter or bubble chart. */
 export interface ScatterPoint {
@@ -61,10 +61,11 @@ export interface ScatterSeries {
    * The line of best fit through the points, in the color of the series:
    * `'linear'`, or `{ type: 'linear' }` with `color`, `dash`, `width` or
    * `class`. It runs from the lowest to the highest `x` and hides with the
-   * series. On value axes only, not over categories. Needs
-   * `@tabler/charts/trend` on the core.
+   * series. The other trend lines need categories and are not drawn here,
+   * and the line has no `name`: the tooltip reads the points. On value axes
+   * only, not over categories. Needs `@tabler/charts/trend` on the core.
    */
-  trend?: TrendInput | readonly TrendInput[]
+  trend?: ScatterTrendInput | readonly ScatterTrendInput[]
 }
 
 export interface ScatterData {

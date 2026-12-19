@@ -107,7 +107,13 @@ export type { SparklineOptions } from './charts/sparkline.ts'
 export { sparkline } from './charts/sparkline.ts'
 export type { TreemapNode, TreemapOptions } from './charts/treemap.ts'
 export { treemap } from './charts/treemap.ts'
-export type { Regression, TrendInput, TrendOptions, TrendType } from './charts/trend.ts'
+export type {
+  Regression,
+  ScatterTrendInput,
+  TrendInput,
+  TrendOptions,
+  TrendType,
+} from './charts/trend.ts'
 export type { ViewWindow, ZoomOptions } from './charts/view.ts'
 export type { AxisOptions, AxisPosition, LinearTicksOptions, Tick } from './components/axis.ts'
 export { axis, axisSize, bandTicks, linearTicks, thinTicks } from './components/axis.ts'
