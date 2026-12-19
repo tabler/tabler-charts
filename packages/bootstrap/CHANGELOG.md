@@ -1,5 +1,52 @@
 # @tabler/charts-bootstrap
 
+## 0.6.0
+
+### Minor Changes
+
+- 04e8788: Added the `select` chart event of a `map`, also sent as `tc-select` by `<tabler-chart>` and the Bootstrap data API.
+
+### Patch Changes
+
+- Updated dependencies [628f18b]
+- Updated dependencies [018939d]
+- Updated dependencies [d971298]
+- Updated dependencies [018939d]
+- Updated dependencies [723638e]
+- Updated dependencies [606cb99]
+- Updated dependencies [c8bf8fb]
+- Updated dependencies [728457d]
+- Updated dependencies [a9cdd0f]
+- Updated dependencies [00c144a]
+- Updated dependencies [c8bf8fb]
+- Updated dependencies [0edebed]
+- Updated dependencies [45716f8]
+- Updated dependencies [145f87f]
+- Updated dependencies [065412b]
+- Updated dependencies [d971298]
+- Updated dependencies [06335de]
+- Updated dependencies [8766228]
+- Updated dependencies [8766228]
+- Updated dependencies [018939d]
+- Updated dependencies [018939d]
+- Updated dependencies [018939d]
+- Updated dependencies [723638e]
+- Updated dependencies [c8bf8fb]
+- Updated dependencies [5488d4a]
+- Updated dependencies [8541fb4]
+- Updated dependencies [018939d]
+- Updated dependencies [628f18b]
+- Updated dependencies [065412b]
+- Updated dependencies [04e8788]
+- Updated dependencies [8e856d0]
+- Updated dependencies [5be4dd4]
+- Updated dependencies [86847a1]
+- Updated dependencies [8923bb0]
+- Updated dependencies [d971298]
+- Updated dependencies [83fb33b]
+- Updated dependencies [3a9fccf]
+  - @tabler/charts@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

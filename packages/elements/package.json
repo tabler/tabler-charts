@@ -1,6 +1,6 @@
 {
   "name": "@tabler/charts-elements",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "<tabler-chart> web component for @tabler/charts.",
   "keywords": [
     "charts",
