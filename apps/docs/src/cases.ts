@@ -1364,6 +1364,187 @@ const groups: [string, () => Case[]][] = [
       },
     ],
   ],
+  [
+    'Trend lines',
+    () => [
+      {
+        title: 'Moving average over a noisy year',
+        expect:
+          'A dashed line in the color of the series, from the 30th day on, smoother than the line; its value is a row of the tooltip.',
+        config: {
+          type: line,
+          ...base,
+          x: { type: 'time', utc: true },
+          data: {
+            labels: range(365).map((i) => Date.UTC(2026, 0, 1 + i)),
+            series: [
+              {
+                name: 'Price',
+                values: walk(365, 120, 6, 5),
+                trend: { type: 'movingAverage', window: 30, name: '30-day average' },
+              },
+            ],
+          },
+        },
+      },
+      {
+        title: 'A fit that leaves the plot',
+        expect:
+          'One late spike: the line of best fit starts below zero and is cut at the edge of the plot; the axis keeps to the values.',
+        config: {
+          type: line,
+          ...base,
+          y: { min: 0 },
+          data: {
+            labels: MONTHS,
+            series: [
+              { name: 'A', values: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 900], trend: 'linear' },
+            ],
+          },
+        },
+      },
+      {
+        title: 'Gaps, and too few values',
+        expect:
+          'The fit and the average span the first to the last value of A, over its gaps; B has one value, so no line and no error.',
+        config: {
+          type: line,
+          ...base,
+          points: 'all',
+          data: {
+            labels: MONTHS,
+            series: [
+              {
+                name: 'A',
+                values: [null, null, 12, null, 18, 16, null, null, 25, 22, null, null],
+                trend: ['linear', 'average'],
+              },
+              {
+                name: 'B',
+                values: [null, null, null, null, null, 30, null, null, null, null, null, null],
+                trend: ['linear', { type: 'movingAverage', window: 3 }],
+              },
+            ],
+          },
+        },
+      },
+      {
+        title: 'Over bars, with negative values',
+        expect:
+          'The fit runs through the middle of the groups and stays readable on the bars (a light casing under it); each series has its own.',
+        config: {
+          type: bar,
+          ...base,
+          data: {
+            labels: MONTHS,
+            series: [
+              { name: 'Profit', values: walk(12, -20, 14), trend: 'linear' },
+              { name: 'Costs', values: walk(12, 40, 8, 0), trend: 'average' },
+            ],
+          },
+        },
+      },
+      {
+        title: 'Stacked, with a line on a second axis',
+        expect:
+          'The bars of the stack have no trend line; the line on the second axis, beside the stack, has one.',
+        config: {
+          type: bar,
+          ...base,
+          stacked: true,
+          data: {
+            labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+            series: [
+              { name: 'Web', values: [30, 42, 38, 51], trend: 'linear' },
+              { name: 'Mobile', values: [20, 25, 31, 36], trend: 'linear' },
+              {
+                name: 'Rate',
+                values: [2.1, 2.6, 2.4, 3.2],
+                type: 'line',
+                axis: 'y2',
+                trend: 'linear',
+              },
+            ],
+          },
+        },
+      },
+      {
+        title: 'Horizontal bars with a median',
+        expect: 'The median is a vertical line across the bars, at one value.',
+        config: {
+          type: bar,
+          ...base,
+          orientation: 'horizontal',
+          data: {
+            labels: ['Chrome', 'Safari', 'Firefox', 'Edge', 'Other'],
+            series: [{ name: 'Share', values: [64, 19, 6, 5, 6], trend: 'median' }],
+          },
+        },
+      },
+      {
+        title: 'A fit on a log axis',
+        expect:
+          'Growth by a factor each step: the straight fit bends on the log axis and stops where it would fall to zero or below.',
+        config: {
+          type: line,
+          ...base,
+          y: { scale: 'log' },
+          data: {
+            labels: range(10).map((i) => `${2016 + i}`),
+            series: [{ name: 'Users', values: range(10).map((i) => 3 ** i), trend: 'linear' }],
+          },
+        },
+      },
+      {
+        title: 'Scatter, two clouds',
+        expect:
+          'A line of best fit per series, from its lowest x to its highest; it hides with its series.',
+        config: {
+          type: scatter,
+          ...base,
+          data: {
+            series: [
+              {
+                name: 'Rising',
+                points: range(60).map((i) => ({ x: i + rnd() * 10, y: i * 0.8 + rnd() * 25 })),
+                trend: 'linear',
+              },
+              {
+                name: 'Falling',
+                points: range(60).map((i) => ({ x: i + rnd() * 10, y: 90 - i * 0.6 + rnd() * 25 })),
+                trend: { type: 'linear', dash: '1 4', width: 2 },
+              },
+            ],
+          },
+        },
+      },
+      {
+        title: 'Junk in the option',
+        expect:
+          'Types that are none, a window of -3 and CSS in a color: the valid lines are drawn, the rest is ignored.',
+        config: {
+          type: line,
+          ...base,
+          data: {
+            labels: MONTHS,
+            series: [
+              {
+                name: 'A',
+                values: walk(12, 50, 10, 0),
+                trend: [
+                  'cubic',
+                  null,
+                  { type: 'movingAverage', window: -3 },
+                  { type: 'average', color: 'red;background:url(/injected.png)' },
+                  { window: 4 },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    ],
+  ],
 ]
 
 // -- Rendering ----------------------------------------------------------------
