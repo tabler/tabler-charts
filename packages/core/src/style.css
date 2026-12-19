@@ -291,6 +291,31 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* Trend lines of a series (series.trend): in its color, thinner and dashed.
+   --tc-trend-width (1.5px), --tc-trend-dash (4 4) and --tc-trend-opacity (0.8)
+   tune all of them; a line's own `dash` and `width` set them on that line. */
+.tc-trend {
+  fill: none;
+  stroke: var(--tc-series-color);
+  stroke-width: var(--tc-trend-width, 1.5px);
+  stroke-dasharray: var(--tc-trend-dash, 4 4);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: var(--tc-trend-opacity, 0.8);
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* Under a trend line over bars: a line in the color of its series would be lost on them. */
+.tc-trend-casing {
+  fill: none;
+  stroke: var(--tc-surface);
+  stroke-width: calc(var(--tc-trend-width, 1.5px) + 2px);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
 .tc-area {
   fill: var(--tc-series-color);
   fill-opacity: var(--tc-area-opacity, var(--tc-type-area-opacity, 0.1));
@@ -875,6 +900,8 @@
 
 /* Paths morph to their new shape. */
 .tc-line,
+.tc-trend,
+.tc-trend-casing,
 .tc-area,
 .tc-bar,
 .tc-radar-ring,
@@ -928,6 +955,7 @@
   animation-duration: calc(var(--tc-duration) * 2);
 }
 
+.tc-draw .tc-trend,
 .tc-draw .tc-line-dashed {
   animation: tc-fade-in var(--tc-duration) var(--tc-easing)
     calc(var(--tc-at, 0) * 2 * var(--tc-duration)) backwards;
@@ -1398,6 +1426,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The row of a named trend line, under its series: its swatch a short line. */
+.tc-tooltip-trend .tc-tooltip-swatch {
+  height: 2px;
+  border-radius: 1px;
+  clip-path: none;
+}
+
 .tc-tooltip-footer {
   margin-top: 4px;
   padding-top: 4px;
@@ -1742,8 +1777,12 @@
   .tc-tick-line {
     stroke: CanvasText;
   }
-  .tc-line {
+  .tc-line,
+  .tc-trend {
     stroke: CanvasText;
+  }
+  .tc-trend-casing {
+    stroke: Canvas;
   }
   .tc-area {
     fill: GrayText;

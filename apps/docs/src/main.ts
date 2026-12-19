@@ -35,6 +35,7 @@ import { syncDemo } from './demos/sync.ts'
 import { tablerDemo } from './demos/tabler.ts'
 import { timeDemo } from './demos/time.ts'
 import { treemapDemo } from './demos/treemap.ts'
+import { trendDemo } from './demos/trend.ts'
 import { valueLabelsDemo } from './demos/value-labels.ts'
 import { vueDemo } from './demos/vue.ts'
 import { zoomDemo } from './demos/zoom.ts'
@@ -80,6 +81,7 @@ const demos: Demo[] = [
   // fraction of a pixel, and with them their screenshots.
   zoomDemo,
   brushDemo,
+  trendDemo,
 ]
 
 setupThemeSwitch()

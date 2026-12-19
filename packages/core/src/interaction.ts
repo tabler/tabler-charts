@@ -35,6 +35,22 @@ export interface HitItem {
   stacked?: true
 }
 
+/**
+ * The value of a named trend line of a series at a hovered category: read in
+ * the tooltip under its series, with no mark of its own to point at.
+ */
+export interface HitTrend {
+  /** Name of the trend line. */
+  name: string
+  /** Position of its series in `data.series`. */
+  seriesIndex: number
+  /** Custom color of the line, or of its series, if one was set. */
+  color?: string
+  value: number
+  /** Value formatted for display (tooltips). */
+  text: string
+}
+
 /** What lies under the pointer. */
 export interface Hit {
   /** Category index. */
@@ -55,6 +71,8 @@ export interface Hit {
   y?: number
   /** Every series' value at this category. */
   items: HitItem[]
+  /** The named trend lines of those series that have a value at this category. */
+  trends?: HitTrend[]
   /** Series of the mark directly under the pointer (e.g. a bar), if any. */
   seriesIndex?: number
   /** The shape that marks the hit; a crosshair when left out. */

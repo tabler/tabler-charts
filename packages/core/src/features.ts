@@ -8,6 +8,13 @@ import type { markerClip, markerPath } from './charts/point-shapes.ts'
 import type { belowColor, seriesLines } from './charts/series-lines.ts'
 import type { sliceLabels } from './charts/slice-labels.ts'
 import type { timeAxis } from './charts/time-axis.ts'
+import type {
+  resolveTrends,
+  scatterTrends,
+  trendColumns,
+  trendHits,
+  trendLines,
+} from './charts/trend.ts'
 import type { viewWindow } from './charts/view.ts'
 import type { downloadChart } from './export-chart.ts'
 import type { Interaction } from './interaction.ts'
@@ -73,6 +80,18 @@ export interface Features {
    * chart type draws, and what the `zoom()` plugin installs on a chart.
    */
   zoom?: { window: typeof viewWindow; install: ChartPlugin['install'] }
+  /**
+   * Trend lines behind `series.trend`: working them out from the options
+   * (`resolve`), drawing them in cartesian (`lines`) and scatter charts, and
+   * reading the named ones at a category (`read`) and in the table (`columns`).
+   */
+  trend?: {
+    resolve: typeof resolveTrends
+    lines: typeof trendLines
+    scatter: typeof scatterTrends
+    read: typeof trendHits
+    columns: typeof trendColumns
+  }
   /** Saving a chart as a file, behind the `download` menu. */
   export?: typeof downloadChart
 }

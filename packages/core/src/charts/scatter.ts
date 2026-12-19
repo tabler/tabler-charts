@@ -2,6 +2,7 @@ import type { DataTable } from '../a11y.ts'
 import type { ChartType, RenderContext, TableContext } from '../chart.ts'
 import { axis, axisTitle, type Tick, thinTicks } from '../components/axis.ts'
 import { grid } from '../components/grid.ts'
+import { features } from '../features.ts'
 import { formatDetail, formatNumber } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, inSight, round } from '../layout.ts'
@@ -23,6 +24,7 @@ import { numberCell } from './cell.ts'
 import { cleanData, finite, isRecord, named, records, text } from './clean.ts'
 import { axisFrame } from './frame.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
+import type { ScatterTrendInput } from './trend.ts'
 
 /** A point of a scatter or bubble chart. */
 export interface ScatterPoint {
@@ -55,6 +57,15 @@ export interface ScatterSeries {
    * it out. Needs `@tabler/charts/value-labels` on the core.
    */
   valueLabels?: boolean
+  /**
+   * The line of best fit through the points, in the color of the series:
+   * `'linear'`, or `{ type: 'linear' }` with `color`, `dash`, `width` or
+   * `class`. It runs from the lowest to the highest `x` and hides with the
+   * series. The other trend lines need categories and are not drawn here,
+   * and the line has no `name`: the tooltip reads the points. On value axes
+   * only, not over categories. Needs `@tabler/charts/trend` on the core.
+   */
+  trend?: ScatterTrendInput | readonly ScatterTrendInput[]
 }
 
 export interface ScatterData {
@@ -201,6 +212,8 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
   // Pixel of an `x`, and the ticks of its axis: a point stands in the middle of its category.
   let x: (value: number | string) => number
   let allX: Tick[]
+  // The scale of a value axis along x: what a line of best fit is drawn on.
+  let xScale: LinearScale | undefined
   if (labels) {
     // Equal bands along the range (it runs backwards when reversed).
     const [from, to] = range(reverse)
@@ -209,6 +222,7 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
     allX = labels.map((label, i) => ({ value: label, position: at(i), label }))
   } else {
     const scale = valueScale(xDomain, range(reverse), xOptions)
+    xScale = scale
     x = (value) => scale(value as number)
     allX = ticksOf(scale, xOptions, countX)
   }
@@ -352,10 +366,34 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
       ),
   )
 
+  // Lines of best fit, over the points of every series (on value axes only).
+  const scale = xScale
+  const fits =
+    scale && features.trend
+      ? options.data.series.flatMap(
+          (series, seriesIndex) =>
+            (!isHidden(seriesIndex) &&
+              series.trend &&
+              features.trend?.scatter(
+                series,
+                seriesIndex,
+                all[seriesIndex] ?? [],
+                { scale, axis: xOptions },
+                { scale: y, axis: yOptions },
+              )) ||
+            [],
+        )
+      : []
+
   const content = [
     h('defs', null, clip.def),
     background,
-    h('g', { key: 'series', class: 'tc-series-list', 'clip-path': clip.url }, groups),
+    h(
+      'g',
+      { key: 'series', class: 'tc-series-list', 'clip-path': clip.url },
+      groups,
+      fits.length > 0 && h('g', { key: 'trends', class: 'tc-trends' }, fits),
+    ),
     showY && axis({ position: side, ticks: yTicks, area }),
     showX && axis({ position: 'bottom', ticks: xTicks, area }),
     !!yOptions.title && axisTitle(side, showY ? yTicks : [], area, yOptions.title, fontSize),

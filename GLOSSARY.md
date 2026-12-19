@@ -67,3 +67,7 @@ _Avoid_: legend item, series (for a range or a color)
 **Built-in chart type**:
 A chart type that ships with the library, with its own entry point, a component in each framework adapter and a size budget; the opposite of a chart type a user writes.
 _Avoid_: default type, core type
+
+**Trend line**:
+A line worked out from the values of a series and drawn over it, in its color: the line of best fit, a moving average, or the average or median as a level line (`series.trend`). It belongs to the legend entry of its series, and a named one is read in the tooltip and the data table.
+_Avoid_: regression (for the drawn line), indicator, reference line (that is an annotation: a value the page gives)

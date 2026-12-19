@@ -34,6 +34,7 @@ import './line.ts'
 import './log.ts'
 import { missingTypes } from './test-utils.ts'
 import './time.ts'
+import './trend.ts'
 import { world } from './maps/world.ts'
 
 let seed = Number(process.env.FUZZ_SEED ?? 20261001)
@@ -50,6 +51,15 @@ const series = (n: number, len: number) =>
     values: Array.from({ length: len }, val),
     type: rnd() < 0.15 ? pick(['line', 'area'] as const) : undefined,
     dash: rnd() < 0.1 ? 4 : undefined,
+    trend:
+      rnd() < 0.3
+        ? pick([
+            'linear',
+            'average',
+            'median',
+            { type: 'movingAverage', window: 2, name: 'MA' },
+          ] as const)
+        : undefined,
   }))
 
 const KINDS = [

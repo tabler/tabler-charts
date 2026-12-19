@@ -88,6 +88,7 @@ const CASES = [
     `export { exportSVG, exportImage, downloadChart } from '${DIST}export.js'`,
   ],
   ['zoom', `export { installZoom, viewWindow } from '${DIST}zoom.js'`],
+  ['trend', `export { linearRegression, movingAverage, average, median } from '${DIST}trend.js'`],
   ['default Chart + line', `export { Chart, line } from '${DIST}index.js'`],
   [
     'SSR: chartToString + line',

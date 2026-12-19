@@ -70,3 +70,17 @@ export function fromShowcase(
     hover: page.hover,
   }
 }
+
+/**
+ * A page with options laid over one series of its chart (the first by
+ * default): what a picture adds to an example's series, such as a `trend`.
+ */
+export function withSeries(
+  page: ScreenshotPage,
+  options: Record<string, unknown>,
+  index = 0,
+): ScreenshotPage {
+  const config = page.config as AnyConfig & { data: { series: Record<string, unknown>[] } }
+  const series = config.data.series.map((s, i) => (i === index ? { ...s, ...options } : s))
+  return { ...page, config: { ...config, data: { ...config.data, series } } }
+}
