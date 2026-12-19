@@ -362,21 +362,37 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
               r: round(bubble(sizeOf(point))),
             }),
         ),
-        xScale &&
-          series.trend &&
-          features.trend?.scatter(
-            series,
-            all[seriesIndex] ?? [],
-            { scale: xScale, axis: xOptions },
-            { scale: y, axis: yOptions },
-          ),
       ),
   )
+
+  // Lines of best fit, over the points of every series (on value axes only).
+  const scale = xScale
+  const fits =
+    scale && features.trend
+      ? options.data.series.flatMap(
+          (series, seriesIndex) =>
+            (!isHidden(seriesIndex) &&
+              series.trend &&
+              features.trend?.scatter(
+                series,
+                seriesIndex,
+                all[seriesIndex] ?? [],
+                { scale, axis: xOptions },
+                { scale: y, axis: yOptions },
+              )) ||
+            [],
+        )
+      : []
 
   const content = [
     h('defs', null, clip.def),
     background,
-    h('g', { key: 'series', class: 'tc-series-list', 'clip-path': clip.url }, groups),
+    h(
+      'g',
+      { key: 'series', class: 'tc-series-list', 'clip-path': clip.url },
+      groups,
+      fits.length > 0 && h('g', { key: 'trends', class: 'tc-trends' }, fits),
+    ),
     showY && axis({ position: side, ticks: yTicks, area }),
     showX && axis({ position: 'bottom', ticks: xTicks, area }),
     !!yOptions.title && axisTitle(side, showY ? yTicks : [], area, yOptions.title, fontSize),

@@ -278,7 +278,7 @@ series: [
 | `'median'` | A level line at their median |
 
 - A trend line is a type alone, a type with options, or a list of several. The options are `name`, `color`, `dash`, `width` and `class`; `window` is for a moving average.
-- A line with a `name` has a row in the tooltip, under its series, and a column in the data table and in a CSV export. Without a name it is only drawn.
+- A line with a `name` has a row in the tooltip, under its series, and a column in the data table and in a CSV export, read with one decimal more than the values of the series. Without a name it is only drawn.
 - It belongs to its series: it has no legend entry of its own, hides with the series and is highlighted with it.
 - Missing values are skipped. A moving average over a window with gaps is the average of the values it has.
 - The lines are worked out from all the values of the series, also when a `view` or a zoom shows a part of them and when `decimate` draws fewer points.
@@ -287,7 +287,7 @@ series: [
 - A series in a stack (`stacked`) gets no trend line, as its values are not where its marks are. Series on `y2` and lines over stacked bars do.
 - Line, area and bar charts (also horizontal ones). In a `scatter` chart a series takes `trend: 'linear'`: the line of best fit through its points, from the lowest `x` to the highest, on value axes.
 
-Style them with `.tc-trend` (and `.tc-trend-linear`, `.tc-trend-moving-average`, `.tc-trend-average`, `.tc-trend-median`), or with `--tc-trend-width` (1.5px), `--tc-trend-dash` (`4 4`) and `--tc-trend-opacity` (0.8).
+Style them with `.tc-trend` (and `.tc-trend-linear`, `.tc-trend-moving-average`, `.tc-trend-average`, `.tc-trend-median`), or with `--tc-trend-width` (1.5px), `--tc-trend-dash` (`4 4`) and `--tc-trend-opacity` (0.8). Over bars and over the points of a scatter chart a line has a casing under it in the color of the surface (`.tc-trend-casing`), so it shows on marks of its own color.
 
 The functions behind them are exported, for a caption, a tooltip or a server:
 

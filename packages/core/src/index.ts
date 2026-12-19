@@ -17,7 +17,13 @@ import { markerClip, markerPath } from './charts/point-shapes.ts'
 import { belowColor, seriesLines } from './charts/series-lines.ts'
 import { sliceLabels } from './charts/slice-labels.ts'
 import { timeAxis } from './charts/time-axis.ts'
-import { resolveTrends, scatterTrends, trendLines } from './charts/trend.ts'
+import {
+  resolveTrends,
+  scatterTrends,
+  trendColumns,
+  trendHits,
+  trendLines,
+} from './charts/trend.ts'
 import { labelsStep } from './charts/value-labels.ts'
 import { addPost, register } from './features.ts'
 import { hydrate } from './render/hydrate.ts'
@@ -39,7 +45,13 @@ register({
   patterns: patternFills,
   'point-shapes': markerPath,
   swatch: markerClip,
-  trend: { resolve: resolveTrends, lines: trendLines, scatter: scatterTrends },
+  trend: {
+    resolve: resolveTrends,
+    lines: trendLines,
+    scatter: scatterTrends,
+    read: trendHits,
+    columns: trendColumns,
+  },
   hydrate,
   morph,
 })

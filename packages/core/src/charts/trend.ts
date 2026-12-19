@@ -6,6 +6,7 @@
  * They are worked out from the whole series before a `view` cuts it, so a line
  * stays the same while the reader zooms and moves along the data.
  */
+import type { HitTrend } from '../interaction.ts'
 import { round } from '../layout.ts'
 import { linePath, type Point } from '../shapes/path.ts'
 import { type ClassValue, h, type VNode } from '../vnode.ts'
@@ -242,11 +243,14 @@ function decimals(value: number | null): number {
  * says otherwise; read from the chart type when left out). A series in a
  * stack gets none: its values are not where its marks are.
  */
-export function resolveTrends<O extends CartesianOptions>(
-  options: O,
-  bars: boolean = (options as { type?: { name?: unknown } }).type?.name === 'bar',
+export function resolveTrends<O extends object>(
+  given: O,
+  bars: boolean = (given as { type?: { name?: unknown } }).type?.name === 'bar',
 ): O {
+  // (Asked of every chart with a window of categories: candles have no series.)
+  const options = given as O & CartesianOptions
   const { data } = options
+  if (!Array.isArray(data?.series) || !data.series.some((s) => s.trend)) return given
   const labels = resolveLabels(data)
   // Dates stand at their real distance on a time axis of points: so does the fit.
   const times =
@@ -361,24 +365,78 @@ export function trendLines(
   return groups.length ? h('g', { key: 'trends', class: 'tc-trends' }, groups) : null
 }
 
+/**
+ * The value of a trend line as it is read: an average of whole numbers has
+ * endless decimals, of which one says enough.
+ */
+function readValue(line: TrendLine, value: number | null | undefined): number | null {
+  if (value == null) return null
+  const rounded = Math.round(value * 10 ** line.digits) / 10 ** line.digits
+  return drawable(rounded) ?? value
+}
+
+/** The named trend lines of the series that show, as they are read at category `index` (if any are). */
+export function trendHits(
+  series: readonly Series[],
+  index: number,
+  { hidden }: { hidden: ReadonlySet<string> },
+  /** How each series writes a value. */
+  cells: readonly ((value: number | null | undefined) => string)[],
+): HitTrend[] | undefined {
+  const out: HitTrend[] = []
+  series.forEach((s, seriesIndex) => {
+    if (hidden.has(seriesKey(s))) return
+    for (const line of s[TRENDS] ?? []) {
+      const value = readValue(line, line.values[index])
+      if (!line.name || value === null) continue
+      const trend: HitTrend = {
+        name: line.name,
+        seriesIndex,
+        value,
+        text: cells[seriesIndex]?.(value) ?? '',
+      }
+      const color = line.color ?? s.color
+      if (color) trend.color = color
+      out.push(trend)
+    }
+  })
+  return out.length ? out : undefined
+}
+
+/** The columns of the data table for the named trend lines of a series, written by `cell` like its values. */
+export function trendColumns<C>(
+  series: Series,
+  cell: C,
+): { name: string; cell: C; values: readonly (number | null)[] }[] {
+  return (series[TRENDS] ?? [])
+    .filter((line) => line.name)
+    .map((line) => ({
+      name: line.name as string,
+      cell,
+      values: line.values.map((v) => readValue(line, v)),
+    }))
+}
+
 /** How many points draw a line of best fit that a log axis bends. */
 const SAMPLES = 32
 
 /**
  * The lines of best fit of a scatter series (`linear` trends only), from its
- * lowest to its highest `x`: paths for the group of the series.
+ * lowest to its highest `x`: a group in its color slot, or `null` without a
+ * line. Each has a casing under it, to show on the points it runs through.
  */
 export function scatterTrends(
-  series: { trend?: unknown },
+  series: Named & { trend?: unknown },
+  index: number,
   points: readonly { x: number | string; y: number }[],
   x: { scale: (value: number) => number; axis: ValueAxisOptions },
   y: { scale: (value: number) => number; axis: ValueAxisOptions },
-): VNode[] {
+): VNode | null {
   const specs = trendSpecs(series.trend).filter((spec) => spec.type === 'linear')
-  if (!specs.length) return []
+  if (!specs.length) return null
   const pairs = points.map((p): [number, number] => [p.x as number, p.y])
   const fit = linearRegression(pairs)
-  if (!fit) return []
+  if (!fit) return null
   // (Not `Math.min(...)`: a series may have more points than a call takes arguments.)
   let from = Number.POSITIVE_INFINITY
   let to = Number.NEGATIVE_INFINITY
@@ -398,5 +456,9 @@ export function scatterTrends(
     const py = plottable(fitted, y.axis) ? y.scale(fitted) : Number.NaN
     line.push(Number.isFinite(px) && Number.isFinite(py) ? [round(px), round(py)] : null)
   }
-  return specs.flatMap((spec, n) => trendPath({ ...spec, key: `linear-${n}` }, line))
+  return trendGroup(
+    series,
+    index,
+    specs.flatMap((spec, n) => trendPath({ ...spec, key: `linear-${n}` }, line, true)),
+  )
 }

@@ -10,7 +10,7 @@ import {
 import { grid } from '../components/grid.ts'
 import { type Features, feature, features } from '../features.ts'
 import { formatDetail, formatTicks, type NumberFormat } from '../format.ts'
-import type { Hit, HitCursor, HitItem, HitTrend, Interaction } from '../interaction.ts'
+import type { Hit, HitCursor, HitItem, Interaction } from '../interaction.ts'
 import { type InsetsInput, inSight, LINE_HEIGHT, type PlotFrame, type Rect } from '../layout.ts'
 import { type BandKey, type BandScale, band, point } from '../scales/band.ts'
 import { extent } from '../scales/extent.ts'
@@ -48,16 +48,6 @@ export interface TrendLine extends TrendOptions {
   values: readonly (number | null)[]
   /** The decimals its values are read with (tooltip, table): one more than those of the series. */
   digits: number
-}
-
-/**
- * The value of a trend line as it is read: an average of whole numbers has
- * endless decimals, of which one says enough.
- */
-export function trendValue(line: TrendLine, value: number | null | undefined): number | null {
-  if (value == null) return null
-  const rounded = Math.round(value * 10 ** line.digits) / 10 ** line.digits
-  return Number.isFinite(rounded) ? rounded : value
 }
 
 /** One data series. `null` values are gaps. */
@@ -279,11 +269,7 @@ export interface CartesianLayout {
 export const windowed = <O extends Zoomable>(options: O): O => {
   // Trend lines first, from all the values of their series (where the `trend`
   // feature is registered): the view then cuts them with the rest.
-  const series = (options as { data?: Partial<CartesianData> }).data?.series
-  const all =
-    features.trend && Array.isArray(series) && series.some((s) => s.trend)
-      ? (features.trend.resolve(options as O & CartesianOptions) as O)
-      : options
+  const all = features.trend?.resolve(options) ?? options
   return all.view || all.zoom || all.brush ? feature('zoom').window(all) : all
 }
 
@@ -885,7 +871,6 @@ export function categoryInteraction(
     // Where a missing value is anchored: the category center on its axis.
     const empty = horizontal ? { x: area.x, y: center } : { x: center, y: null }
     const items: HitItem[] = []
-    const trends: HitTrend[] = []
     data.series.forEach((series, seriesIndex) => {
       if (ctx.hidden.has(seriesKey(series))) return
       const raw = series.values[index]
@@ -906,20 +891,6 @@ export function categoryInteraction(
       if (item.color === undefined) delete item.color
       if (series.color && !item.color) item.color = series.color
       items.push(item)
-      // Named trend lines are read with their series.
-      for (const line of series[TRENDS] ?? []) {
-        const at = trendValue(line, line.values[index])
-        if (!line.name || at === null) continue
-        const trend: HitTrend = {
-          name: line.name,
-          seriesIndex,
-          value: at,
-          text: cells[seriesIndex]?.(at) ?? '',
-        }
-        const color = line.color ?? series.color
-        if (color) trend.color = color
-        trends.push(trend)
-      }
     })
     // Horizontal bars run the categories along y: the hit sits at the plot center on x.
     const hit: Hit = {
@@ -930,7 +901,9 @@ export function categoryInteraction(
       area,
       items,
     }
-    if (trends.length) hit.trends = trends
+    // Named trend lines are read with their series.
+    const trends = features.trend?.read(data.series, index, ctx, cells)
+    if (trends) hit.trends = trends
     if (timed) hit.time = toMs(label, options.x?.utc)
     if (horizontal) {
       hit.y = center
@@ -1012,16 +985,7 @@ export function seriesTable(
     .filter((s) => !ctx.hidden.has(seriesKey(s)))
     .flatMap((s) => {
       const cell = numberCell(axisOf(s).axis.format, ctx)
-      return [
-        { name: s.name, cell, values: s.values },
-        ...(s[TRENDS] ?? [])
-          .filter((line) => line.name)
-          .map((line) => ({
-            name: line.name as string,
-            cell,
-            values: line.values.map((v) => trendValue(line, v)),
-          })),
-      ]
+      return [{ name: s.name, cell, values: s.values }, ...(features.trend?.columns(s, cell) ?? [])]
     })
   return {
     columns: ['', ...columns.map((column) => column.name)],

@@ -544,6 +544,25 @@ describe('trend in scatter charts', () => {
     expect(path?.attrs.class).toBe('tc-trend tc-trend-linear')
   })
 
+  test('stands over the points of every series, with a casing to show on them', () => {
+    const node = draw({
+      ...scatterOf({ trend: 'linear' }),
+      data: {
+        series: [
+          { name: 'A', points, trend: 'linear' },
+          { name: 'B', points },
+        ],
+      },
+    })
+    const list = findByClass(node, 'tc-series-list')[0]
+    const layer = list?.children.at(-1) as VNode
+    expect(layer.attrs.class).toBe('tc-trends')
+    expect((layer.children[0] as VNode).attrs.class).toBe('tc-series tc-series-1')
+    expect(findByClass(layer, 'tc-trend-casing')).toHaveLength(1)
+    // No layer without a line.
+    expect(findByClass(draw(scatterOf({})), 'tc-trends')).toEqual([])
+  })
+
   test('only a line of best fit, in its own look', () => {
     const node = draw(
       scatterOf({

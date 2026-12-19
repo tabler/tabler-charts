@@ -48,14 +48,13 @@ export function tableContent(table: DataTable, caption?: string): VNode {
 
 /** Short sentence describing a hit, announced during keyboard navigation. */
 export function describeHit(hit: Hit): string {
-  const items =
+  // Of the focused series alone, when one is; named trend lines after the series.
+  const of = <T extends { seriesIndex: number }>(list: readonly T[] = []) =>
     hit.seriesIndex === undefined
-      ? hit.items
-      : hit.items.filter((item) => item.seriesIndex === hit.seriesIndex)
-  // Named trend lines are read after the series they belong to.
-  const shown = (hit.trends ?? []).filter((trend) =>
-    items.some((item) => item.seriesIndex === trend.seriesIndex),
-  )
-  const values = [...items, ...shown].map((item) => `${item.name} ${item.text}`).join(', ')
+      ? list
+      : list.filter((item) => item.seriesIndex === hit.seriesIndex)
+  const values = [...of(hit.items), ...of(hit.trends)]
+    .map((item) => `${item.name} ${item.text}`)
+    .join(', ')
   return hit.title ? `${hit.title}: ${values}` : values
 }
