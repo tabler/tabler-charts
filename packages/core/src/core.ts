@@ -71,6 +71,8 @@ export type { GaugeOptions, GaugeRing } from './charts/gauge.ts'
 export { gauge } from './charts/gauge.ts'
 export type { HeatmapOptions, HeatmapRange } from './charts/heatmap.ts'
 export { heatmap } from './charts/heatmap.ts'
+export type { HistogramBin, HistogramGroup, HistogramOptions } from './charts/histogram.ts'
+export { histogram } from './charts/histogram.ts'
 export type { LineOptions } from './charts/line.ts'
 export { line } from './charts/line.ts'
 export type {

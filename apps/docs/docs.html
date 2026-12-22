@@ -160,7 +160,7 @@ const chart = new Chart('#sales', {
             understands are type-checked with it.
           </p>
           <pre><code>import { area, bar, boxplot, calendar, candlestick, donut, funnel, gauge, heatmap,
-         line, map, parliament, percentageBar, bullet, pie, radar, radialBar, rangeBar, sankey, scatter, sparkline, treemap, waterfall } from '@tabler/charts'</code></pre>
+         line, map, parliament, percentageBar, bullet, pie, radar, radialBar, rangeBar, sankey, scatter, sparkline, treemap, waterfall, histogram } from '@tabler/charts'</code></pre>
           <div class="docs-table">
             <table>
               <thead><tr><th>Type</th><th>Data</th><th>Notable options</th></tr></thead>
@@ -177,6 +177,7 @@ const chart = new Chart('#sales', {
                 <tr><td><code>bullet</code></td><td><code>value</code>, <code>{ name, value, target }</code> or a list of them</td><td><code>max</code>, <code>thickness</code>, <code>gap</code>, <code>radius</code>, <code>targetName</code>, <code>format</code>; as tall as its bars unless <code>height</code> is set</td></tr>
                 <tr><td><code>funnel</code></td><td><code>[{ name, value }]</code>, in the order of the process</td><td><code>labels</code>, <code>radius</code>, <code>format</code>; <code>--tc-funnel-color</code> is the color the stages shade towards</td></tr>
                 <tr><td><code>waterfall</code></td><td><code>[{ name, value, total? }]</code>, in order</td><td>each bar starts where the one before ended; a <code>total</code> step is a bar from zero; <code>connectors</code>, <code>radius</code>, <code>maxBarWidth</code>, <code>groupPadding</code>, <code>changeName</code>, <code>totalName</code>; <code>--tc-up-color</code>, <code>--tc-negative-color</code> and <code>--tc-waterfall-total-color</code> color the bars</td></tr>
+                <tr><td><code>histogram</code></td><td><code>[12, 15, 21, …]</code> (values), <code>[{ from, to, value }]</code> (counted bins), or two groups <code>[{ name, values }]</code></td><td>one bar per bin, as long as its count; two groups stand back to back (a population pyramid with <code>orientation: 'horizontal'</code>); <code>bins</code> (about how many, or the edges), <code>orientation</code>, <code>gap</code>, <code>radius</code>, <code>name</code>, <code>format</code>; <code>--tc-histogram-color</code> colors the bars without groups</td></tr>
                 <tr><td><code>rangeBar</code></td><td><code>[{ name, from, to }]</code> (dates, or numbers)</td><td><code>x: { type: 'time' }</code> for dates, <code>radius</code>, <code>maxBarWidth</code>, <code>annotations</code>; ranges with the same <code>name</code> share a row</td></tr>
                 <tr><td><code>radar</code></td><td><code>{ labels, series }</code></td><td><code>grid: 'polygon' | 'circle'</code>, <code>fill</code>, <code>points</code> (also per series); <code>--tc-radar-ring-fill</code> shades the rings</td></tr>
                 <tr><td><code>sankey</code></td><td><code>{ nodes?, links: [{ from, to, value }] }</code></td><td><code>nodeWidth</code>, <code>nodePadding</code>, <code>align: 'justify' | 'left'</code>, <code>format</code>; nodes with a <code>color</code> make the legend</td></tr>

@@ -137,6 +137,10 @@
       "import": "./dist/heatmap.js",
       "require": "./dist/heatmap.cjs"
     },
+    "./histogram": {
+      "import": "./dist/histogram.js",
+      "require": "./dist/histogram.cjs"
+    },
     "./hydrate": {
       "import": "./dist/hydrate.js",
       "require": "./dist/hydrate.cjs"

@@ -33,7 +33,9 @@ import {
   type GaugeOptions,
   gauge,
   type HeatmapOptions,
+  type HistogramOptions,
   heatmap,
+  histogram,
   type LineOptions,
   line,
   type MapOptions,
@@ -135,6 +137,10 @@ export const BulletChart: ChartComponent<BulletOptions> = /* @__PURE__ */ chartC
 export const WaterfallChart: ChartComponent<WaterfallOptions> = /* @__PURE__ */ chartComponent(
   waterfall,
   'WaterfallChart',
+)
+export const HistogramChart: ChartComponent<HistogramOptions> = /* @__PURE__ */ chartComponent(
+  histogram,
+  'HistogramChart',
 )
 export const FunnelChart: ChartComponent<FunnelOptions> = /* @__PURE__ */ chartComponent(
   funnel,

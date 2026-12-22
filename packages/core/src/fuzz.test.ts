@@ -11,6 +11,7 @@ import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
 import { gauge } from './charts/gauge.ts'
 import { heatmap } from './charts/heatmap.ts'
+import { histogram } from './charts/histogram.ts'
 import { line } from './charts/line.ts'
 import { map } from './charts/map.ts'
 import { parliament } from './charts/parliament.ts'
@@ -121,6 +122,7 @@ function randomConfig(): ChartConfig<object> {
     'pie',
     'scatter',
     'sparkline',
+    'histogram',
     'gauge',
     'heatmap',
     'calendar',
@@ -331,6 +333,14 @@ function randomConfig(): ChartConfig<object> {
         })),
       },
       y: maybe(0.3, { scale: 'log' as const }),
+    } as ChartConfig<object>
+  }
+  if (kind === 'histogram') {
+    return {
+      type: histogram,
+      ...base,
+      data: Array.from({ length: len }, value),
+      bins: maybe(0.5, pick([1, 4, 12])),
     } as ChartConfig<object>
   }
   if (kind === 'sparkline') {

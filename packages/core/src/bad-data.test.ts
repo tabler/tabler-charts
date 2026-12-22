@@ -11,6 +11,7 @@ import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
 import { gauge } from './charts/gauge.ts'
 import { heatmap } from './charts/heatmap.ts'
+import { histogram } from './charts/histogram.ts'
 import { line } from './charts/line.ts'
 import { map } from './charts/map.ts'
 import { parliament } from './charts/parliament.ts'
@@ -195,6 +196,19 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
               children: depth < 3 && chance(0.3) ? list(() => node(depth + 1)) : undefined,
             }
       return list(() => node(0))
+    },
+  ],
+  [
+    'histogram',
+    histogram as ChartType<object>,
+    () => {
+      const values = () =>
+        list(() =>
+          chance(0.1) ? junk() : chance(0.1) ? { from: num(), to: num(), value: num() } : num(),
+        )
+      return chance(0.4)
+        ? list(() => (chance(0.1) ? junk() : { name: text(), values: values(), color: color() }))
+        : values()
     },
   ],
   [
@@ -458,6 +472,7 @@ test('numeric options that are not finite count as left out', () => {
     [bullet, [{ name: 'a', value: 3, target: 2 }], ['max', 'thickness', 'gap', 'radius']],
     [funnel, slices, ['radius']],
     [waterfall, slices, ['radius', 'maxBarWidth', 'groupPadding']],
+    [histogram, [1, 2, 2, 3, 5], ['radius', 'gap', 'bins']],
     [scatter, { series: [{ name: 'A', points: [{ x: 1, y: 2, size: 3 }] }] }, ['radius']],
     [rangeBar, [{ name: 'a', from: 1, to: 3 }], ['radius', 'maxBarWidth', 'groupPadding']],
     [sparkline, [1, 2, 3], ['pointRadius']],

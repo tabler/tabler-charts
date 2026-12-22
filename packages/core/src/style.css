@@ -990,6 +990,7 @@
 .tc-treemap-tiles,
 .tc-percentage-bar,
 .tc-funnel-stages,
+.tc-histogram-bars,
 .tc-candles,
 .tc-waterfall-bars,
 .tc-boxplot-boxes,
@@ -1249,6 +1250,17 @@
   stroke-width: 1px;
   stroke-dasharray: 2 2;
   transition: d var(--tc-duration) var(--tc-easing);
+}
+
+/* Histogram bars, all in one color; they morph when the counts change. */
+/* (Groups take the color of their series.) */
+.tc-histogram-bar {
+  fill: var(--tc-series-color);
+  transition: d var(--tc-duration) var(--tc-easing);
+}
+
+.tc-histogram-count {
+  --tc-series-color: var(--tc-histogram-color, var(--tc-color-1));
 }
 
 /* Bodies and wicks morph, and change color when a period turns. */
@@ -1907,6 +1919,10 @@
   }
   .tc-boxplot-outlier {
     fill: Canvas;
+  }
+  .tc-histogram-bar {
+    fill: CanvasText;
+    stroke: Canvas;
   }
   .tc-crosshair {
     stroke: Highlight;

@@ -65,6 +65,7 @@ const samples: Record<string, object> = {
   donut: list,
   funnel: list,
   waterfall: { data: [{ name: 'A', value: N, total: true }], y: { format } },
+  histogram: { data: [{ from: 0, to: 1, value: N }], y: { format } },
   treemap: list,
   sparkline: { data: [N, N], format },
   'percentage-bar': list,

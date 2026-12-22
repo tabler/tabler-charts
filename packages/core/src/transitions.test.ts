@@ -11,6 +11,7 @@ import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
 import { gauge } from './charts/gauge.ts'
 import { heatmap } from './charts/heatmap.ts'
+import { histogram } from './charts/histogram.ts'
 import { line } from './charts/line.ts'
 import { map } from './charts/map.ts'
 import { parliament } from './charts/parliament.ts'
@@ -272,7 +273,7 @@ const FAMILIES: Family[] = [
   { types: [boxplot] as ChartType<object>[], states: BOX_STATES },
   { types: [rangeBar] as ChartType<object>[], states: RANGE_STATES },
   { types: [calendar] as ChartType<object>[], states: CALENDAR_STATES },
-  { types: [sparkline] as ChartType<object>[], states: SPARK_STATES },
+  { types: [sparkline, histogram] as ChartType<object>[], states: SPARK_STATES },
   { types: [percentageBar, funnel, bullet, waterfall] as ChartType<object>[], states: PIE_STATES },
   { types: [treemap] as ChartType<object>[], states: TREE_STATES },
   { types: [parliament] as ChartType<object>[], states: SEAT_STATES },

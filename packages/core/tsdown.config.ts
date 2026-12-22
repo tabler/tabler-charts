@@ -24,6 +24,7 @@ export default defineConfig({
     'src/funnel.ts',
     'src/waterfall.ts',
     'src/radial-bar.ts',
+    'src/histogram.ts',
     'src/range-bar.ts',
     'src/heatmap.ts',
     'src/calendar.ts',

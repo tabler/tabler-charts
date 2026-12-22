@@ -35,6 +35,7 @@ const CASES: Record<string, object[]> = {
   treemap: named,
   funnel: named,
   waterfall: named,
+  histogram: [{ data: [1, 2] }, { data: [1, 2, 3, 4, 9] }],
   'percentage-bar': named,
   bullet: named,
   sparkline: [{ data: [1, 2] }, { data: [1, 2, 3, 4] }],

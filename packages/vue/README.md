@@ -37,7 +37,7 @@ const data = { labels: ['Mon', 'Tue', 'Wed'], series: [{ name: 'Visitors', value
 </template>
 ```
 
-There is one component per chart type: `LineChart`, `AreaChart`, `BarChart`, `PieChart`, `DonutChart`, `GaugeChart`, `RadialBarChart`, `RadarChart`, `SankeyChart`, `ParliamentChart`, `PercentageBarChart`, `BulletChart`, `TreemapChart`, `FunnelChart`, `WaterfallChart`, `RangeBarChart`, `ScatterChart`, `HeatmapChart`, `CalendarChart`, `MapChart`, `CandlestickChart`, `BoxplotChart` and `Sparkline`. `TablerChart` takes the type as a prop:
+There is one component per chart type: `LineChart`, `AreaChart`, `BarChart`, `PieChart`, `DonutChart`, `GaugeChart`, `RadialBarChart`, `RadarChart`, `SankeyChart`, `ParliamentChart`, `PercentageBarChart`, `BulletChart`, `TreemapChart`, `FunnelChart`, `HistogramChart`, `WaterfallChart`, `RangeBarChart`, `ScatterChart`, `HeatmapChart`, `CalendarChart`, `MapChart`, `CandlestickChart`, `BoxplotChart` and `Sparkline`. `TablerChart` takes the type as a prop:
 
 ```vue
 <TablerChart :type="bar" :data="data" stacked />

@@ -18,6 +18,7 @@ import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
 import { gauge } from './charts/gauge.ts'
 import { heatmap } from './charts/heatmap.ts'
+import { histogram } from './charts/histogram.ts'
 import { line } from './charts/line.ts'
 import { map } from './charts/map.ts'
 import { parliament } from './charts/parliament.ts'
@@ -89,6 +90,7 @@ const KINDS = [
   'bullet',
   'waterfall',
   'radial-bar',
+  'histogram',
 ] as const
 
 /** Named parts of a whole, for the types that take a list of `{ name, value }`. */
@@ -234,6 +236,8 @@ function config(): ChartConfig<object> {
       return { type: waterfall, ...common, data: parts() } as never
     case 'radial-bar':
       return { type: radialBar, ...common, data: parts() } as never
+    case 'histogram':
+      return { type: histogram, ...common, data: parts().map((part) => part.value) } as never
     case 'funnel':
       return { type: funnel, ...common, data: parts() } as never
     case 'range-bar':

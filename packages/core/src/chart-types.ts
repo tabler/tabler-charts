@@ -8,6 +8,7 @@ import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
 import { gauge } from './charts/gauge.ts'
 import { heatmap } from './charts/heatmap.ts'
+import { histogram } from './charts/histogram.ts'
 import { line } from './charts/line.ts'
 import { map } from './charts/map.ts'
 import { parliament } from './charts/parliament.ts'
@@ -51,4 +52,5 @@ export const types: Readonly<Record<string, ChartType<never>>> = {
   bullet,
   waterfall,
   'radial-bar': radialBar,
+  histogram,
 } as Record<string, ChartType<never>>
