@@ -22,5 +22,28 @@ new Chart('#ages', {
   locale: 'en-US',
 })
 
-// The bars take one color:
+// Two groups share the bins and stand back to back; lying down, a population pyramid.
+new Chart('#pyramid', {
+  type: histogram,
+  orientation: 'horizontal',
+  data: [
+    {
+      name: 'Women',
+      values: [
+        { from: 0, to: 20, value: 310 },
+        { from: 20, to: 40, value: 420 },
+      ],
+    },
+    {
+      name: 'Men',
+      values: [
+        { from: 0, to: 20, value: 330 },
+        { from: 20, to: 40, value: 410 },
+      ],
+    },
+  ],
+  locale: 'en-US',
+})
+
+// Without groups the bars take one color:
 // #chart { --tc-histogram-color: var(--tc-color-3); }
