@@ -27,7 +27,9 @@ import {
   type GaugeOptions,
   gauge,
   type HeatmapOptions,
+  type HistogramOptions,
   heatmap,
+  histogram,
   type LineOptions,
   line,
   type MapOptions,
@@ -117,6 +119,10 @@ export const PercentageBarChart: ChartComponent<PercentageBarOptions> =
 export const BulletChart: ChartComponent<BulletOptions> = /* @__PURE__ */ chartComponent(
   bullet,
   'BulletChart',
+)
+export const HistogramChart: ChartComponent<HistogramOptions> = /* @__PURE__ */ chartComponent(
+  histogram,
+  'HistogramChart',
 )
 export const FunnelChart: ChartComponent<FunnelOptions> = /* @__PURE__ */ chartComponent(
   funnel,

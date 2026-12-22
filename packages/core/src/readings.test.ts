@@ -63,6 +63,7 @@ const samples: Record<string, object> = {
   pie: list,
   donut: list,
   funnel: list,
+  histogram: { data: [{ from: 0, to: 1, value: N }], y: { format } },
   treemap: list,
   sparkline: { data: [N, N], format },
   'percentage-bar': list,

@@ -22,6 +22,7 @@ export default defineConfig({
     'src/bullet.ts',
     'src/treemap.ts',
     'src/funnel.ts',
+    'src/histogram.ts',
     'src/range-bar.ts',
     'src/heatmap.ts',
     'src/calendar.ts',

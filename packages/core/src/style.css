@@ -976,6 +976,7 @@
 .tc-treemap-tiles,
 .tc-percentage-bar,
 .tc-funnel-stages,
+.tc-histogram-bars,
 .tc-candles,
 .tc-tick,
 .tc-grid-line {
@@ -1194,6 +1195,12 @@
 
 .tc-candle-down {
   --tc-candle-color: var(--tc-negative-color, var(--tc-color-8));
+}
+
+/* Histogram bars, all in one color; they morph when the counts change. */
+.tc-histogram-bar {
+  fill: var(--tc-histogram-color, var(--tc-color-1));
+  transition: d var(--tc-duration) var(--tc-easing);
 }
 
 /* Bodies and wicks morph, and change color when a period turns. */
@@ -1790,6 +1797,10 @@
   .tc-bar,
   .tc-funnel-stage,
   .tc-point {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+  .tc-histogram-bar {
     fill: CanvasText;
     stroke: Canvas;
   }
