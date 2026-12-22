@@ -6,4 +6,4 @@
 "@tabler/charts-bootstrap": minor
 ---
 
-Added `histogram` chart type: values sorted into bins, one bar per bin; `HistogramChart` in React and Vue.
+Added `histogram` chart type: values sorted into bins, two groups back to back as a pyramid; `HistogramChart` in React and Vue.

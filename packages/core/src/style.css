@@ -1198,9 +1198,14 @@
 }
 
 /* Histogram bars, all in one color; they morph when the counts change. */
+/* (Groups take the color of their series.) */
 .tc-histogram-bar {
-  fill: var(--tc-histogram-color, var(--tc-color-1));
+  fill: var(--tc-series-color);
   transition: d var(--tc-duration) var(--tc-easing);
+}
+
+.tc-histogram-count {
+  --tc-series-color: var(--tc-histogram-color, var(--tc-color-1));
 }
 
 /* Bodies and wicks morph, and change color when a period turns. */

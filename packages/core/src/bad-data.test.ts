@@ -193,10 +193,15 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
   [
     'histogram',
     histogram as ChartType<object>,
-    () =>
-      list(() =>
-        chance(0.1) ? junk() : chance(0.1) ? { from: num(), to: num(), value: num() } : num(),
-      ),
+    () => {
+      const values = () =>
+        list(() =>
+          chance(0.1) ? junk() : chance(0.1) ? { from: num(), to: num(), value: num() } : num(),
+        )
+      return chance(0.4)
+        ? list(() => (chance(0.1) ? junk() : { name: text(), values: values(), color: color() }))
+        : values()
+    },
   ],
   [
     'funnel',

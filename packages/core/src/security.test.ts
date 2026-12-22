@@ -15,6 +15,7 @@ import { calendar } from './charts/calendar.ts'
 import { funnel } from './charts/funnel.ts'
 import { gauge } from './charts/gauge.ts'
 import { heatmap } from './charts/heatmap.ts'
+import { histogram } from './charts/histogram.ts'
 import { line } from './charts/line.ts'
 import { map } from './charts/map.ts'
 import { parliament } from './charts/parliament.ts'
@@ -103,6 +104,7 @@ const cases: [string, Record<string, unknown>][] = [
     },
   ],
   ['funnel stage', { type: funnel, data: [{ name: 'A', value: 4, color: EVIL }] }],
+  ['histogram group', { type: histogram, data: [{ name: 'A', values: [1, 2, 4], color: EVIL }] }],
   ['range bar', { type: rangeBar, data: [{ name: 'A', from: 1, to: 4, color: EVIL }] }],
   [
     'scatter series',
@@ -214,7 +216,6 @@ test('covers every built-in chart type', () => {
   expect(
     missingTypes(covered, {
       sparkline: 'takes no color from its config',
-      histogram: 'takes no color from its config',
       candlestick: 'takes no color from its config',
     }),
   ).toEqual([])

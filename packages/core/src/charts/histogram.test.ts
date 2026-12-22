@@ -127,6 +127,104 @@ describe('histogram', () => {
     expect(hit?.items.map((item) => [item.name, item.value])).toEqual([['Count', 3]])
   })
 
+  test('horizontal: the bins run up the y axis and the bars grow sideways', () => {
+    const bars = findByClass(render({ orientation: 'horizontal' }), 'tc-histogram-bar')
+    // The lowest bin is the lowest bar.
+    expect(bars.map((bar) => bar.key)).toEqual([40, 30, 20, 10, 0])
+    const tops = bars.map((bar) => Number(String(bar.attrs.d).match(/^M[-\d.]+,([-\d.]+)/)?.[1]))
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops)
+    const widths = bars.map((bar) => box(bar.attrs.d)).map((b) => b.right - b.left)
+    // 40–50: 2, 30–40: 0, 20–30: 1, 10–20: 3, 0–10: 2
+    expect(widths[1]).toBe(0)
+    expect(widths[3]).toBeGreaterThan(widths[0] as number)
+    expect(widths[0]).toBeCloseTo((widths[2] as number) * 2, 0)
+    // The table still reads from the lowest bin up.
+    expect(counts({ orientation: 'horizontal' })[0]).toEqual(['0–10', 2])
+  })
+
+  const pyramid = {
+    orientation: 'horizontal' as const,
+    data: [
+      {
+        name: 'Women',
+        values: [
+          { from: 0, to: 20, value: 30 },
+          { from: 20, to: 40, value: 50 },
+        ],
+      },
+      {
+        name: 'Men',
+        color: 'teal',
+        values: [
+          { from: 0, to: 20, value: 40 },
+          { from: 20, to: 40, value: 20 },
+        ],
+      },
+    ],
+  }
+
+  test('two groups stand back to back around a shared axis', () => {
+    const node = render(pyramid)
+    const groups = findByClass(node, 'tc-series')
+    expect(groups.map((group) => group.attrs['data-series'])).toEqual(['Women', 'Men'])
+    expect(groups.map((group) => group.attrs.class)).toEqual([
+      'tc-series tc-series-1',
+      'tc-series tc-series-2',
+    ])
+    const [women, men] = groups.map((group) =>
+      findByClass(group, 'tc-histogram-bar').map((bar) => box(bar.attrs.d)),
+    ) as [ReturnType<typeof box>[], ReturnType<typeof box>[]]
+    // Every bar of the first group ends where every bar of the second one starts.
+    const axis = women[0]?.right
+    expect(women.every((bar) => bar.right === axis)).toBe(true)
+    expect(men.every((bar) => bar.left === axis)).toBe(true)
+    // Both sides are on one scale: 50 women are longer than 40 men.
+    const length = (bar: ReturnType<typeof box> | undefined) => (bar ? bar.right - bar.left : 0)
+    expect(length(women[0])).toBeCloseTo(length(men[1]) * 1.25, 0)
+    // The axis is in the middle whichever side is longer.
+    const svg = chartToString({ ...base, ...pyramid }, size)
+    expect(svg).not.toContain('>-')
+    expect(svg).not.toContain('>−')
+  })
+
+  test('groups make the legend, the tooltip and the table', () => {
+    const config = { ...base, ...pyramid }
+    expect(histogram.legend?.(config)?.map((item) => [item.name, item.color])).toEqual([
+      ['Women', undefined],
+      ['Men', 'teal'],
+    ])
+    const hit = chartInteraction(config, size, 'h').hitIndex(0, 0)
+    expect(hit?.label).toBe('20–40')
+    expect(hit?.items.map((item) => [item.name, item.value])).toEqual([
+      ['Women', 50],
+      ['Men', 20],
+    ])
+    expect(tableOf(config)?.columns).toEqual(['', 'Women', 'Men'])
+    expect(tableOf(config)?.rows).toEqual([
+      ['0–20', '30', '40'],
+      ['20–40', '50', '20'],
+    ])
+  })
+
+  test('groups of values share the bins', () => {
+    const data = [
+      { name: 'A', values: [1, 2, 3, 12] },
+      { name: 'B', values: [18, 19, 7] },
+    ]
+    expect(tableOf({ ...base, data, bins: 2 })?.rows).toEqual([
+      ['0–10', '3', '1'],
+      ['10–20', '1', '2'],
+    ])
+  })
+
+  test('a hidden group is not drawn, and the other one keeps its side', () => {
+    const data = [{ ...pyramid.data[0], hidden: true }, pyramid.data[1]]
+    const node = render({ ...pyramid, data } as Partial<ChartConfig<HistogramOptions>>)
+    expect(findByClass(node, 'tc-series').map((group) => group.attrs['data-series'])).toEqual([
+      'Men',
+    ])
+  })
+
   test('junk in the data and the options is left out', () => {
     const data = [1, 'x', null, Number.NaN, 2, Infinity, 9] as unknown as number[]
     const rows = counts({ data, bins: 'many' as unknown as number, gap: Number.NaN })
