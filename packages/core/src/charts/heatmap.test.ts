@@ -63,6 +63,33 @@ describe('heatmap', () => {
     expect(findByClass(render({ x: { show: false }, y: { show: false } }), 'tc-axis')).toEqual([])
   })
 
+  test('column labels can stand above the grid', () => {
+    const node = render({ x: { position: 'top' } })
+    const top = findByClass(node, 'tc-axis-top')[0] ?? node
+    expect(findByClass(top, 'tc-tick-label').map((t) => t.children.join(''))).toEqual([
+      'W1',
+      'W2',
+      'W3',
+    ])
+    expect(findByClass(node, 'tc-axis-bottom')).toEqual([])
+    // The grid moves down by the room the labels had below it, and ends near the chart's edge.
+    const ys = (n: ReturnType<typeof render>) =>
+      findByClass(n, 'tc-cell').map((c) => Number(c.attrs.y) + Number(c.attrs.height))
+    const [first, last] = [Math.min(...ys(node)), Math.max(...ys(node))]
+    expect(first).toBeGreaterThan(Math.min(...ys(render())) + 10)
+    expect(last).toBeGreaterThan(size.height - 6)
+    // Long names at the ends still get their room beside the grid.
+    const long = {
+      labels: ['Warehouse Northwest', 'b', 'Warehouse Southeast'],
+      series: base.data.series,
+    }
+    const xs = findByClass(
+      render({ x: { position: 'top' }, y: { show: false }, data: long }),
+      'tc-cell',
+    )
+    expect(Number(xs[0]?.attrs.x)).toBeGreaterThan(8)
+  })
+
   test('keeps a gap between cells and rounds the corners', () => {
     const cells = findByClass(render({ gap: 4, radius: 2 }), 'tc-cell')
     const [a, b] = cells.map((c) => ({ x: Number(c.attrs.x), w: Number(c.attrs.width) }))

@@ -83,8 +83,12 @@ export interface HeatmapOptions {
   radius?: number
   /** Format of the values (tooltip, table). */
   format?: NumberFormat
-  /** Column labels along the bottom. */
-  x?: { show?: boolean; format?: (label: Label, index: number) => string }
+  /** Column labels: along the bottom, or above the grid with `position: 'top'`. */
+  x?: {
+    show?: boolean
+    position?: 'top' | 'bottom'
+    format?: (label: Label, index: number) => string
+  }
   /** Row names on the left. */
   y?: { show?: boolean }
   /** Extra space around the grid, in pixels. */
@@ -166,6 +170,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   const { rtl } = ctx
   const showX = options.x?.show !== false && labels.length > 0
   const showY = options.y?.show !== false && rows.length > 0
+  const top = options.x?.position === 'top'
   const rowTicks = rows.map((s, i) => ({ value: i, position: 0, label: s.name }))
   // Only the first and the last column label can reach past the plot.
   const columnTicks = showX
@@ -180,12 +185,16 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   const swatch = Math.round(fontSize * 0.9)
   const padding = insets(options.padding)
   if (showScale) padding.bottom += Math.max(swatch, Math.ceil(fontSize * LINE_HEIGHT)) + SCALE_GAP
-  const { area, side, range } = axisFrame(ctx, {
+  const frame = axisFrame(ctx, {
     padding,
     start: { ticks: showY ? rowTicks : [] },
     below: { ticks: columnTicks, bands: labels.length },
     edge: 0,
   })
+  const { side, range } = frame
+  // The frame leaves room for the column labels below the grid: above it, the grid moves down by it.
+  const labelsSize = axisSize('bottom', columnTicks, fontSize)
+  const area = top ? { ...frame.area, y: frame.area.y + labelsSize } : frame.area
   const x = band(
     labels.map((_, i) => i),
     range(),
@@ -305,7 +314,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
     const x0 = Math.max(area.x - room, end - total)
     // Read from the other side, it is mirrored: the low end stays on the start side.
     const at = (x: number) => (rtl ? area.x + end - x : x)
-    const below = axisSize('bottom', columnTicks, fontSize)
+    const below = top ? 0 : labelsSize
     const cy = area.y + area.height + below + SCALE_GAP + swatch / 2
     const text = (name: string, x: number) =>
       h(
@@ -343,7 +352,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   const xTicks = showX
     ? thinTicks(
         bandTicks(x, (_, i) => formatLabel(labels[i] as Label, i)),
-        'bottom',
+        top ? 'top' : 'bottom',
         fontSize,
       )
     : []
@@ -351,7 +360,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
 
   const content = [
     h('g', { class: 'tc-heatmap-cells' }, cells),
-    showX && axis({ position: 'bottom', ticks: xTicks, area }),
+    showX && axis({ position: top ? 'top' : 'bottom', ticks: xTicks, area }),
     showY && axis({ position: side, ticks: yTicks, area }),
     showScale && scaleKey(),
   ]
