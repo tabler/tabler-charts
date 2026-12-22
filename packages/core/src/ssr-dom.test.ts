@@ -11,6 +11,7 @@ import { expect, test } from 'vitest'
 import './annotations.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
@@ -29,6 +30,7 @@ import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waterfall } from './charts/waterfall.ts'
 import { Chart, type ChartConfig, chartToString } from './core.ts'
 import './decimate.ts'
 import './line.ts'
@@ -76,6 +78,7 @@ const KINDS = [
   'calendar',
   'map',
   'candlestick',
+  'boxplot',
   'radar',
   'sankey',
   'parliament',
@@ -84,6 +87,7 @@ const KINDS = [
   'funnel',
   'range-bar',
   'bullet',
+  'waterfall',
   'radial-bar',
 ] as const
 
@@ -226,6 +230,8 @@ function config(): ChartConfig<object> {
       return { type: percentageBar, ...common, data: parts() } as never
     case 'bullet':
       return { type: bullet, ...common, data: parts() } as never
+    case 'waterfall':
+      return { type: waterfall, ...common, data: parts() } as never
     case 'radial-bar':
       return { type: radialBar, ...common, data: parts() } as never
     case 'funnel':
@@ -235,6 +241,12 @@ function config(): ChartConfig<object> {
         type: rangeBar,
         ...common,
         data: labels.map((_, i) => ({ name: `R${i % 4}`, from: i, to: i + 1 + rnd() * 5 })),
+      } as never
+    case 'boxplot':
+      return {
+        type: boxplot,
+        ...common,
+        data: labels.map((name) => ({ name, values: [8, 10 + rnd(), 12, 13 + rnd() * 3, 40] })),
       } as never
     default:
       return {

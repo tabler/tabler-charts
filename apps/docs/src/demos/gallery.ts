@@ -1,6 +1,7 @@
 import {
   area,
   bar,
+  boxplot,
   Chart,
   type ChartConfig,
   type ChartType,
@@ -24,6 +25,7 @@ import {
   scatter,
   sparkline,
   treemap,
+  waterfall,
 } from '@tabler/charts'
 
 /** A config for any chart type; cast to `ChartConfig` where it is used. */
@@ -463,6 +465,23 @@ const ITEMS: Item[] = [
     },
     span: 2,
   })),
+  seeded('Box plot', () => ({
+    title: 'Box plot',
+    note: 'Response times by weekday: a box from the first to the third quartile, the median across it, whiskers and dots for the slow requests far out.',
+    config: {
+      type: boxplot,
+      ...common,
+      y: { format: { suffix: ' ms' } },
+      data: WEEKDAYS.map((name, d) => ({
+        name,
+        values: Array.from({ length: 40 }, () => {
+          const usual = d < 5 ? 180 + d * 15 : 120
+          const slow = rnd() < 0.06 ? usual * (1 + rnd()) : 0
+          return Math.round(usual + (rnd() + rnd() - 1) * usual * 0.4 + slow)
+        }),
+      })),
+    },
+  })),
   seeded('Weekly activity', () => ({
     title: 'Weekly activity',
     note: 'A contribution-style heatmap: days by weeks, green, a missing week.',
@@ -481,6 +500,36 @@ const ITEMS: Item[] = [
     },
     style: { '--tc-heat-color': '#2fb344' },
   })),
+  {
+    title: 'Busiest hours',
+    note: 'Visits by weekday and hour in six shades, with the hours above the grid, a scale below it and outlines around the busiest and the quietest hours.',
+    config: {
+      type: heatmap,
+      ...common,
+      data: {
+        labels: Array.from({ length: 13 }, (_, i) => String(i + 8)),
+        series: [
+          { name: 'Mon', values: [0, 5, 8, 5, 5, 3, 5, 5, 8, 5, 3, 1, 0] },
+          { name: 'Tue', values: [0, 2, 5, 8, 5, 3, 5, 8, 8, 5, 3, 1, 0] },
+          { name: 'Wed', values: [1, 5, 10, 10, 8, 5, 5, 8, 8, 5, 3, 1, 0] },
+          { name: 'Thu', values: [0, 3, 5, 8, 5, 5, 8, 8, 10, 8, 5, 1, 1] },
+          { name: 'Fri', values: [1, 5, 8, 8, 8, 5, 8, 12, 12, 12, 12, 1, 0] },
+          { name: 'Sat', values: [0, 8, 10, 12, 12, 10, 8, 1, 0, 0, 0, 0, 0] },
+          { name: 'Sun', values: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        ],
+      },
+      levels: 6,
+      scale: true,
+      x: { position: 'top' },
+      outlines: [
+        { series: 'Tue', x: ['8', '9'] },
+        { series: 'Fri', x: ['15', '18'] },
+      ],
+      gap: 4,
+      radius: 4,
+    },
+    style: { '--tc-heat-color': '#5f5636' },
+  },
   seeded('Contribution calendar', () => ({
     title: 'Contribution calendar',
     note: 'Calendar: a year of days as a low strip of small squares, two kinds that add up (the legend filters them), green, a quiet fortnight in August.',
@@ -805,6 +854,27 @@ const ITEMS: Item[] = [
       ],
     },
   })),
+  {
+    title: 'Waterfall',
+    note: 'From revenue to net profit: each change starts where the one before ended, totals stand on zero, and value labels write the changes with their sign.',
+    span: 2,
+    config: {
+      type: waterfall,
+      ...common,
+      aspectRatio: 2.6,
+      data: [
+        { name: 'Revenue', value: 420, total: true },
+        { name: 'Cost of goods', value: -168 },
+        { name: 'Gross profit', total: true },
+        { name: 'Salaries', value: -96 },
+        { name: 'Marketing', value: -38 },
+        { name: 'Grants', value: 24 },
+        { name: 'Tax', value: -31 },
+        { name: 'Net profit', total: true },
+      ],
+      valueLabels: true,
+    },
+  },
   seeded('Percentage bar', () => ({
     title: 'Percentage bar',
     note: 'Invoices by status as one strip: each segment as wide as its share, in pinned colors, with the legend below toggling them.',

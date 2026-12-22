@@ -33,7 +33,7 @@ export function Revenue({ data }) {
 }
 ```
 
-There is one component per chart type: `LineChart`, `AreaChart`, `BarChart`, `PieChart`, `DonutChart`, `GaugeChart`, `RadialBarChart`, `RadarChart`, `SankeyChart`, `ParliamentChart`, `PercentageBarChart`, `BulletChart`, `TreemapChart`, `FunnelChart`, `RangeBarChart`, `ScatterChart`, `HeatmapChart`, `CalendarChart`, `MapChart`, `CandlestickChart` and `Sparkline`. `TablerChart` takes the type as a prop:
+There is one component per chart type: `LineChart`, `AreaChart`, `BarChart`, `PieChart`, `DonutChart`, `GaugeChart`, `RadialBarChart`, `RadarChart`, `SankeyChart`, `ParliamentChart`, `PercentageBarChart`, `BulletChart`, `TreemapChart`, `FunnelChart`, `WaterfallChart`, `RangeBarChart`, `ScatterChart`, `HeatmapChart`, `CalendarChart`, `MapChart`, `CandlestickChart`, `BoxplotChart` and `Sparkline`. `TablerChart` takes the type as a prop:
 
 ```tsx
 import { bar } from '@tabler/charts'

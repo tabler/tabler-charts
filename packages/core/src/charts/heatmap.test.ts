@@ -63,6 +63,33 @@ describe('heatmap', () => {
     expect(findByClass(render({ x: { show: false }, y: { show: false } }), 'tc-axis')).toEqual([])
   })
 
+  test('column labels can stand above the grid', () => {
+    const node = render({ x: { position: 'top' } })
+    const top = findByClass(node, 'tc-axis-top')[0] ?? node
+    expect(findByClass(top, 'tc-tick-label').map((t) => t.children.join(''))).toEqual([
+      'W1',
+      'W2',
+      'W3',
+    ])
+    expect(findByClass(node, 'tc-axis-bottom')).toEqual([])
+    // The grid moves down by the room the labels had below it, and ends near the chart's edge.
+    const ys = (n: ReturnType<typeof render>) =>
+      findByClass(n, 'tc-cell').map((c) => Number(c.attrs.y) + Number(c.attrs.height))
+    const [first, last] = [Math.min(...ys(node)), Math.max(...ys(node))]
+    expect(first).toBeGreaterThan(Math.min(...ys(render())) + 10)
+    expect(last).toBeGreaterThan(size.height - 6)
+    // Long names at the ends still get their room beside the grid.
+    const long = {
+      labels: ['Warehouse Northwest', 'b', 'Warehouse Southeast'],
+      series: base.data.series,
+    }
+    const xs = findByClass(
+      render({ x: { position: 'top' }, y: { show: false }, data: long }),
+      'tc-cell',
+    )
+    expect(Number(xs[0]?.attrs.x)).toBeGreaterThan(8)
+  })
+
   test('keeps a gap between cells and rounds the corners', () => {
     const cells = findByClass(render({ gap: 4, radius: 2 }), 'tc-cell')
     const [a, b] = cells.map((c) => ({ x: Number(c.attrs.x), w: Number(c.attrs.width) }))
@@ -108,6 +135,166 @@ describe('heatmap', () => {
       const svg = chartToString({ ...base, data }, size)
       expect(svg).not.toContain('NaN')
     }
+  })
+
+  describe('levels and scale', () => {
+    test('levels shade the cells in steps: the lightest for the low end, then the next step up', () => {
+      // 0 → the floor, 2 → step 1 of 2 (54%), 5 → step 1, 8 and 10 → step 2.
+      expect(heat(render({ levels: 2 }))).toEqual([
+        '--tc-heat:8%',
+        '--tc-heat:54%',
+        '--tc-heat:100%',
+        '--tc-heat:54%',
+        null,
+        '--tc-heat:100%',
+      ])
+      // Through colors, a value takes the nearest step.
+      expect(heat(render({ levels: 2, colors: ['#fff', '#888', '#000'] }))).toEqual([
+        '--tc-cell-fill:#fff',
+        '--tc-cell-fill:#888',
+        '--tc-cell-fill:#000',
+        '--tc-cell-fill:#fff',
+        null,
+        '--tc-cell-fill:#000',
+      ])
+      // Junk is no levels.
+      expect(heat(render({ levels: Number.NaN }))).toEqual(heat(render()))
+    })
+
+    const scaleOf = (config: Partial<ChartConfig<HeatmapOptions>>) => {
+      const node = render(config)
+      const scale = findByClass(node, 'tc-heatmap-scale')[0]
+      return {
+        node,
+        names: scale && findByClass(scale, 'tc-tick-label').map((t) => t.children.join('')),
+        shades: scale && findByClass(scale, 'tc-cell').map((c) => c.attrs.style),
+      }
+    }
+
+    test('the scale has one swatch per shade between its two names', () => {
+      expect(scaleOf({}).names).toBeUndefined()
+      expect(scaleOf({ scale: true, levels: 2 })).toMatchObject({
+        names: ['Less', 'More'],
+        shades: ['--tc-heat:8%', '--tc-heat:54%', '--tc-heat:100%'],
+      })
+      // Without levels it samples five shades; the ends can be named.
+      const named = scaleOf({ scale: { low: 'Mniej', high: 'Więcej' } })
+      expect(named.names).toEqual(['Mniej', 'Więcej'])
+      expect(named.shades).toHaveLength(5)
+      // Through colors, the ends are the values.
+      expect(
+        scaleOf({ scale: true, colors: ['#fff', '#000'], format: { suffix: ' h' } }).names,
+      ).toEqual(['0 h', '10 h'])
+    })
+
+    test('the scale stands below the column labels, inside the chart, and takes its room from the grid', () => {
+      const bottom = (node: ReturnType<typeof render>, cls: string) =>
+        Math.max(
+          ...findByClass(node, cls)
+            .flatMap((g) => findByClass(g, 'tc-cell'))
+            .map((c) => Number(c.attrs.y) + Number(c.attrs.height)),
+        )
+      const plain = render()
+      const { node } = scaleOf({ scale: true })
+      expect(bottom(node, 'tc-heatmap-cells')).toBeLessThan(bottom(plain, 'tc-heatmap-cells'))
+      expect(bottom(node, 'tc-heatmap-scale')).toBeLessThanOrEqual(size.height)
+      const swatches = findByClass(findByClass(node, 'tc-heatmap-scale')[0] ?? node, 'tc-cell')
+      expect(Number(swatches[0]?.attrs.y)).toBeGreaterThan(bottom(node, 'tc-heatmap-cells') + 16)
+    })
+
+    test('ranges and rows colored by series have a legend instead of the scale', () => {
+      const ranges = [
+        { to: 5, color: '#d63939' },
+        { from: 5, color: '#2fb344' },
+      ]
+      expect(scaleOf({ scale: true, ranges }).names).toBeUndefined()
+      expect(scaleOf({ scale: true, colorBy: 'series' }).names).toBeUndefined()
+    })
+
+    test('read right to left, the scale is mirrored: the low end on the start side', () => {
+      const x = (config: Partial<ChartConfig<HeatmapOptions>>) =>
+        findByClass(
+          findByClass(render({ scale: true, ...config }), 'tc-heatmap-scale')[0] ?? h('g', {}),
+          'tc-tick-label',
+        ).map((t) => Number(t.attrs.x))
+      const [low, high] = x({})
+      const [rtlLow, rtlHigh] = x({ rtl: true })
+      expect(low).toBeLessThan(high as number)
+      expect(rtlLow).toBeGreaterThan(rtlHigh as number)
+    })
+  })
+
+  describe('outlines', () => {
+    const box = (n: { attrs: Record<string, unknown> } | undefined) => ({
+      x: Number(n?.attrs.x),
+      y: Number(n?.attrs.y),
+      right: Number(n?.attrs.x) + Number(n?.attrs.width),
+      bottom: Number(n?.attrs.y) + Number(n?.attrs.height),
+    })
+    const outlinesOf = (config: Partial<ChartConfig<HeatmapOptions>>) =>
+      findByClass(render(config), 'tc-heatmap-outline')
+
+    test('draws a line around a run of cells, just outside them', () => {
+      const node = render({ outlines: [{ series: 'Tue', x: ['W2', 'W3'] }] })
+      const cells = findByClass(node, 'tc-cell').map(box)
+      const [line] = findByClass(node, 'tc-heatmap-outline').map(box)
+      // Tuesday is the second row: cells 3…5.
+      expect(line?.x).toBeCloseTo((cells[4]?.x ?? 0) - 2, 1)
+      expect(line?.right).toBeCloseTo((cells[5]?.right ?? 0) + 2, 1)
+      expect(line?.y).toBeCloseTo((cells[4]?.y ?? 0) - 2, 1)
+      expect(line?.bottom).toBeCloseTo((cells[4]?.bottom ?? 0) + 2, 1)
+    })
+
+    test('one cell, a block over rows, and ends in any order', () => {
+      const node = render({
+        outlines: [
+          { series: 'Mon', x: 'W1', id: 'one', class: 'mine' },
+          { series: ['Tue', 'Mon'], x: ['W3', 'W2'] },
+        ],
+      })
+      const cells = findByClass(node, 'tc-cell').map(box)
+      const [one, block] = findByClass(node, 'tc-heatmap-outline')
+      expect(one?.key).toBe('one')
+      expect(one?.attrs.class).toBe('tc-heatmap-outline mine')
+      expect(box(one).right).toBeCloseTo((cells[0]?.right ?? 0) + 2, 1)
+      expect(box(block).x).toBeCloseTo((cells[1]?.x ?? 0) - 2, 1)
+      expect(box(block).bottom).toBeCloseTo((cells[5]?.bottom ?? 0) + 2, 1)
+    })
+
+    test('follows the columns read right to left', () => {
+      const node = render({ rtl: true, outlines: [{ series: 'Mon', x: ['W1', 'W2'] }] })
+      const cells = findByClass(node, 'tc-cell').map(box)
+      const [line] = findByClass(node, 'tc-heatmap-outline').map(box)
+      expect(line?.x).toBeCloseTo((cells[1]?.x ?? 0) - 2, 1)
+      expect(line?.right).toBeCloseTo((cells[0]?.right ?? 0) + 2, 1)
+    })
+
+    test('leaves out what names no row or column, a hidden row, and junk', () => {
+      expect(outlinesOf({ outlines: [{ series: 'Sun', x: 'W1' }] })).toEqual([])
+      expect(outlinesOf({ outlines: [{ series: 'Mon', x: ['W1', 'W9'] }] })).toEqual([])
+      expect(
+        outlinesOf({
+          colorBy: 'series',
+          data: {
+            ...base.data,
+            series: base.data.series.map((s) => (s.name === 'Tue' ? { ...s, hidden: true } : s)),
+          },
+          outlines: [{ series: 'Tue', x: 'W1' }],
+        }),
+      ).toEqual([])
+      const junk = [null, 5, {}, { series: 'Mon' }, { series: ['Mon'], x: 'W1' }] as never
+      expect(outlinesOf({ outlines: junk })).toEqual([])
+      // Classes that are not text are dropped.
+      const odd = [
+        { series: 'Mon', x: 'W1', class: 5 },
+        { series: 'Mon', x: 'W2', class: ['a', {}, 'b'] },
+      ]
+      expect(outlinesOf({ outlines: odd as never }).map((o) => o.attrs.class)).toEqual([
+        'tc-heatmap-outline',
+        'tc-heatmap-outline a b',
+      ])
+      expect(findByClass(render(), 'tc-heatmap-outlines')).toEqual([])
+    })
   })
 
   describe('ranges', () => {

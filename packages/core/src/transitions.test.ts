@@ -4,6 +4,7 @@ import type { ChartConfig, ChartType } from './chart.ts'
 import { Chart } from './chart.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
@@ -22,6 +23,7 @@ import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waterfall } from './charts/waterfall.ts'
 import './line.ts'
 import { world } from './maps/world.ts'
 import { flush } from './scheduler.ts'
@@ -130,6 +132,26 @@ const CANDLE_STATES: Record<string, unknown> = {
   regular: values(20, (i) => i).map((i) => candle(i as number)),
   falling: values(20, (i) => i).map((i) => ({ ...candle(i as number), open: 80, close: 20 })),
   negative: values(20, (i) => i).map((i) => candle(i as number, -1)),
+}
+
+const group = (i: number, k = 1) => ({
+  name: `G${i}`,
+  values: values(9, (n) => (10 + i + (n as number) * (1 + (i % 3))) * k),
+})
+const BOX_STATES: Record<string, unknown> = {
+  empty: [],
+  one: [group(0)],
+  regular: values(8, (i) => i).map((i) => group(i as number)),
+  negative: values(8, (i) => i).map((i) => group(i as number, -1)),
+  numbers: values(8, (i) => i).map((i) => ({
+    name: `G${i}`,
+    min: 1,
+    q1: 2 + (i as number),
+    median: 4 + (i as number),
+    q3: 7 + (i as number),
+    max: 20,
+    outliers: [30],
+  })),
 }
 
 const span = (i: number, k = 1) => ({ name: `Row ${i}`, from: i * k, to: (i + 2 + (i % 3)) * k })
@@ -247,10 +269,11 @@ const FAMILIES: Family[] = [
   { types: [radialBar] as ChartType<object>[], states: PIE_STATES },
   { types: [scatter] as ChartType<object>[], states: SCATTER_STATES },
   { types: [candlestick] as ChartType<object>[], states: CANDLE_STATES },
+  { types: [boxplot] as ChartType<object>[], states: BOX_STATES },
   { types: [rangeBar] as ChartType<object>[], states: RANGE_STATES },
   { types: [calendar] as ChartType<object>[], states: CALENDAR_STATES },
   { types: [sparkline] as ChartType<object>[], states: SPARK_STATES },
-  { types: [percentageBar, funnel, bullet] as ChartType<object>[], states: PIE_STATES },
+  { types: [percentageBar, funnel, bullet, waterfall] as ChartType<object>[], states: PIE_STATES },
   { types: [treemap] as ChartType<object>[], states: TREE_STATES },
   { types: [parliament] as ChartType<object>[], states: SEAT_STATES },
   { types: [sankey] as ChartType<object>[], states: FLOW_STATES },

@@ -93,6 +93,10 @@
       "import": "./dist/bar.js",
       "require": "./dist/bar.cjs"
     },
+    "./boxplot": {
+      "import": "./dist/boxplot.js",
+      "require": "./dist/boxplot.cjs"
+    },
     "./bullet": {
       "import": "./dist/bullet.js",
       "require": "./dist/bullet.cjs"
@@ -220,6 +224,10 @@
     "./value-labels": {
       "import": "./dist/value-labels.js",
       "require": "./dist/value-labels.cjs"
+    },
+    "./waterfall": {
+      "import": "./dist/waterfall.js",
+      "require": "./dist/waterfall.cjs"
     },
     "./zoom": {
       "import": "./dist/zoom.js",

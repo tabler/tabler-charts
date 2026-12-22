@@ -78,6 +78,8 @@ describe('built package', () => {
     const { candlestick } = await import('../dist/candlestick.js')
     const { sparkline } = await import('../dist/sparkline.js')
     const { rangeBar } = await import('../dist/range-bar.js')
+    const { waterfall } = await import('../dist/waterfall.js')
+    const { boxplot } = await import('../dist/boxplot.js')
     const { radialBar } = await import('../dist/radial-bar.js')
     for (const type of [line, area, bar])
       expect(chartToString({ type, data }, size)).toContain('tc-series-1')
@@ -109,6 +111,21 @@ describe('built package', () => {
     expect(
       chartToString({ type: rangeBar, data: [{ name: 'A', from: 1, to: 3 }] }, size),
     ).toContain('tc-range-bar')
+    expect(
+      chartToString(
+        {
+          type: waterfall,
+          data: [
+            { name: 'A', value: 3, total: true },
+            { name: 'B', value: -1 },
+          ],
+        },
+        size,
+      ),
+    ).toContain('tc-waterfall-down')
+    expect(
+      chartToString({ type: boxplot, data: [{ name: 'A', values: [1, 2, 3, 4, 40] }] }, size),
+    ).toContain('tc-boxplot-outlier')
     expect(chartToString({ type: radialBar, data: [{ name: 'A', value: 3 }] }, size)).toContain(
       'tc-radial-bar-arc',
     )
