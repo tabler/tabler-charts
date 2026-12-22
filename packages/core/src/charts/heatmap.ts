@@ -1,8 +1,8 @@
 import type { ChartType, LegendItem, RenderContext } from '../chart.ts'
-import { axis, bandTicks, thinTicks } from '../components/axis.ts'
+import { axis, axisSize, bandTicks, thinTicks } from '../components/axis.ts'
 import { formatDetail, type Locale, type NumberFormat } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
-import { type InsetsInput, round } from '../layout.ts'
+import { estimateTextWidth, type InsetsInput, insets, LINE_HEIGHT, round } from '../layout.ts'
 import { band } from '../scales/band.ts'
 import { extent } from '../scales/extent.ts'
 import { rectPath } from '../shapes/rect.ts'
@@ -17,7 +17,7 @@ import {
   seriesLegend,
   seriesTable,
 } from './cartesian.ts'
-import { cleanData, cleanSeries } from './clean.ts'
+import { cleanData, cleanSeries, finite } from './clean.ts'
 import { categoryLabels } from './dates.ts'
 import { axisFrame } from './frame.ts'
 import { EMPTY, heatScale, shade, stopsOf } from './heat.ts'
@@ -64,6 +64,19 @@ export interface HeatmapOptions {
    * the rows); `'value'` (the default) uses one hue, `--tc-heat-color`.
    */
   colorBy?: 'value' | 'series'
+  /**
+   * Shade the cells in this many steps above the lightest one, instead of
+   * continuously (e.g. `6`): few shades are easier to tell apart and to match
+   * with the `scale`. Not used with `ranges`.
+   */
+  levels?: number
+  /**
+   * The low-to-high scale below the grid, one swatch per shade (five without
+   * `levels`): `true` shows it, an object names its ends (defaults `'Less'`
+   * and `'More'`; with `colors`, the values at the ends). Not drawn with
+   * `ranges` or `colorBy: 'series'`, which have a legend. Defaults to `false`.
+   */
+  scale?: boolean | { low?: string; high?: string }
   /** Space between cells in pixels, drawn as surface. Defaults to `2`. */
   gap?: number
   /** Corner radius of the cells. Defaults to `3`. */
@@ -80,6 +93,9 @@ export interface HeatmapOptions {
 
 /** Share of the full color at the minimum, so zero still reads as a value, not a gap. */
 const FLOOR = 0.08
+
+/** Space between the grid (or the labels below it) and the scale. */
+const SCALE_GAP = 6
 
 /** Legend key of a range. */
 const rangeKey = (range: HeatmapRange, index: number): string => range.name ?? `range-${index + 1}`
@@ -119,6 +135,12 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
     : options.data.series
   const slot = (row: Series) => options.data.series.indexOf(row)
 
+  // Shades in steps: the lightest for the low end, then `levels` more up to the full color.
+  const levels = Math.min(64, Math.max(0, Math.floor(finite(options.levels) ?? 0)))
+  /** Position on the scale, moved onto a step: through colors the nearest one, else the next one up. */
+  const stepped = (t: number) =>
+    levels ? (scale.stops ? Math.round(t * levels) : Math.ceil(t * levels)) / levels : t
+
   /** How the cell of `row` with value `v` is painted in the active color mode. */
   const paint = (v: number, row: Series): Paint => {
     if (ranges) {
@@ -127,10 +149,10 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
       if (!range || ctx.hidden.has(rangeKey(range, index))) return { color: EMPTY, empty: true }
       return { style: { '--tc-cell-fill': range.color }, color: range.color }
     }
-    const painted = scale.paint(scale.position(v))
+    const t = stepped(scale.position(v))
+    const painted = scale.paint(t)
     if (!bySeries) return painted
-    const share = FLOOR + (1 - FLOOR) * scale.position(v)
-    return { ...painted, color: shade(share, slotColor(row, slot(row))) }
+    return { ...painted, color: shade(FLOOR + (1 - FLOOR) * t, slotColor(row, slot(row))) }
   }
 
   /** The legend entry of a cell when the legend lists ranges, not rows. */
@@ -153,8 +175,13 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
         label: formatLabel(labels[i] as Label, i),
       }))
     : []
+  // The scale stands below everything else: under the grid and its column labels.
+  const showScale = !!options.scale && !ranges && !bySeries && labels.length > 0 && rows.length > 0
+  const swatch = Math.round(fontSize * 0.9)
+  const padding = insets(options.padding)
+  if (showScale) padding.bottom += Math.max(swatch, Math.ceil(fontSize * LINE_HEIGHT)) + SCALE_GAP
   const { area, side, range } = axisFrame(ctx, {
-    padding: options.padding,
+    padding,
     start: { ticks: showY ? rowTicks : [] },
     below: { ticks: columnTicks, bands: labels.length },
     edge: 0,
@@ -262,6 +289,57 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
     ),
   )
 
+  /** The scale: a name, one swatch per shade from low to high, a name; on the end side. */
+  function scaleKey() {
+    const names = typeof options.scale === 'object' ? options.scale : {}
+    const low = names.low ?? (scale.stops ? detail(scale.lo) : 'Less')
+    const high = names.high ?? (scale.stops ? detail(scale.hi) : 'More')
+    const steps = levels || 4
+    const lowWidth = estimateTextWidth(low, fontSize)
+    const highWidth = estimateTextWidth(high, fontSize)
+    const swatches = (steps + 1) * (swatch + gap) - gap
+    const total = lowWidth + SCALE_GAP + swatches + SCALE_GAP + highWidth
+    const end = area.x + area.width
+    // It ends with the grid; wider than the grid, it starts where the row names do.
+    const room = rtl ? ctx.width - end - padding.right : area.x - padding.left
+    const x0 = Math.max(area.x - room, end - total)
+    // Read from the other side, it is mirrored: the low end stays on the start side.
+    const at = (x: number) => (rtl ? area.x + end - x : x)
+    const below = axisSize('bottom', columnTicks, fontSize)
+    const cy = area.y + area.height + below + SCALE_GAP + swatch / 2
+    const text = (name: string, x: number) =>
+      h(
+        'text',
+        {
+          class: 'tc-tick-label',
+          x: round(at(x)),
+          y: round(cy),
+          dy: '0.32em',
+          'text-anchor': 'middle',
+        },
+        name,
+      )
+    return h(
+      'g',
+      { key: 'scale', class: 'tc-heatmap-scale', 'aria-hidden': 'true' },
+      text(low, x0 + lowWidth / 2),
+      Array.from({ length: steps + 1 }, (_, k) => {
+        const x = x0 + lowWidth + SCALE_GAP + k * (swatch + gap)
+        return h('rect', {
+          key: k,
+          class: 'tc-cell',
+          x: round(rtl ? at(x) - swatch : x),
+          y: round(cy - swatch / 2),
+          width: swatch,
+          height: swatch,
+          rx: round(Math.min(radius, swatch / 2)),
+          style: scale.paint(k / steps).style,
+        })
+      }),
+      text(high, x0 + total - highWidth / 2),
+    )
+  }
+
   const xTicks = showX
     ? thinTicks(
         bandTicks(x, (_, i) => formatLabel(labels[i] as Label, i)),
@@ -275,6 +353,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
     h('g', { class: 'tc-heatmap-cells' }, cells),
     showX && axis({ position: 'bottom', ticks: xTicks, area }),
     showY && axis({ position: side, ticks: yTicks, area }),
+    showScale && scaleKey(),
   ]
   return { content, interaction }
 }

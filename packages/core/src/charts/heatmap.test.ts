@@ -110,6 +110,93 @@ describe('heatmap', () => {
     }
   })
 
+  describe('levels and scale', () => {
+    test('levels shade the cells in steps: the lightest for the low end, then the next step up', () => {
+      // 0 → the floor, 2 → step 1 of 2 (54%), 5 → step 1, 8 and 10 → step 2.
+      expect(heat(render({ levels: 2 }))).toEqual([
+        '--tc-heat:8%',
+        '--tc-heat:54%',
+        '--tc-heat:100%',
+        '--tc-heat:54%',
+        null,
+        '--tc-heat:100%',
+      ])
+      // Through colors, a value takes the nearest step.
+      expect(heat(render({ levels: 2, colors: ['#fff', '#888', '#000'] }))).toEqual([
+        '--tc-cell-fill:#fff',
+        '--tc-cell-fill:#888',
+        '--tc-cell-fill:#000',
+        '--tc-cell-fill:#fff',
+        null,
+        '--tc-cell-fill:#000',
+      ])
+      // Junk is no levels.
+      expect(heat(render({ levels: Number.NaN }))).toEqual(heat(render()))
+    })
+
+    const scaleOf = (config: Partial<ChartConfig<HeatmapOptions>>) => {
+      const node = render(config)
+      const scale = findByClass(node, 'tc-heatmap-scale')[0]
+      return {
+        node,
+        names: scale && findByClass(scale, 'tc-tick-label').map((t) => t.children.join('')),
+        shades: scale && findByClass(scale, 'tc-cell').map((c) => c.attrs.style),
+      }
+    }
+
+    test('the scale has one swatch per shade between its two names', () => {
+      expect(scaleOf({}).names).toBeUndefined()
+      expect(scaleOf({ scale: true, levels: 2 })).toMatchObject({
+        names: ['Less', 'More'],
+        shades: ['--tc-heat:8%', '--tc-heat:54%', '--tc-heat:100%'],
+      })
+      // Without levels it samples five shades; the ends can be named.
+      const named = scaleOf({ scale: { low: 'Mniej', high: 'Więcej' } })
+      expect(named.names).toEqual(['Mniej', 'Więcej'])
+      expect(named.shades).toHaveLength(5)
+      // Through colors, the ends are the values.
+      expect(
+        scaleOf({ scale: true, colors: ['#fff', '#000'], format: { suffix: ' h' } }).names,
+      ).toEqual(['0 h', '10 h'])
+    })
+
+    test('the scale stands below the column labels, inside the chart, and takes its room from the grid', () => {
+      const bottom = (node: ReturnType<typeof render>, cls: string) =>
+        Math.max(
+          ...findByClass(node, cls)
+            .flatMap((g) => findByClass(g, 'tc-cell'))
+            .map((c) => Number(c.attrs.y) + Number(c.attrs.height)),
+        )
+      const plain = render()
+      const { node } = scaleOf({ scale: true })
+      expect(bottom(node, 'tc-heatmap-cells')).toBeLessThan(bottom(plain, 'tc-heatmap-cells'))
+      expect(bottom(node, 'tc-heatmap-scale')).toBeLessThanOrEqual(size.height)
+      const swatches = findByClass(findByClass(node, 'tc-heatmap-scale')[0] ?? node, 'tc-cell')
+      expect(Number(swatches[0]?.attrs.y)).toBeGreaterThan(bottom(node, 'tc-heatmap-cells') + 16)
+    })
+
+    test('ranges and rows colored by series have a legend instead of the scale', () => {
+      const ranges = [
+        { to: 5, color: '#d63939' },
+        { from: 5, color: '#2fb344' },
+      ]
+      expect(scaleOf({ scale: true, ranges }).names).toBeUndefined()
+      expect(scaleOf({ scale: true, colorBy: 'series' }).names).toBeUndefined()
+    })
+
+    test('read right to left, the scale is mirrored: the low end on the start side', () => {
+      const x = (config: Partial<ChartConfig<HeatmapOptions>>) =>
+        findByClass(
+          findByClass(render({ scale: true, ...config }), 'tc-heatmap-scale')[0] ?? h('g', {}),
+          'tc-tick-label',
+        ).map((t) => Number(t.attrs.x))
+      const [low, high] = x({})
+      const [rtlLow, rtlHigh] = x({ rtl: true })
+      expect(low).toBeLessThan(high as number)
+      expect(rtlLow).toBeGreaterThan(rtlHigh as number)
+    })
+  })
+
   describe('ranges', () => {
     const ranges = [
       { to: 3, color: '#d63939', name: 'Low' },
