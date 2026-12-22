@@ -21,6 +21,7 @@ import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waterfall } from './charts/waterfall.ts'
 import './line.ts'
 import { world } from './maps/world.ts'
 import { flush } from './scheduler.ts'
@@ -248,7 +249,7 @@ const FAMILIES: Family[] = [
   { types: [rangeBar] as ChartType<object>[], states: RANGE_STATES },
   { types: [calendar] as ChartType<object>[], states: CALENDAR_STATES },
   { types: [sparkline] as ChartType<object>[], states: SPARK_STATES },
-  { types: [percentageBar, funnel, bullet] as ChartType<object>[], states: PIE_STATES },
+  { types: [percentageBar, funnel, bullet, waterfall] as ChartType<object>[], states: PIE_STATES },
   { types: [treemap] as ChartType<object>[], states: TREE_STATES },
   { types: [parliament] as ChartType<object>[], states: SEAT_STATES },
   { types: [sankey] as ChartType<object>[], states: FLOW_STATES },

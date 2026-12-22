@@ -54,6 +54,8 @@ import {
   sparkline,
   type TreemapOptions,
   treemap,
+  type WaterfallOptions,
+  waterfall,
 } from '@tabler/charts'
 import { type ChartComponent, chartComponent } from './chart.ts'
 
@@ -121,6 +123,10 @@ export const PercentageBarChart: ChartComponent<PercentageBarOptions> =
 export const BulletChart: ChartComponent<BulletOptions> = /* @__PURE__ */ chartComponent(
   bullet,
   'BulletChart',
+)
+export const WaterfallChart: ChartComponent<WaterfallOptions> = /* @__PURE__ */ chartComponent(
+  waterfall,
+  'WaterfallChart',
 )
 export const FunnelChart: ChartComponent<FunnelOptions> = /* @__PURE__ */ chartComponent(
   funnel,

@@ -215,6 +215,7 @@ test('covers every built-in chart type', () => {
     missingTypes(covered, {
       sparkline: 'takes no color from its config',
       candlestick: 'takes no color from its config',
+      waterfall: 'takes no color from its config',
     }),
   ).toEqual([])
 })

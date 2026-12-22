@@ -21,6 +21,7 @@ import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waterfall } from './charts/waterfall.ts'
 import { chartToString } from './core.ts'
 import './annotations.ts'
 import './decimate.ts'
@@ -193,6 +194,14 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
     'funnel',
     funnel as ChartType<object>,
     () => list(() => (chance(0.1) ? junk() : { name: text(), value: num(), color: color() })),
+  ],
+  [
+    'waterfall',
+    waterfall as ChartType<object>,
+    () =>
+      list(() =>
+        chance(0.1) ? junk() : { name: text(), value: num(), total: chance(0.3) ? junk() : false },
+      ),
   ],
   [
     'bullet',
@@ -420,6 +429,7 @@ test('numeric options that are not finite count as left out', () => {
     [percentageBar, slices, ['gap', 'radius', 'maxSlices']],
     [bullet, [{ name: 'a', value: 3, target: 2 }], ['max', 'thickness', 'gap', 'radius']],
     [funnel, slices, ['radius']],
+    [waterfall, slices, ['radius', 'maxBarWidth', 'groupPadding']],
     [scatter, { series: [{ name: 'A', points: [{ x: 1, y: 2, size: 3 }] }] }, ['radius']],
     [rangeBar, [{ name: 'a', from: 1, to: 3 }], ['radius', 'maxBarWidth', 'groupPadding']],
     [sparkline, [1, 2, 3], ['pointRadius']],

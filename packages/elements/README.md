@@ -43,7 +43,7 @@ The element renders into itself (light DOM), so the page CSS and the `--tc-*` to
 
 | Attribute | Option |
 | --- | --- |
-| `type` | The chart type: `line`, `area`, `bar`, `pie`, `donut`, `gauge`, `radar`, `sankey`, `parliament`, `percentage-bar`, `bullet`, `treemap`, `funnel`, `range-bar`, `scatter`, `heatmap`, `calendar`, `map`, `candlestick`, `sparkline` |
+| `type` | The chart type: `line`, `area`, `bar`, `pie`, `donut`, `gauge`, `radar`, `sankey`, `parliament`, `percentage-bar`, `bullet`, `treemap`, `funnel`, `waterfall`, `range-bar`, `scatter`, `heatmap`, `calendar`, `map`, `candlestick`, `sparkline` |
 | `label` | `title` (the accessible name) |
 | `description` | `description` |
 | `width`, `height`, `aspect-ratio` | Size; `height="container"` follows the element's height |
