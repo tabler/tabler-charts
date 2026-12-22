@@ -98,6 +98,8 @@ const TEXTS: Readonly<Record<TextOption, true>> = {
   id: true,
   sync: true,
   targetName: true,
+  changeName: true,
+  totalName: true,
   name: true,
   othersLabel: true,
   map: true,

@@ -4,6 +4,7 @@ import type { ChartConfig, ChartType } from './chart.ts'
 import { Chart } from './chart-default.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
@@ -17,11 +18,13 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waterfall } from './charts/waterfall.ts'
 import './annotations.ts'
 import './decimate.ts'
 import './line.ts'
@@ -74,6 +77,7 @@ const pieTypes: ChartType<object>[] = [
   percentageBar,
   bullet,
   funnel,
+  waterfall,
   treemap,
 ] as ChartType<object>[]
 
@@ -124,6 +128,7 @@ function randomConfig(): ChartConfig<object> {
     'calendar',
     'map',
     'candlestick',
+    'boxplot',
     'range-bar',
     'radar',
     'parts',
@@ -137,7 +142,7 @@ function randomConfig(): ChartConfig<object> {
       hidden: s.hidden,
       color: s.color,
     }))
-    const type = pick([percentageBar, bullet, funnel, treemap])
+    const type = pick([percentageBar, bullet, funnel, treemap, waterfall, radialBar])
     return {
       type,
       ...base,
@@ -177,6 +182,17 @@ function randomConfig(): ChartConfig<object> {
           value: value() ?? 0,
         })),
       },
+    } as ChartConfig<object>
+  }
+  if (kind === 'boxplot') {
+    return {
+      type: boxplot,
+      ...base,
+      data: labels.map((name, i) =>
+        i % 2
+          ? { name, values: Array.from({ length: len % 9 }, value) }
+          : { name, min: value(), q1: value(), median: value(), q3: value(), max: value() },
+      ),
     } as ChartConfig<object>
   }
   if (kind === 'candlestick') {

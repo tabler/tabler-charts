@@ -4,6 +4,7 @@ import { createControls, type Demo } from './demo.ts'
 import { areaDemo } from './demos/area.ts'
 import { barDemo } from './demos/bar.ts'
 import { bootstrapDemo } from './demos/bootstrap.ts'
+import { boxplotDemo } from './demos/boxplot.ts'
 import { brushDemo } from './demos/brush.ts'
 import { bulletDemo } from './demos/bullet.ts'
 import { calendarDemo } from './demos/calendar.ts'
@@ -26,6 +27,7 @@ import { patternsDemo } from './demos/patterns.ts'
 import { percentageBarDemo } from './demos/percentage-bar.ts'
 import { pieDemo } from './demos/pie.ts'
 import { radarDemo } from './demos/radar.ts'
+import { radialBarDemo } from './demos/radial-bar.ts'
 import { rangeBarDemo } from './demos/range-bar.ts'
 import { reactDemo } from './demos/react.tsx'
 import { rtlDemo } from './demos/rtl.ts'
@@ -39,6 +41,7 @@ import { treemapDemo } from './demos/treemap.ts'
 import { trendDemo } from './demos/trend.ts'
 import { valueLabelsDemo } from './demos/value-labels.ts'
 import { vueDemo } from './demos/vue.ts'
+import { waterfallDemo } from './demos/waterfall.ts'
 import { zoomDemo } from './demos/zoom.ts'
 import { setupThemeSwitch } from './theme.ts'
 
@@ -51,11 +54,13 @@ const demos: Demo[] = [
   barDemo,
   pieDemo,
   gaugeDemo,
+  radialBarDemo,
   parliamentDemo,
   percentageBarDemo,
   bulletDemo,
   treemapDemo,
   funnelDemo,
+  waterfallDemo,
   histogramDemo,
   rangeBarDemo,
   radarDemo,
@@ -64,6 +69,7 @@ const demos: Demo[] = [
   calendarDemo,
   mapDemo,
   candlestickDemo,
+  boxplotDemo,
   scatterDemo,
   patternsDemo,
   valueLabelsDemo,

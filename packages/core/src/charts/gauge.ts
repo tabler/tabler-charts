@@ -8,6 +8,7 @@ import { arcCentroid, arcPathStable, DEG, HALO } from '../shapes/arc.ts'
 import { type ClassValue, h } from '../vnode.ts'
 import { numberCell } from './cell.ts'
 import { cleanData, cleanItems, isRecord } from './clean.ts'
+import { fitRing } from './fit-ring.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
 /** One ring of a gauge. */
@@ -56,8 +57,6 @@ export interface GaugeOptions {
   padding?: InsetsInput
 }
 
-/** Space kept around the gauge for the hover halo. */
-const HALF_PI = Math.PI / 2
 const FULL = Math.PI * 2
 
 interface Ring {
@@ -88,50 +87,6 @@ function layoutRings(options: GaugeOptions, hidden: ReadonlySet<string>): Ring[]
     }))
 }
 
-/**
- * Radius and center that fit the swept ring (plus the text in the middle)
- * into `area`: a dial or half ring is centered by its own outline, not by
- * the full circle it is cut from.
- */
-function fitGauge(
-  area: { x: number; y: number; width: number; height: number },
-  start: number,
-  sweep: number,
-  textTop: number,
-  textBottom: number,
-): { outer: number; cx: number; cy: number } {
-  // Points of the outline, in units of the outer radius: both ends of the arc
-  // and every axis extreme it passes; the origin covers the inner edge.
-  const unit: [number, number][] = [[0, 0]]
-  const end = start + sweep
-  unit.push([Math.sin(start), -Math.cos(start)], [Math.sin(end), -Math.cos(end)])
-  // (At most a full turn of them: a huge start angle is beyond what adding a quarter turn changes.)
-  for (let a = Math.ceil(start / HALF_PI) * HALF_PI, n = 0; n < 5 && a <= end + 1e-9; n++) {
-    unit.push([Math.sin(a), -Math.cos(a)])
-    a += HALF_PI
-  }
-  let outer = Math.min(area.width, area.height) / 2
-  let box = { x0: 0, y0: 0, x1: 0, y1: 0 }
-  // The text does not scale with the radius, so converge in a few rounds.
-  for (let i = 0; i < 4; i++) {
-    box = { x0: 0, y0: textTop, x1: 0, y1: textBottom }
-    for (const [x, y] of unit) {
-      box.x0 = Math.min(box.x0, x * outer)
-      box.x1 = Math.max(box.x1, x * outer)
-      box.y0 = Math.min(box.y0, y * outer)
-      box.y1 = Math.max(box.y1, y * outer)
-    }
-    const scale = Math.min(area.width / (box.x1 - box.x0), area.height / (box.y1 - box.y0))
-    if (Math.abs(scale - 1) < 1e-3) break
-    outer = Math.max(0, outer * scale)
-  }
-  return {
-    outer,
-    cx: area.x + (area.width - (box.x1 - box.x0)) / 2 - box.x0,
-    cy: area.y + (area.height - (box.y1 - box.y0)) / 2 - box.y0,
-  }
-}
-
 function renderGauge(options: GaugeOptions, ctx: RenderContext): RenderResult {
   const { width, height, locale } = ctx
   const thickness = Math.max(1, options.thickness ?? 12)
@@ -151,7 +106,7 @@ function renderGauge(options: GaugeOptions, ctx: RenderContext): RenderResult {
   const first = rings[0]
   const showCenter = center !== false && first !== undefined
   const centerLabel = showCenter ? (center?.label ?? (first.data.name || undefined)) : undefined
-  const { outer, cx, cy } = fitGauge(
+  const { outer, cx, cy } = fitRing(
     area,
     start,
     sweep,

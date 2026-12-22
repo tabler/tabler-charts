@@ -43,12 +43,20 @@ const CASES = [
     `export { Chart } from '${DIST}core.js'; export { treemap } from '${DIST}treemap.js'`,
   ],
   [
+    'core + waterfall',
+    `export { Chart } from '${DIST}core.js'; export { waterfall } from '${DIST}waterfall.js'`,
+  ],
+  [
     'core + histogram',
     `export { Chart } from '${DIST}core.js'; export { histogram } from '${DIST}histogram.js'`,
   ],
   [
     'core + funnel',
     `export { Chart } from '${DIST}core.js'; export { funnel } from '${DIST}funnel.js'`,
+  ],
+  [
+    'core + radial bar',
+    `export { Chart } from '${DIST}core.js'; export { radialBar } from '${DIST}radial-bar.js'`,
   ],
   [
     'core + range bar',
@@ -78,6 +86,10 @@ const CASES = [
   [
     'core + sparkline',
     `export { Chart } from '${DIST}core.js'; export { sparkline } from '${DIST}sparkline.js'`,
+  ],
+  [
+    'core + boxplot',
+    `export { Chart } from '${DIST}core.js'; export { boxplot } from '${DIST}boxplot.js'`,
   ],
   [
     'core + candlestick',

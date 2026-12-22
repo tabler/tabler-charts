@@ -37,6 +37,8 @@ export type { AreaOptions } from './charts/area.ts'
 export { area } from './charts/area.ts'
 export type { BarOptions } from './charts/bar.ts'
 export { bar } from './charts/bar.ts'
+export type { BoxplotGroup, BoxplotOptions } from './charts/boxplot.ts'
+export { boxplot } from './charts/boxplot.ts'
 export type { BulletBar, BulletOptions } from './charts/bullet.ts'
 export { bullet } from './charts/bullet.ts'
 export type {
@@ -92,6 +94,8 @@ export type { PieOptions, PieSlice } from './charts/pie.ts'
 export { donut, pie } from './charts/pie.ts'
 export type { RadarOptions, RadialAxisOptions } from './charts/radar.ts'
 export { radar } from './charts/radar.ts'
+export type { RadialBarItem, RadialBarOptions } from './charts/radial-bar.ts'
+export { radialBar } from './charts/radial-bar.ts'
 export type {
   RangeAxisOptions,
   RangeBarAnnotation,
@@ -117,6 +121,8 @@ export type {
   TrendType,
 } from './charts/trend.ts'
 export type { ViewWindow, ZoomOptions } from './charts/view.ts'
+export type { WaterfallOptions, WaterfallStep } from './charts/waterfall.ts'
+export { waterfall } from './charts/waterfall.ts'
 export type { AxisOptions, AxisPosition, LinearTicksOptions, Tick } from './components/axis.ts'
 export { axis, axisSize, bandTicks, linearTicks, thinTicks } from './components/axis.ts'
 export type { GridOptions } from './components/grid.ts'

@@ -18,8 +18,10 @@ import {
   type AreaOptions,
   area,
   type BarOptions,
+  type BoxplotOptions,
   type BulletOptions,
   bar,
+  boxplot,
   bullet,
   type CalendarOptions,
   type CandlestickOptions,
@@ -45,8 +47,10 @@ import {
   percentageBar,
   pie,
   type RadarOptions,
+  type RadialBarOptions,
   type RangeBarOptions,
   radar,
+  radialBar,
   rangeBar,
   type SankeyOptions,
   type ScatterOptions,
@@ -56,6 +60,8 @@ import {
   sparkline,
   type TreemapOptions,
   treemap,
+  type WaterfallOptions,
+  waterfall,
 } from '@tabler/charts'
 import { type ChartComponent, chartComponent } from './chart.ts'
 
@@ -98,6 +104,10 @@ export const CalendarChart: ChartComponent<CalendarOptions> = /* @__PURE__ */ ch
   'CalendarChart',
 )
 export const MapChart: ChartComponent<MapOptions> = /* @__PURE__ */ chartComponent(map, 'MapChart')
+export const BoxplotChart: ChartComponent<BoxplotOptions> = /* @__PURE__ */ chartComponent(
+  boxplot,
+  'BoxplotChart',
+)
 export const CandlestickChart: ChartComponent<CandlestickOptions> = /* @__PURE__ */ chartComponent(
   candlestick,
   'CandlestickChart',
@@ -124,6 +134,10 @@ export const BulletChart: ChartComponent<BulletOptions> = /* @__PURE__ */ chartC
   bullet,
   'BulletChart',
 )
+export const WaterfallChart: ChartComponent<WaterfallOptions> = /* @__PURE__ */ chartComponent(
+  waterfall,
+  'WaterfallChart',
+)
 export const HistogramChart: ChartComponent<HistogramOptions> = /* @__PURE__ */ chartComponent(
   histogram,
   'HistogramChart',
@@ -131,6 +145,10 @@ export const HistogramChart: ChartComponent<HistogramOptions> = /* @__PURE__ */ 
 export const FunnelChart: ChartComponent<FunnelOptions> = /* @__PURE__ */ chartComponent(
   funnel,
   'FunnelChart',
+)
+export const RadialBarChart: ChartComponent<RadialBarOptions> = /* @__PURE__ */ chartComponent(
+  radialBar,
+  'RadialBarChart',
 )
 export const RangeBarChart: ChartComponent<RangeBarOptions> = /* @__PURE__ */ chartComponent(
   rangeBar,

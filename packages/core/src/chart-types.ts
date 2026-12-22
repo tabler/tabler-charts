@@ -1,6 +1,7 @@
 import type { ChartType } from './chart.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
@@ -14,11 +15,13 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waterfall } from './charts/waterfall.ts'
 
 /**
  * Every built-in chart type by its name, for charts declared in markup
@@ -38,6 +41,7 @@ export const types: Readonly<Record<string, ChartType<never>>> = {
   calendar,
   map,
   candlestick,
+  boxplot,
   radar,
   sankey,
   parliament,
@@ -46,5 +50,7 @@ export const types: Readonly<Record<string, ChartType<never>>> = {
   funnel,
   'range-bar': rangeBar,
   bullet,
+  waterfall,
+  'radial-bar': radialBar,
   histogram,
 } as Record<string, ChartType<never>>
