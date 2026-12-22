@@ -1827,6 +1827,16 @@
     fill: CanvasText;
     stroke: Canvas;
   }
+  .tc-boxplot-box {
+    --tc-boxplot-ink: CanvasText;
+  }
+  .tc-boxplot-body {
+    fill: Canvas;
+    fill-opacity: 1;
+  }
+  .tc-boxplot-outlier {
+    fill: Canvas;
+  }
   .tc-crosshair {
     stroke: Highlight;
   }
