@@ -30,6 +30,7 @@ const CASES: Record<string, object[]> = {
   pie: named,
   donut: named,
   gauge: named,
+  'radial-bar': named,
   parliament: named,
   treemap: named,
   funnel: named,

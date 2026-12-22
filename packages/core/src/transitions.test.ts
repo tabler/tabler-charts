@@ -16,6 +16,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
@@ -243,6 +244,7 @@ const FAMILIES: Family[] = [
   { types: [heatmap, radar] as ChartType<object>[], states: SERIES_STATES },
   { types: [pie, donut] as ChartType<object>[], states: PIE_STATES },
   { types: [gauge] as ChartType<object>[], states: GAUGE_STATES },
+  { types: [radialBar] as ChartType<object>[], states: PIE_STATES },
   { types: [scatter] as ChartType<object>[], states: SCATTER_STATES },
   { types: [candlestick] as ChartType<object>[], states: CANDLE_STATES },
   { types: [rangeBar] as ChartType<object>[], states: RANGE_STATES },

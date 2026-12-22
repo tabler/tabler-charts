@@ -47,6 +47,10 @@ const CASES = [
     `export { Chart } from '${DIST}core.js'; export { funnel } from '${DIST}funnel.js'`,
   ],
   [
+    'core + radial bar',
+    `export { Chart } from '${DIST}core.js'; export { radialBar } from '${DIST}radial-bar.js'`,
+  ],
+  [
     'core + range bar',
     `export { Chart } from '${DIST}core.js'; export { rangeBar } from '${DIST}range-bar.js'`,
   ],

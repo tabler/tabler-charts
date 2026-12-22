@@ -16,6 +16,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
@@ -135,7 +136,7 @@ function randomConfig(): ChartConfig<object> {
       hidden: s.hidden,
       color: s.color,
     }))
-    const type = pick([percentageBar, bullet, funnel, treemap])
+    const type = pick([percentageBar, bullet, funnel, treemap, radialBar])
     return {
       type,
       ...base,

@@ -43,8 +43,10 @@ import {
   percentageBar,
   pie,
   type RadarOptions,
+  type RadialBarOptions,
   type RangeBarOptions,
   radar,
+  radialBar,
   rangeBar,
   type SankeyOptions,
   type ScatterOptions,
@@ -125,6 +127,10 @@ export const BulletChart: ChartComponent<BulletOptions> = /* @__PURE__ */ chartC
 export const FunnelChart: ChartComponent<FunnelOptions> = /* @__PURE__ */ chartComponent(
   funnel,
   'FunnelChart',
+)
+export const RadialBarChart: ChartComponent<RadialBarOptions> = /* @__PURE__ */ chartComponent(
+  radialBar,
+  'RadialBarChart',
 )
 export const RangeBarChart: ChartComponent<RangeBarOptions> = /* @__PURE__ */ chartComponent(
   rangeBar,

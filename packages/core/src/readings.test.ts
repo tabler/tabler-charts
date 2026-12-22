@@ -67,6 +67,7 @@ const samples: Record<string, object> = {
   sparkline: { data: [N, N], format },
   'percentage-bar': list,
   gauge: { ...list, max: 30_000 },
+  'radial-bar': list,
   bullet: { data: [{ name: 'A', value: N, target: N }], format },
   parliament: { data: [{ name: 'A', seats: 1248 }], format },
   sankey: {

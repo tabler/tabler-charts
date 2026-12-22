@@ -23,6 +23,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
@@ -83,6 +84,7 @@ const KINDS = [
   'funnel',
   'range-bar',
   'bullet',
+  'radial-bar',
 ] as const
 
 /** Named parts of a whole, for the types that take a list of `{ name, value }`. */
@@ -224,6 +226,8 @@ function config(): ChartConfig<object> {
       return { type: percentageBar, ...common, data: parts() } as never
     case 'bullet':
       return { type: bullet, ...common, data: parts() } as never
+    case 'radial-bar':
+      return { type: radialBar, ...common, data: parts() } as never
     case 'funnel':
       return { type: funnel, ...common, data: parts() } as never
     case 'range-bar':

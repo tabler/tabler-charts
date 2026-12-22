@@ -181,6 +181,10 @@
       "import": "./dist/radar.js",
       "require": "./dist/radar.cjs"
     },
+    "./radial-bar": {
+      "import": "./dist/radial-bar.js",
+      "require": "./dist/radial-bar.cjs"
+    },
     "./range-bar": {
       "import": "./dist/range-bar.js",
       "require": "./dist/range-bar.cjs"
