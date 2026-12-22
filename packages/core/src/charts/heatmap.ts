@@ -17,7 +17,7 @@ import {
   seriesLegend,
   seriesTable,
 } from './cartesian.ts'
-import { cleanData, label as cleanLabel, cleanSeries, finite, records } from './clean.ts'
+import { cleanData, label as cleanLabel, cleanSeries, finite, isRecord, list } from './clean.ts'
 import { categoryLabels } from './dates.ts'
 import { axisFrame } from './frame.ts'
 import { EMPTY, heatScale, shade, stopsOf } from './heat.ts'
@@ -123,6 +123,10 @@ const SCALE_GAP = 6
 const OUTSET = 2
 
 /** One thing or a pair of them, as a pair. */
+/** Class names from outside: text, or a list with the text in it. */
+const classes = (v: unknown): ClassValue =>
+  typeof v === 'string' ? v : Array.isArray(v) ? v.filter((c) => typeof c === 'string') : undefined
+
 const pair = (v: unknown): readonly [unknown, unknown] | [] =>
   Array.isArray(v) ? (v.length === 2 ? (v as [unknown, unknown]) : []) : [v, v]
 
@@ -324,7 +328,8 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
   )
 
   const columnKeys = labels.map(labelKey)
-  const outlines = records(options.outlines, (o) => o).flatMap((o, n) => {
+  const outlines = list(options.outlines).flatMap((o, n) => {
+    if (!isRecord(o)) return []
     const across = pair(o.x).map((l) => columnKeys.indexOf(labelKey(cleanLabel(l))))
     const down = pair(o.series).map((name) => rows.findIndex((s) => s.name === name))
     if (across.length + down.length < 4 || Math.min(...across, ...down) < 0) return []
@@ -335,7 +340,7 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
     const y = Math.min(...ys) - OUTSET
     return h('rect', {
       key: typeof o.id === 'string' ? o.id : n,
-      class: ['tc-heatmap-outline', o.class as ClassValue],
+      class: ['tc-heatmap-outline', classes(o.class)],
       x: round(x),
       y: round(y),
       width: round(Math.max(...xs) + cellW + OUTSET - x),

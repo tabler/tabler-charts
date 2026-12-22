@@ -284,6 +284,15 @@ describe('heatmap', () => {
       ).toEqual([])
       const junk = [null, 5, {}, { series: 'Mon' }, { series: ['Mon'], x: 'W1' }] as never
       expect(outlinesOf({ outlines: junk })).toEqual([])
+      // Classes that are not text are dropped.
+      const odd = [
+        { series: 'Mon', x: 'W1', class: 5 },
+        { series: 'Mon', x: 'W2', class: ['a', {}, 'b'] },
+      ]
+      expect(outlinesOf({ outlines: odd as never }).map((o) => o.attrs.class)).toEqual([
+        'tc-heatmap-outline',
+        'tc-heatmap-outline a b',
+      ])
       expect(findByClass(render(), 'tc-heatmap-outlines')).toEqual([])
     })
   })
