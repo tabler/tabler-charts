@@ -54,6 +54,7 @@ const samples: Record<string, object> = {
   line: { data: grid, y: { format } },
   area: { data: grid, y: { format } },
   bar: { data: grid, y: { format } },
+  boxplot: { data: [{ name: 'a', values: [N] }], y: { format } },
   candlestick: { data: [{ x: 'a', open: N, high: N, low: N, close: N }], y: { format } },
   scatter: { data: { series: [{ name: 'A', points: [{ x: 1, y: N }] }] }, y: { format } },
   radar: { data: grid, r: { format } },

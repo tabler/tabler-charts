@@ -27,6 +27,7 @@ export default defineConfig({
     'src/calendar.ts',
     'src/map.ts',
     'src/candlestick.ts',
+    'src/boxplot.ts',
     'src/annotations.ts',
     'src/patterns.ts',
     'src/value-labels.ts',

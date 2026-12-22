@@ -4,6 +4,7 @@ import type { ChartConfig, ChartType } from './chart.ts'
 import { Chart } from './chart-default.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
@@ -232,6 +233,26 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
           },
   ],
   [
+    'boxplot',
+    boxplot as ChartType<object>,
+    () =>
+      list(() =>
+        chance(0.1)
+          ? junk()
+          : chance(0.5)
+            ? { name: text(), values: chance(0.2) ? junk() : list(num) }
+            : {
+                name: text(),
+                min: num(),
+                q1: num(),
+                median: num(),
+                q3: num(),
+                max: num(),
+                outliers: chance(0.3) ? junk() : list(num),
+              },
+      ),
+  ],
+  [
     'candlestick',
     candlestick as ChartType<object>,
     () =>
@@ -423,6 +444,11 @@ test('numeric options that are not finite count as left out', () => {
     [scatter, { series: [{ name: 'A', points: [{ x: 1, y: 2, size: 3 }] }] }, ['radius']],
     [rangeBar, [{ name: 'a', from: 1, to: 3 }], ['radius', 'maxBarWidth', 'groupPadding']],
     [sparkline, [1, 2, 3], ['pointRadius']],
+    [
+      boxplot,
+      [{ name: 'a', values: [1, 2, 3, 4, 40] }],
+      ['maxBoxWidth', 'groupPadding', 'radius', 'outlierRadius'],
+    ],
     [
       candlestick,
       [{ x: 'a', open: 1, high: 3, low: 0, close: 2 }],

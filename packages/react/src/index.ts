@@ -14,8 +14,10 @@ import {
   type AreaOptions,
   area,
   type BarOptions,
+  type BoxplotOptions,
   type BulletOptions,
   bar,
+  boxplot,
   bullet,
   type CalendarOptions,
   type CandlestickOptions,
@@ -92,6 +94,10 @@ export const CalendarChart: ChartComponent<CalendarOptions> = /* @__PURE__ */ ch
   'CalendarChart',
 )
 export const MapChart: ChartComponent<MapOptions> = /* @__PURE__ */ chartComponent(map, 'MapChart')
+export const BoxplotChart: ChartComponent<BoxplotOptions> = /* @__PURE__ */ chartComponent(
+  boxplot,
+  'BoxplotChart',
+)
 export const CandlestickChart: ChartComponent<CandlestickOptions> = /* @__PURE__ */ chartComponent(
   candlestick,
   'CandlestickChart',

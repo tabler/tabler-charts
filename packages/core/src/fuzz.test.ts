@@ -4,6 +4,7 @@ import type { ChartConfig, ChartType } from './chart.ts'
 import { Chart } from './chart-default.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
@@ -122,6 +123,7 @@ function randomConfig(): ChartConfig<object> {
     'calendar',
     'map',
     'candlestick',
+    'boxplot',
     'range-bar',
     'radar',
     'parts',
@@ -175,6 +177,17 @@ function randomConfig(): ChartConfig<object> {
           value: value() ?? 0,
         })),
       },
+    } as ChartConfig<object>
+  }
+  if (kind === 'boxplot') {
+    return {
+      type: boxplot,
+      ...base,
+      data: labels.map((name, i) =>
+        i % 2
+          ? { name, values: Array.from({ length: len % 9 }, value) }
+          : { name, min: value(), q1: value(), median: value(), q3: value(), max: value() },
+      ),
     } as ChartConfig<object>
   }
   if (kind === 'candlestick') {

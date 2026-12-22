@@ -4,6 +4,7 @@ import type { ChartConfig, ChartType } from './chart.ts'
 import { Chart } from './chart.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
@@ -131,6 +132,26 @@ const CANDLE_STATES: Record<string, unknown> = {
   negative: values(20, (i) => i).map((i) => candle(i as number, -1)),
 }
 
+const group = (i: number, k = 1) => ({
+  name: `G${i}`,
+  values: values(9, (n) => (10 + i + (n as number) * (1 + (i % 3))) * k),
+})
+const BOX_STATES: Record<string, unknown> = {
+  empty: [],
+  one: [group(0)],
+  regular: values(8, (i) => i).map((i) => group(i as number)),
+  negative: values(8, (i) => i).map((i) => group(i as number, -1)),
+  numbers: values(8, (i) => i).map((i) => ({
+    name: `G${i}`,
+    min: 1,
+    q1: 2 + (i as number),
+    median: 4 + (i as number),
+    q3: 7 + (i as number),
+    max: 20,
+    outliers: [30],
+  })),
+}
+
 const span = (i: number, k = 1) => ({ name: `Row ${i}`, from: i * k, to: (i + 2 + (i % 3)) * k })
 const RANGE_STATES: Record<string, unknown> = {
   empty: [],
@@ -245,6 +266,7 @@ const FAMILIES: Family[] = [
   { types: [gauge] as ChartType<object>[], states: GAUGE_STATES },
   { types: [scatter] as ChartType<object>[], states: SCATTER_STATES },
   { types: [candlestick] as ChartType<object>[], states: CANDLE_STATES },
+  { types: [boxplot] as ChartType<object>[], states: BOX_STATES },
   { types: [rangeBar] as ChartType<object>[], states: RANGE_STATES },
   { types: [calendar] as ChartType<object>[], states: CALENDAR_STATES },
   { types: [sparkline] as ChartType<object>[], states: SPARK_STATES },

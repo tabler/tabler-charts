@@ -76,6 +76,10 @@ const CASES = [
     `export { Chart } from '${DIST}core.js'; export { sparkline } from '${DIST}sparkline.js'`,
   ],
   [
+    'core + boxplot',
+    `export { Chart } from '${DIST}core.js'; export { boxplot } from '${DIST}boxplot.js'`,
+  ],
+  [
     'core + candlestick',
     `export { Chart } from '${DIST}core.js'; export { candlestick } from '${DIST}candlestick.js'`,
   ],

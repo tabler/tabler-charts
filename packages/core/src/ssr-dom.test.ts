@@ -11,6 +11,7 @@ import { expect, test } from 'vitest'
 import './annotations.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
+import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
@@ -75,6 +76,7 @@ const KINDS = [
   'calendar',
   'map',
   'candlestick',
+  'boxplot',
   'radar',
   'sankey',
   'parliament',
@@ -231,6 +233,12 @@ function config(): ChartConfig<object> {
         type: rangeBar,
         ...common,
         data: labels.map((_, i) => ({ name: `R${i % 4}`, from: i, to: i + 1 + rnd() * 5 })),
+      } as never
+    case 'boxplot':
+      return {
+        type: boxplot,
+        ...common,
+        data: labels.map((name) => ({ name, values: [8, 10 + rnd(), 12, 13 + rnd() * 3, 40] })),
       } as never
     default:
       return {
