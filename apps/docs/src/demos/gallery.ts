@@ -792,13 +792,12 @@ const ITEMS: Item[] = [
   })),
   seeded('Histogram', () => ({
     title: 'Histogram',
-    note: 'Response times of 300 requests sorted into bins on round edges: most are fast, and a long tail runs to the right.',
+    note: 'Response times of 300 requests in milliseconds, sorted into bins on round edges: most are fast, and a long tail runs to the right.',
     config: {
       type: histogram,
       ...common,
       data: Array.from({ length: 300 }, () => Math.round(80 - Math.log(1 - rnd()) * 90)),
       bins: 14,
-      format: { suffix: ' ms' },
       name: 'Requests',
     },
   })),
