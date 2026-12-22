@@ -42,7 +42,7 @@ module.exports = {
     { path: '.size/vue-linechart.js', maxSize: '34.5KB' },
     { path: '.size/bootstrap-data-api.js', maxSize: '66.25KB' },
     { path: '.size/everything.js', maxSize: '70KB' },
-    { path: 'packages/core/dist/style.css', maxSize: '5.75KB' },
+    { path: 'packages/core/dist/style.css', maxSize: '6KB' },
     { path: 'packages/elements/dist/tabler-charts.min.js', maxSize: '82.5KB' },
     { path: 'packages/bootstrap/dist/tabler-charts-bootstrap.min.js', maxSize: '82.75KB' },
     { path: 'packages/bootstrap/dist/bootstrap.css', maxSize: '600B' },

@@ -1819,6 +1819,21 @@
     fill: CanvasText;
     stroke: Canvas;
   }
+  /* Told apart without their colors: a total is solid, a rise hollow, a fall in the highlight color. */
+  .tc-waterfall-bar {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+  .tc-waterfall-up {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .tc-waterfall-down {
+    fill: Highlight;
+  }
+  .tc-waterfall-connector {
+    stroke: GrayText;
+  }
   .tc-crosshair {
     stroke: Highlight;
   }
