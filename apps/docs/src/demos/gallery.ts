@@ -18,6 +18,7 @@ import {
   percentageBar,
   pie,
   radar,
+  radialBar,
   rangeBar,
   sankey,
   scatter,
@@ -651,6 +652,21 @@ const ITEMS: Item[] = [
       center: false,
     },
   })),
+  {
+    title: 'Radial bar',
+    note: 'Sign-ups by channel as bars around a center, all on one scale; names stand where the bars start.',
+    config: {
+      type: radialBar,
+      ...common,
+      aspectRatio: 1.6,
+      data: [
+        { name: 'Email', value: 1680 },
+        { name: 'Search', value: 1240 },
+        { name: 'Social', value: 860 },
+        { name: 'Referral', value: 410 },
+      ],
+    },
+  },
   seeded('Radar', () => ({
     title: 'Radar',
     note: 'Two series over six measures, filled, with polygon rings and a fixed max of 100.',
