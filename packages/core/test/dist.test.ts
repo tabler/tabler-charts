@@ -78,6 +78,7 @@ describe('built package', () => {
     const { candlestick } = await import('../dist/candlestick.js')
     const { sparkline } = await import('../dist/sparkline.js')
     const { rangeBar } = await import('../dist/range-bar.js')
+    const { boxplot } = await import('../dist/boxplot.js')
     for (const type of [line, area, bar])
       expect(chartToString({ type, data }, size)).toContain('tc-series-1')
     for (const type of [pie, donut]) {
@@ -108,6 +109,9 @@ describe('built package', () => {
     expect(
       chartToString({ type: rangeBar, data: [{ name: 'A', from: 1, to: 3 }] }, size),
     ).toContain('tc-range-bar')
+    expect(
+      chartToString({ type: boxplot, data: [{ name: 'A', values: [1, 2, 3, 4, 40] }] }, size),
+    ).toContain('tc-boxplot-outlier')
   })
 
   test('the stylesheet ships', async () => {
