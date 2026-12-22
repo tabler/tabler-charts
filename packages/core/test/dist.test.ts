@@ -79,6 +79,7 @@ describe('built package', () => {
     const { sparkline } = await import('../dist/sparkline.js')
     const { rangeBar } = await import('../dist/range-bar.js')
     const { waterfall } = await import('../dist/waterfall.js')
+    const { boxplot } = await import('../dist/boxplot.js')
     for (const type of [line, area, bar])
       expect(chartToString({ type, data }, size)).toContain('tc-series-1')
     for (const type of [pie, donut]) {
@@ -121,6 +122,9 @@ describe('built package', () => {
         size,
       ),
     ).toContain('tc-waterfall-down')
+    expect(
+      chartToString({ type: boxplot, data: [{ name: 'A', values: [1, 2, 3, 4, 40] }] }, size),
+    ).toContain('tc-boxplot-outlier')
   })
 
   test('the stylesheet ships', async () => {

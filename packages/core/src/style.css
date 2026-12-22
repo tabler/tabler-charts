@@ -978,6 +978,7 @@
 .tc-funnel-stages,
 .tc-candles,
 .tc-waterfall-bars,
+.tc-boxplot-boxes,
 .tc-tick,
 .tc-grid-line {
   animation: tc-fade-in var(--tc-duration) var(--tc-easing);
@@ -1277,6 +1278,39 @@
 
 .tc-rtl .tc-bar-horizontal.tc-bar-negative {
   transform-origin: 0 50%;
+}
+
+/* Box plots: a tinted box from the first to the third quartile, the median
+   across it, whiskers with caps and dots for the outliers, in one color. */
+.tc-boxplot-box {
+  --tc-boxplot-ink: var(--tc-boxplot-color, var(--tc-color-1));
+}
+
+.tc-boxplot-body {
+  fill: var(--tc-boxplot-ink);
+  fill-opacity: 0.2;
+  stroke: var(--tc-boxplot-ink);
+  stroke-width: 1.5px;
+  transition: d var(--tc-duration) var(--tc-easing);
+}
+
+.tc-boxplot-whisker,
+.tc-boxplot-median {
+  fill: none;
+  stroke: var(--tc-boxplot-ink);
+  stroke-width: 1.5px;
+  transition: d var(--tc-duration) var(--tc-easing);
+}
+
+.tc-boxplot-median {
+  stroke-width: 2.5px;
+}
+
+.tc-boxplot-outlier {
+  fill: var(--tc-surface);
+  stroke: var(--tc-boxplot-ink);
+  stroke-width: 1.5px;
+  transition: cy var(--tc-duration) var(--tc-easing);
 }
 
 /* Ticks and grid lines glide to new positions. */
@@ -1847,6 +1881,16 @@
   }
   .tc-waterfall-connector {
     stroke: GrayText;
+  }
+  .tc-boxplot-box {
+    --tc-boxplot-ink: CanvasText;
+  }
+  .tc-boxplot-body {
+    fill: Canvas;
+    fill-opacity: 1;
+  }
+  .tc-boxplot-outlier {
+    fill: Canvas;
   }
   .tc-crosshair {
     stroke: Highlight;

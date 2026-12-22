@@ -38,6 +38,7 @@ const CASES: Record<string, object[]> = {
   bullet: named,
   sparkline: [{ data: [1, 2] }, { data: [1, 2, 3, 4] }],
   scatter: many((n) => ({ series: [{ name: 'A', points: [{ x: n, y: 1 }] }] })),
+  boxplot: many((n) => [{ name: 'A', values: [1, 2, n] }]),
   candlestick: many((n) => [{ x: `2026-01-0${n}`, open: 1, high: 4, low: 1, close: 2 }]),
   'range-bar': many((n) => [{ name: 'A', from: 0, to: n }]),
   sankey: many((n) => ({ links: [{ from: 'a', to: 'b', value: n }] })),

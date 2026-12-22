@@ -93,6 +93,10 @@
       "import": "./dist/bar.js",
       "require": "./dist/bar.cjs"
     },
+    "./boxplot": {
+      "import": "./dist/boxplot.js",
+      "require": "./dist/boxplot.cjs"
+    },
     "./bullet": {
       "import": "./dist/bullet.js",
       "require": "./dist/bullet.cjs"

@@ -1,6 +1,7 @@
 import {
   area,
   bar,
+  boxplot,
   Chart,
   type ChartConfig,
   type ChartType,
@@ -462,6 +463,23 @@ const ITEMS: Item[] = [
       y: { format: { style: 'currency', currency: 'USD', notation: 'compact' } },
     },
     span: 2,
+  })),
+  seeded('Box plot', () => ({
+    title: 'Box plot',
+    note: 'Response times by weekday: a box from the first to the third quartile, the median across it, whiskers and dots for the slow requests far out.',
+    config: {
+      type: boxplot,
+      ...common,
+      y: { format: { suffix: ' ms' } },
+      data: WEEKDAYS.map((name, d) => ({
+        name,
+        values: Array.from({ length: 40 }, () => {
+          const usual = d < 5 ? 180 + d * 15 : 120
+          const slow = rnd() < 0.06 ? usual * (1 + rnd()) : 0
+          return Math.round(usual + (rnd() + rnd() - 1) * usual * 0.4 + slow)
+        }),
+      })),
+    },
   })),
   seeded('Weekly activity', () => ({
     title: 'Weekly activity',
