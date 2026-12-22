@@ -12,6 +12,7 @@ import {
   type Hit,
   h,
   heatmap,
+  histogram,
   type Label,
   line,
   parliament,
@@ -787,6 +788,18 @@ const ITEMS: Item[] = [
         { name: 'Checkout', value: 6900 },
         { name: 'Purchases', value: 4100 },
       ],
+    },
+  })),
+  seeded('Histogram', () => ({
+    title: 'Histogram',
+    note: 'Response times of 300 requests sorted into bins on round edges: most are fast, and a long tail runs to the right.',
+    config: {
+      type: histogram,
+      ...common,
+      data: Array.from({ length: 300 }, () => Math.round(80 - Math.log(1 - rnd()) * 90)),
+      bins: 14,
+      format: { suffix: ' ms' },
+      name: 'Requests',
     },
   })),
   seeded('Percentage bar', () => ({

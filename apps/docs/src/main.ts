@@ -17,6 +17,7 @@ import { funnelDemo } from './demos/funnel.ts'
 import { galleryDemo } from './demos/gallery.ts'
 import { gaugeDemo } from './demos/gauge.ts'
 import { heatmapDemo } from './demos/heatmap.ts'
+import { histogramDemo } from './demos/histogram.ts'
 import { lineDemo } from './demos/line.ts'
 import { mapDemo } from './demos/map.ts'
 import { numberFormatDemo } from './demos/number-format.ts'
@@ -55,6 +56,7 @@ const demos: Demo[] = [
   bulletDemo,
   treemapDemo,
   funnelDemo,
+  histogramDemo,
   rangeBarDemo,
   radarDemo,
   sankeyDemo,
