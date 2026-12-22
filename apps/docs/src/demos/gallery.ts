@@ -480,6 +480,36 @@ const ITEMS: Item[] = [
     },
     style: { '--tc-heat-color': '#2fb344' },
   })),
+  {
+    title: 'Busiest hours',
+    note: 'Visits by weekday and hour in six shades, with the hours above the grid, a scale below it and outlines around the busiest and the quietest hours.',
+    config: {
+      type: heatmap,
+      ...common,
+      data: {
+        labels: Array.from({ length: 13 }, (_, i) => String(i + 8)),
+        series: [
+          { name: 'Mon', values: [0, 5, 8, 5, 5, 3, 5, 5, 8, 5, 3, 1, 0] },
+          { name: 'Tue', values: [0, 2, 5, 8, 5, 3, 5, 8, 8, 5, 3, 1, 0] },
+          { name: 'Wed', values: [1, 5, 10, 10, 8, 5, 5, 8, 8, 5, 3, 1, 0] },
+          { name: 'Thu', values: [0, 3, 5, 8, 5, 5, 8, 8, 10, 8, 5, 1, 1] },
+          { name: 'Fri', values: [1, 5, 8, 8, 8, 5, 8, 12, 12, 12, 12, 1, 0] },
+          { name: 'Sat', values: [0, 8, 10, 12, 12, 10, 8, 1, 0, 0, 0, 0, 0] },
+          { name: 'Sun', values: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        ],
+      },
+      levels: 6,
+      scale: true,
+      x: { position: 'top' },
+      outlines: [
+        { series: 'Tue', x: ['8', '9'] },
+        { series: 'Fri', x: ['15', '18'] },
+      ],
+      gap: 4,
+      radius: 4,
+    },
+    style: { '--tc-heat-color': '#5f5636' },
+  },
   seeded('Contribution calendar', () => ({
     title: 'Contribution calendar',
     note: 'Calendar: a year of days as a low strip of small squares, two kinds that add up (the legend filters them), green, a quiet fortnight in August.',
