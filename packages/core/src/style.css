@@ -1036,6 +1036,20 @@
   opacity: 0.5;
 }
 
+/* A line around a block of heatmap cells (outlines), in the text color so it
+   reads on any shade. */
+.tc-heatmap-outline {
+  fill: none;
+  stroke: var(--tc-outline-color, var(--tc-text-color));
+  stroke-width: 2px;
+  pointer-events: none;
+  transition:
+    x var(--tc-duration) var(--tc-easing),
+    y var(--tc-duration) var(--tc-easing),
+    width var(--tc-duration) var(--tc-easing),
+    height var(--tc-duration) var(--tc-easing);
+}
+
 /* Map regions: shaded like heatmap cells (--tc-heat, --tc-cell-fill), with a
    border in the surface color that keeps its width however large the map is. */
 .tc-region {

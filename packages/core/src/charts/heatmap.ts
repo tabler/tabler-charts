@@ -6,7 +6,7 @@ import { estimateTextWidth, type InsetsInput, insets, LINE_HEIGHT, round } from 
 import { band } from '../scales/band.ts'
 import { extent } from '../scales/extent.ts'
 import { rectPath } from '../shapes/rect.ts'
-import { h, type StyleValue } from '../vnode.ts'
+import { type ClassValue, h, type StyleValue } from '../vnode.ts'
 import {
   type CartesianData,
   type Label,
@@ -17,7 +17,7 @@ import {
   seriesLegend,
   seriesTable,
 } from './cartesian.ts'
-import { cleanData, cleanSeries, finite } from './clean.ts'
+import { cleanData, label as cleanLabel, cleanSeries, finite, records } from './clean.ts'
 import { categoryLabels } from './dates.ts'
 import { axisFrame } from './frame.ts'
 import { EMPTY, heatScale, shade, stopsOf } from './heat.ts'
@@ -35,6 +35,22 @@ export interface HeatmapRange {
   color: string
   /** Legend and tooltip name, e.g. `'High'`. Defaults to the range, e.g. `10–30`. */
   name?: string
+}
+
+/**
+ * A line around a block of cells, to point them out: a run of columns in one
+ * row (`{ series: 'Fri', x: ['15', '18'] }`), or in the rows from one to another.
+ * Its color is the text color; set `--tc-outline-color` to change it.
+ */
+export interface HeatmapOutline {
+  /** The row, by the name of its series, or the first and the last row. */
+  series: string | readonly [string, string]
+  /** The column, by its label, or the first and the last column. */
+  x: Label | readonly [Label, Label]
+  /** Extra classes on the outline. */
+  class?: ClassValue
+  /** Stable identity for keyed updates. Defaults to the position in the list. */
+  id?: string
 }
 
 export interface HeatmapOptions {
@@ -81,6 +97,8 @@ export interface HeatmapOptions {
   gap?: number
   /** Corner radius of the cells. Defaults to `3`. */
   radius?: number
+  /** Blocks of cells with a line around them. A block with a row or a column that is not shown is left out. */
+  outlines?: readonly HeatmapOutline[]
   /** Format of the values (tooltip, table). */
   format?: NumberFormat
   /** Column labels: along the bottom, or above the grid with `position: 'top'`. */
@@ -100,6 +118,13 @@ const FLOOR = 0.08
 
 /** Space between the grid (or the labels below it) and the scale. */
 const SCALE_GAP = 6
+
+/** How far an outline stands from its cells, as the ring of the hovered cell does. */
+const OUTSET = 2
+
+/** One thing or a pair of them, as a pair. */
+const pair = (v: unknown): readonly [unknown, unknown] | [] =>
+  Array.isArray(v) ? (v.length === 2 ? (v as [unknown, unknown]) : []) : [v, v]
 
 /** Legend key of a range. */
 const rangeKey = (range: HeatmapRange, index: number): string => range.name ?? `range-${index + 1}`
@@ -298,6 +323,27 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
     ),
   )
 
+  const columnKeys = labels.map(labelKey)
+  const outlines = records(options.outlines, (o) => o).flatMap((o, n) => {
+    const across = pair(o.x).map((l) => columnKeys.indexOf(labelKey(cleanLabel(l))))
+    const down = pair(o.series).map((name) => rows.findIndex((s) => s.name === name))
+    if (across.length + down.length < 4 || Math.min(...across, ...down) < 0) return []
+    // The corners of the block: either end may come first, in either reading direction.
+    const xs = across.map(cellX)
+    const ys = down.map(cellY)
+    const x = Math.min(...xs) - OUTSET
+    const y = Math.min(...ys) - OUTSET
+    return h('rect', {
+      key: typeof o.id === 'string' ? o.id : n,
+      class: ['tc-heatmap-outline', o.class as ClassValue],
+      x: round(x),
+      y: round(y),
+      width: round(Math.max(...xs) + cellW + OUTSET - x),
+      height: round(Math.max(...ys) + cellH + OUTSET - y),
+      rx: round(Math.min(radius, cellW / 2, cellH / 2) + OUTSET),
+    })
+  })
+
   /** The scale: a name, one swatch per shade from low to high, a name; on the end side. */
   function scaleKey() {
     const names = typeof options.scale === 'object' ? options.scale : {}
@@ -362,6 +408,8 @@ function renderHeatmap(options: HeatmapOptions, ctx: RenderContext) {
     h('g', { class: 'tc-heatmap-cells' }, cells),
     showX && axis({ position: top ? 'top' : 'bottom', ticks: xTicks, area }),
     showY && axis({ position: side, ticks: yTicks, area }),
+    outlines.length > 0 &&
+      h('g', { key: 'outlines', class: 'tc-heatmap-outlines', 'aria-hidden': 'true' }, outlines),
     showScale && scaleKey(),
   ]
   return { content, interaction }

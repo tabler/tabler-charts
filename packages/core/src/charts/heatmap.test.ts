@@ -224,6 +224,70 @@ describe('heatmap', () => {
     })
   })
 
+  describe('outlines', () => {
+    const box = (n: { attrs: Record<string, unknown> } | undefined) => ({
+      x: Number(n?.attrs.x),
+      y: Number(n?.attrs.y),
+      right: Number(n?.attrs.x) + Number(n?.attrs.width),
+      bottom: Number(n?.attrs.y) + Number(n?.attrs.height),
+    })
+    const outlinesOf = (config: Partial<ChartConfig<HeatmapOptions>>) =>
+      findByClass(render(config), 'tc-heatmap-outline')
+
+    test('draws a line around a run of cells, just outside them', () => {
+      const node = render({ outlines: [{ series: 'Tue', x: ['W2', 'W3'] }] })
+      const cells = findByClass(node, 'tc-cell').map(box)
+      const [line] = findByClass(node, 'tc-heatmap-outline').map(box)
+      // Tuesday is the second row: cells 3…5.
+      expect(line?.x).toBeCloseTo((cells[4]?.x ?? 0) - 2, 1)
+      expect(line?.right).toBeCloseTo((cells[5]?.right ?? 0) + 2, 1)
+      expect(line?.y).toBeCloseTo((cells[4]?.y ?? 0) - 2, 1)
+      expect(line?.bottom).toBeCloseTo((cells[4]?.bottom ?? 0) + 2, 1)
+    })
+
+    test('one cell, a block over rows, and ends in any order', () => {
+      const node = render({
+        outlines: [
+          { series: 'Mon', x: 'W1', id: 'one', class: 'mine' },
+          { series: ['Tue', 'Mon'], x: ['W3', 'W2'] },
+        ],
+      })
+      const cells = findByClass(node, 'tc-cell').map(box)
+      const [one, block] = findByClass(node, 'tc-heatmap-outline')
+      expect(one?.key).toBe('one')
+      expect(one?.attrs.class).toBe('tc-heatmap-outline mine')
+      expect(box(one).right).toBeCloseTo((cells[0]?.right ?? 0) + 2, 1)
+      expect(box(block).x).toBeCloseTo((cells[1]?.x ?? 0) - 2, 1)
+      expect(box(block).bottom).toBeCloseTo((cells[5]?.bottom ?? 0) + 2, 1)
+    })
+
+    test('follows the columns read right to left', () => {
+      const node = render({ rtl: true, outlines: [{ series: 'Mon', x: ['W1', 'W2'] }] })
+      const cells = findByClass(node, 'tc-cell').map(box)
+      const [line] = findByClass(node, 'tc-heatmap-outline').map(box)
+      expect(line?.x).toBeCloseTo((cells[1]?.x ?? 0) - 2, 1)
+      expect(line?.right).toBeCloseTo((cells[0]?.right ?? 0) + 2, 1)
+    })
+
+    test('leaves out what names no row or column, a hidden row, and junk', () => {
+      expect(outlinesOf({ outlines: [{ series: 'Sun', x: 'W1' }] })).toEqual([])
+      expect(outlinesOf({ outlines: [{ series: 'Mon', x: ['W1', 'W9'] }] })).toEqual([])
+      expect(
+        outlinesOf({
+          colorBy: 'series',
+          data: {
+            ...base.data,
+            series: base.data.series.map((s) => (s.name === 'Tue' ? { ...s, hidden: true } : s)),
+          },
+          outlines: [{ series: 'Tue', x: 'W1' }],
+        }),
+      ).toEqual([])
+      const junk = [null, 5, {}, { series: 'Mon' }, { series: ['Mon'], x: 'W1' }] as never
+      expect(outlinesOf({ outlines: junk })).toEqual([])
+      expect(findByClass(render(), 'tc-heatmap-outlines')).toEqual([])
+    })
+  })
+
   describe('ranges', () => {
     const ranges = [
       { to: 3, color: '#d63939', name: 'Low' },
