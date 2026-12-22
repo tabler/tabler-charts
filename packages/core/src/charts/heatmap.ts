@@ -122,11 +122,11 @@ const SCALE_GAP = 6
 /** How far an outline stands from its cells, as the ring of the hovered cell does. */
 const OUTSET = 2
 
-/** One thing or a pair of them, as a pair. */
 /** Class names from outside: text, or a list with the text in it. */
 const classes = (v: unknown): ClassValue =>
   typeof v === 'string' ? v : Array.isArray(v) ? v.filter((c) => typeof c === 'string') : undefined
 
+/** One thing or a pair of them, as a pair. */
 const pair = (v: unknown): readonly [unknown, unknown] | [] =>
   Array.isArray(v) ? (v.length === 2 ? (v as [unknown, unknown]) : []) : [v, v]
 
