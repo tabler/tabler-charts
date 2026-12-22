@@ -977,6 +977,7 @@
 .tc-percentage-bar,
 .tc-funnel-stages,
 .tc-candles,
+.tc-waterfall-bars,
 .tc-tick,
 .tc-grid-line {
   animation: tc-fade-in var(--tc-duration) var(--tc-easing);
@@ -1208,6 +1209,31 @@
 
 .tc-candle-down {
   --tc-candle-color: var(--tc-negative-color, var(--tc-color-8));
+}
+
+/* Waterfall bars: up, down, and totals from zero; they morph and change color
+   when a step turns. */
+.tc-waterfall-bar {
+  fill: var(--tc-up-color, var(--tc-color-6));
+  transition:
+    d var(--tc-duration) var(--tc-easing),
+    fill var(--tc-duration) var(--tc-easing);
+}
+
+.tc-waterfall-down {
+  fill: var(--tc-negative-color, var(--tc-color-8));
+}
+
+.tc-waterfall-total {
+  fill: var(--tc-waterfall-total-color, var(--tc-color-1));
+}
+
+.tc-waterfall-connector {
+  fill: none;
+  stroke: var(--tc-text-muted);
+  stroke-width: 1px;
+  stroke-dasharray: 2 2;
+  transition: d var(--tc-duration) var(--tc-easing);
 }
 
 /* Bodies and wicks morph, and change color when a period turns. */
@@ -1806,6 +1832,21 @@
   .tc-point {
     fill: CanvasText;
     stroke: Canvas;
+  }
+  /* Told apart without their colors: a total is solid, a rise hollow, a fall in the highlight color. */
+  .tc-waterfall-bar {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+  .tc-waterfall-up {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .tc-waterfall-down {
+    fill: Highlight;
+  }
+  .tc-waterfall-connector {
+    stroke: GrayText;
   }
   .tc-crosshair {
     stroke: Highlight;

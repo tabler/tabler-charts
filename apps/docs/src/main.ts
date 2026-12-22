@@ -38,6 +38,7 @@ import { treemapDemo } from './demos/treemap.ts'
 import { trendDemo } from './demos/trend.ts'
 import { valueLabelsDemo } from './demos/value-labels.ts'
 import { vueDemo } from './demos/vue.ts'
+import { waterfallDemo } from './demos/waterfall.ts'
 import { zoomDemo } from './demos/zoom.ts'
 import { setupThemeSwitch } from './theme.ts'
 
@@ -55,6 +56,7 @@ const demos: Demo[] = [
   bulletDemo,
   treemapDemo,
   funnelDemo,
+  waterfallDemo,
   rangeBarDemo,
   radarDemo,
   sankeyDemo,

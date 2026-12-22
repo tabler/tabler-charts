@@ -23,6 +23,7 @@ import {
   scatter,
   sparkline,
   treemap,
+  waterfall,
 } from '@tabler/charts'
 
 /** A config for any chart type; cast to `ChartConfig` where it is used. */
@@ -819,6 +820,27 @@ const ITEMS: Item[] = [
       ],
     },
   })),
+  {
+    title: 'Waterfall',
+    note: 'From revenue to net profit: each change starts where the one before ended, totals stand on zero, and value labels write the changes with their sign.',
+    span: 2,
+    config: {
+      type: waterfall,
+      ...common,
+      aspectRatio: 2.6,
+      data: [
+        { name: 'Revenue', value: 420, total: true },
+        { name: 'Cost of goods', value: -168 },
+        { name: 'Gross profit', total: true },
+        { name: 'Salaries', value: -96 },
+        { name: 'Marketing', value: -38 },
+        { name: 'Grants', value: 24 },
+        { name: 'Tax', value: -31 },
+        { name: 'Net profit', total: true },
+      ],
+      valueLabels: true,
+    },
+  },
   seeded('Percentage bar', () => ({
     title: 'Percentage bar',
     note: 'Invoices by status as one strip: each segment as wide as its share, in pinned colors, with the legend below toggling them.',
