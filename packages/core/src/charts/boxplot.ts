@@ -171,7 +171,9 @@ export const boxplot: ChartType<BoxplotOptions> = {
           ...group,
           name: label(group.name),
           values: group.values === undefined ? undefined : list(group.values).map(finite),
-          outliers: list(group.outliers).filter((v) => finite(v) !== null),
+          outliers: list(group.outliers)
+            .map(finite)
+            .filter((v): v is number => v !== null),
         })),
       )(options),
       names: Object.fromEntries(
