@@ -234,7 +234,8 @@ export const boxplot: ChartType<BoxplotOptions> = {
         }),
         h('path', {
           class: 'tc-boxplot-body',
-          d: rectPath(left, round(top), right - left, round(height), Math.min(radius, height / 2)),
+          // A flat box (all its values alike) is a line: no corners to round.
+          d: rectPath(left, round(top), right - left, round(height), height > 1 ? radius : 0),
         }),
         h('path', {
           class: 'tc-boxplot-median',

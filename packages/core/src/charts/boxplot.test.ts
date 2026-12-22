@@ -125,6 +125,13 @@ describe('boxplot', () => {
     expect(table?.rows[1]).toEqual(['Tue', '38', '30', '25', '20', '10'])
   })
 
+  test('a flat box has square corners', () => {
+    const body = (values: number[]) =>
+      String(findByClass(render({ data: [{ name: 'A', values }] }), 'tc-boxplot-body')[0]?.attrs.d)
+    expect(body([1, 2, 3, 4, 5])).toContain('A2,2,')
+    expect(body([3, 3, 3])).toContain('A0,0,')
+  })
+
   test('renders empty, flat and junk data without NaN', () => {
     for (const data of [
       [],
