@@ -22,6 +22,7 @@ import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waterfall } from './charts/waterfall.ts'
 import './annotations.ts'
 import './decimate.ts'
 import './line.ts'
@@ -74,6 +75,7 @@ const pieTypes: ChartType<object>[] = [
   percentageBar,
   bullet,
   funnel,
+  waterfall,
   treemap,
 ] as ChartType<object>[]
 
@@ -137,7 +139,7 @@ function randomConfig(): ChartConfig<object> {
       hidden: s.hidden,
       color: s.color,
     }))
-    const type = pick([percentageBar, bullet, funnel, treemap])
+    const type = pick([percentageBar, bullet, funnel, treemap, waterfall])
     return {
       type,
       ...base,

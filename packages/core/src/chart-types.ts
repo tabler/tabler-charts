@@ -19,6 +19,7 @@ import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waterfall } from './charts/waterfall.ts'
 
 /**
  * Every built-in chart type by its name, for charts declared in markup
@@ -47,4 +48,5 @@ export const types: Readonly<Record<string, ChartType<never>>> = {
   funnel,
   'range-bar': rangeBar,
   bullet,
+  waterfall,
 } as Record<string, ChartType<never>>

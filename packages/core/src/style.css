@@ -977,6 +977,7 @@
 .tc-percentage-bar,
 .tc-funnel-stages,
 .tc-candles,
+.tc-waterfall-bars,
 .tc-boxplot-boxes,
 .tc-tick,
 .tc-grid-line {
@@ -1035,6 +1036,20 @@
 .tc-cell-empty {
   fill: var(--tc-heat-empty, var(--tc-grid-color));
   opacity: 0.5;
+}
+
+/* A line around a block of heatmap cells (outlines), in the text color so it
+   reads on any shade. */
+.tc-heatmap-outline {
+  fill: none;
+  stroke: var(--tc-outline-color, var(--tc-text-color));
+  stroke-width: 2px;
+  pointer-events: none;
+  transition:
+    x var(--tc-duration) var(--tc-easing),
+    y var(--tc-duration) var(--tc-easing),
+    width var(--tc-duration) var(--tc-easing),
+    height var(--tc-duration) var(--tc-easing);
 }
 
 /* Map regions: shaded like heatmap cells (--tc-heat, --tc-cell-fill), with a
@@ -1195,6 +1210,31 @@
 
 .tc-candle-down {
   --tc-candle-color: var(--tc-negative-color, var(--tc-color-8));
+}
+
+/* Waterfall bars: up, down, and totals from zero; they morph and change color
+   when a step turns. */
+.tc-waterfall-bar {
+  fill: var(--tc-up-color, var(--tc-color-6));
+  transition:
+    d var(--tc-duration) var(--tc-easing),
+    fill var(--tc-duration) var(--tc-easing);
+}
+
+.tc-waterfall-down {
+  fill: var(--tc-negative-color, var(--tc-color-8));
+}
+
+.tc-waterfall-total {
+  fill: var(--tc-waterfall-total-color, var(--tc-color-1));
+}
+
+.tc-waterfall-connector {
+  fill: none;
+  stroke: var(--tc-text-muted);
+  stroke-width: 1px;
+  stroke-dasharray: 2 2;
+  transition: d var(--tc-duration) var(--tc-easing);
 }
 
 /* Bodies and wicks morph, and change color when a period turns. */
@@ -1826,6 +1866,21 @@
   .tc-point {
     fill: CanvasText;
     stroke: Canvas;
+  }
+  /* Told apart without their colors: a total is solid, a rise hollow, a fall in the highlight color. */
+  .tc-waterfall-bar {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+  .tc-waterfall-up {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .tc-waterfall-down {
+    fill: Highlight;
+  }
+  .tc-waterfall-connector {
+    stroke: GrayText;
   }
   .tc-boxplot-box {
     --tc-boxplot-ink: CanvasText;

@@ -64,6 +64,7 @@ const samples: Record<string, object> = {
   pie: list,
   donut: list,
   funnel: list,
+  waterfall: { data: [{ name: 'A', value: N, total: true }], y: { format } },
   treemap: list,
   sparkline: { data: [N, N], format },
   'percentage-bar': list,

@@ -221,6 +221,10 @@
       "import": "./dist/value-labels.js",
       "require": "./dist/value-labels.cjs"
     },
+    "./waterfall": {
+      "import": "./dist/waterfall.js",
+      "require": "./dist/waterfall.cjs"
+    },
     "./zoom": {
       "import": "./dist/zoom.js",
       "require": "./dist/zoom.cjs"

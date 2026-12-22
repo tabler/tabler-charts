@@ -29,6 +29,7 @@ import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waterfall } from './charts/waterfall.ts'
 import { Chart, type ChartConfig, chartToString } from './core.ts'
 import './decimate.ts'
 import './line.ts'
@@ -85,6 +86,7 @@ const KINDS = [
   'funnel',
   'range-bar',
   'bullet',
+  'waterfall',
 ] as const
 
 /** Named parts of a whole, for the types that take a list of `{ name, value }`. */
@@ -226,6 +228,8 @@ function config(): ChartConfig<object> {
       return { type: percentageBar, ...common, data: parts() } as never
     case 'bullet':
       return { type: bullet, ...common, data: parts() } as never
+    case 'waterfall':
+      return { type: waterfall, ...common, data: parts() } as never
     case 'funnel':
       return { type: funnel, ...common, data: parts() } as never
     case 'range-bar':

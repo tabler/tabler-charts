@@ -20,3 +20,21 @@ new Chart('#chart', {
   gap: 2,
   locale: 'en-US',
 })
+
+// One hue in steps, with a "Less … More" scale, the hours on top and a line
+// around the busiest ones.
+new Chart('#hours', {
+  type: heatmap,
+  data: {
+    labels: ['8', '10', '12', '14', '16', '18'],
+    series: [
+      { name: 'Thu', values: [0, 5, 5, 8, 10, 5] },
+      { name: 'Fri', values: [1, 8, 8, 8, 12, 12] },
+    ],
+  },
+  levels: 6,
+  scale: { low: 'Less', high: 'More' },
+  x: { position: 'top' },
+  outlines: [{ series: 'Fri', x: ['16', '18'] }],
+  locale: 'en-US',
+})

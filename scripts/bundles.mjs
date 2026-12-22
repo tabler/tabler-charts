@@ -43,6 +43,10 @@ const CASES = [
     `export { Chart } from '${DIST}core.js'; export { treemap } from '${DIST}treemap.js'`,
   ],
   [
+    'core + waterfall',
+    `export { Chart } from '${DIST}core.js'; export { waterfall } from '${DIST}waterfall.js'`,
+  ],
+  [
     'core + funnel',
     `export { Chart } from '${DIST}core.js'; export { funnel } from '${DIST}funnel.js'`,
   ],
