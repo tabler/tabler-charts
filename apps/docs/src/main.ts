@@ -26,6 +26,7 @@ import { patternsDemo } from './demos/patterns.ts'
 import { percentageBarDemo } from './demos/percentage-bar.ts'
 import { pieDemo } from './demos/pie.ts'
 import { radarDemo } from './demos/radar.ts'
+import { radialBarDemo } from './demos/radial-bar.ts'
 import { rangeBarDemo } from './demos/range-bar.ts'
 import { reactDemo } from './demos/react.tsx'
 import { rtlDemo } from './demos/rtl.ts'
@@ -52,6 +53,7 @@ const demos: Demo[] = [
   barDemo,
   pieDemo,
   gaugeDemo,
+  radialBarDemo,
   parliamentDemo,
   percentageBarDemo,
   bulletDemo,

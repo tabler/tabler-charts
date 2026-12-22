@@ -80,6 +80,7 @@ describe('built package', () => {
     const { rangeBar } = await import('../dist/range-bar.js')
     const { waterfall } = await import('../dist/waterfall.js')
     const { boxplot } = await import('../dist/boxplot.js')
+    const { radialBar } = await import('../dist/radial-bar.js')
     for (const type of [line, area, bar])
       expect(chartToString({ type, data }, size)).toContain('tc-series-1')
     for (const type of [pie, donut]) {
@@ -125,6 +126,9 @@ describe('built package', () => {
     expect(
       chartToString({ type: boxplot, data: [{ name: 'A', values: [1, 2, 3, 4, 40] }] }, size),
     ).toContain('tc-boxplot-outlier')
+    expect(chartToString({ type: radialBar, data: [{ name: 'A', value: 3 }] }, size)).toContain(
+      'tc-radial-bar-arc',
+    )
   })
 
   test('the stylesheet ships', async () => {

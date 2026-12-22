@@ -372,12 +372,23 @@
 }
 
 .tc-pie-track,
-.tc-gauge-track {
+.tc-gauge-track,
+.tc-radial-bar-track {
   fill: var(--tc-grid-color);
 }
 
-.tc-gauge-arc {
+.tc-gauge-arc,
+.tc-radial-bar-arc {
   fill: var(--tc-series-color);
+}
+
+.tc-radial-bar-label {
+  fill: var(--tc-text-muted);
+}
+
+/* Ticks around a circle are not straight up or across: no snapping to pixels. */
+.tc-radial-bar-axis .tc-tick-line {
+  shape-rendering: auto;
 }
 
 .tc-pie-value,
@@ -838,6 +849,7 @@
     .tc-area,
     .tc-slice,
     .tc-gauge-arc,
+    .tc-radial-bar-arc,
     .tc-bubble,
     .tc-segment,
     .tc-seat:not(.tc-seat-vacant),
@@ -913,7 +925,9 @@
    transition of d would bend them out of the ring): this only says for how long. */
 .tc-slice,
 .tc-gauge-arc,
-.tc-gauge-track {
+.tc-gauge-track,
+.tc-radial-bar-arc,
+.tc-radial-bar-track {
   transition: none var(--tc-duration);
 }
 
@@ -1329,6 +1343,7 @@
 
 .tc-pie-slices,
 .tc-gauge-rings,
+.tc-radial-bar-bars,
 .tc-parliament-seats,
 .tc-radar-series {
   animation: tc-pie-in calc(var(--tc-duration) * 1.5) var(--tc-easing);
@@ -1825,6 +1840,7 @@
   }
   .tc-tick-label,
   .tc-axis-title,
+  .tc-radial-bar-label,
   .tc-funnel-labels {
     fill: CanvasText;
   }
@@ -1935,6 +1951,7 @@
       .tc-area,
       .tc-slice,
       .tc-gauge-arc,
+      .tc-radial-bar-arc,
       .tc-bubble,
       .tc-segment,
       .tc-seat:not(.tc-seat-vacant),

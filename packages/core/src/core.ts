@@ -92,6 +92,8 @@ export type { PieOptions, PieSlice } from './charts/pie.ts'
 export { donut, pie } from './charts/pie.ts'
 export type { RadarOptions, RadialAxisOptions } from './charts/radar.ts'
 export { radar } from './charts/radar.ts'
+export type { RadialBarItem, RadialBarOptions } from './charts/radial-bar.ts'
+export { radialBar } from './charts/radial-bar.ts'
 export type {
   RangeAxisOptions,
   RangeBarAnnotation,

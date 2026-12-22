@@ -14,6 +14,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
@@ -49,4 +50,5 @@ export const types: Readonly<Record<string, ChartType<never>>> = {
   'range-bar': rangeBar,
   bullet,
   waterfall,
+  'radial-bar': radialBar,
 } as Record<string, ChartType<never>>

@@ -160,7 +160,7 @@ const chart = new Chart('#sales', {
             understands are type-checked with it.
           </p>
           <pre><code>import { area, bar, boxplot, calendar, candlestick, donut, funnel, gauge, heatmap,
-         line, map, parliament, percentageBar, bullet, pie, radar, rangeBar, sankey, scatter, sparkline, treemap, waterfall } from '@tabler/charts'</code></pre>
+         line, map, parliament, percentageBar, bullet, pie, radar, radialBar, rangeBar, sankey, scatter, sparkline, treemap, waterfall } from '@tabler/charts'</code></pre>
           <div class="docs-table">
             <table>
               <thead><tr><th>Type</th><th>Data</th><th>Notable options</th></tr></thead>
@@ -170,6 +170,7 @@ const chart = new Chart('#sales', {
                 <tr><td><code>bar</code></td><td><code>{ labels, series }</code></td><td><code>stacked</code> (<code>true</code> or <code>'percent'</code>), <code>orientation: 'horizontal'</code>, <code>radius</code>, <code>gap</code>, <code>fill: 'gradient'</code>, <code>track</code>; <code>series[].type: 'line'</code> mixes in a line</td></tr>
                 <tr><td><code>pie</code>, <code>donut</code></td><td><code>[{ name, value }]</code></td><td><code>innerRadius</code>, <code>gap</code>, <code>cornerRadius</code>, <code>center</code> (text in the middle), <code>maxSlices</code> (the rest is grouped into <code>othersLabel</code>)</td></tr>
                 <tr><td><code>gauge</code></td><td>a number, or rings</td><td><code>max</code>, <code>startAngle</code>, <code>angle</code> (<code>270</code> for a dial), <code>thickness</code>, <code>center</code></td></tr>
+                <tr><td><code>radialBar</code></td><td><code>[{ name, value }]</code>, from the outside in</td><td>bars around a center on one scale; <code>max</code>, <code>startAngle</code>, <code>angle</code> (<code>270</code> by default), <code>thickness</code>, <code>gap</code>, <code>cornerRadius</code>, <code>ticks</code>, <code>labels</code> (names where the bars start; without them the legend names the bars), <code>format</code></td></tr>
                 <tr><td><code>parliament</code></td><td><code>[{ name, seats }]</code></td><td><code>total</code> (vacant seats), <code>rows</code>, <code>angle</code> (<code>180</code> for a hemicycle), <code>innerRadius</code>, <code>center</code></td></tr>
                 <tr><td><code>treemap</code></td><td><code>[{ name, value }]</code>, or groups <code>[{ name, children }]</code></td><td><code>gap</code>, <code>radius</code>, <code>labels</code>, <code>format</code>, <code>colorBy: 'value'</code> (one hue, <code>--tc-heat-color</code>, lighter as the value drops) with <code>min</code>, <code>max</code>, <code>colors</code> + <code>mid</code>; <code>--tc-treemap-opacity</code> fades the tiles</td></tr>
                 <tr><td><code>percentageBar</code></td><td><code>[{ name, value }]</code></td><td><code>order: 'data' | 'size'</code>, <code>maxSlices</code> (the rest is grouped into <code>othersLabel</code>), <code>gap</code>, <code>radius</code>, <code>format</code>; a strip 16 px tall unless <code>height</code> is set</td></tr>

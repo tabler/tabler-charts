@@ -21,6 +21,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
@@ -77,6 +78,7 @@ const cases: [string, Record<string, unknown>][] = [
     },
   ],
   ['gauge ring', { type: gauge, data: { name: 'A', value: 4, color: EVIL } }],
+  ['radial bar', { type: radialBar, data: [{ name: 'A', value: 4, color: EVIL }] }],
   ['bullet bar', { type: bullet, data: { name: 'A', value: 4, target: 2, color: EVIL } }],
   ['parliament party', { type: parliament, data: [{ name: 'A', seats: 4, color: EVIL }] }],
   ['percentage bar segment', { type: percentageBar, data: [{ name: 'A', value: 4, color: EVIL }] }],

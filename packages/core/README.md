@@ -89,6 +89,7 @@ A feature you use but did not import throws an error that names the import. Only
 | `bar` | `{ labels, series }` | `stacked` (`true` or `'percent'`), `orientation: 'horizontal'`, `radius`, `gap`, `maxBarWidth`, `fill: 'gradient'`, `track`; `series[].type: 'line' \| 'area'` mixes in lines |
 | `pie`, `donut` | `[{ name, value }]` | `labels` (names beside the slices), `innerRadius`, `gap`, `cornerRadius`, `center` (text in the middle), `maxSlices` (the rest is grouped into `othersLabel`) |
 | `gauge` | a number, a ring or rings | `max`, `startAngle`, `angle` (`270` for a dial), `thickness`, `center` |
+| `radialBar` | `[{ name, value }]`, from the outside in | bars around a center on one scale; `max` (a round number above the largest value by default), `startAngle`, `angle` (`270` by default), `thickness`, `gap`, `cornerRadius`, `ticks`, `labels` (names where the bars start; without them the legend names the bars), `format` |
 | `radar` | `{ labels, series }` | `grid: 'polygon' \| 'circle'`, `fill`, `points` (both also per series), `r` (radial axis), `labelWidth` (long spoke labels wrap at their spaces, by default past a quarter of the width); `--tc-radar-ring-fill` shades the rings |
 | `sankey` | `{ nodes?, links: [{ from, to, value }] }` | `nodeWidth`, `nodePadding`, `align: 'justify' \| 'left'`, `format`; nodes with a `color` make the legend |
 | `parliament` | `[{ name, seats }]` | `total` (vacant seats), `rows`, `angle` (`180` for a hemicycle), `innerRadius`, `gap`, `center` |

@@ -17,6 +17,7 @@ import { parliament } from './charts/parliament.ts'
 import { percentageBar } from './charts/percentage-bar.ts'
 import { donut, pie } from './charts/pie.ts'
 import { radar } from './charts/radar.ts'
+import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
@@ -169,6 +170,11 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
           : { name: text(), value: num(), max: num(), min: chance(0.3) ? num() : undefined }
       return chance(0.3) ? list(one) : one()
     },
+  ],
+  [
+    'radial-bar',
+    radialBar as ChartType<object>,
+    () => list(() => (chance(0.1) ? junk() : { name: text(), value: num(), color: color() })),
   ],
   [
     'parliament',
@@ -441,6 +447,7 @@ test('numeric options that are not finite count as left out', () => {
     [pie, slices, ['innerRadius', 'gap', 'cornerRadius', 'startAngle', 'maxSlices']],
     [donut, slices, ['innerRadius', 'gap', 'cornerRadius', 'startAngle']],
     [gauge, slices, ['max', 'startAngle', 'angle', 'thickness', 'gap', 'cornerRadius']],
+    [radialBar, slices, ['max', 'startAngle', 'angle', 'thickness', 'gap', 'cornerRadius']],
     [
       parliament,
       [{ name: 'a', seats: 3 }],
