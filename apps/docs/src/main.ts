@@ -4,6 +4,7 @@ import { createControls, type Demo } from './demo.ts'
 import { areaDemo } from './demos/area.ts'
 import { barDemo } from './demos/bar.ts'
 import { bootstrapDemo } from './demos/bootstrap.ts'
+import { boxplotDemo } from './demos/boxplot.ts'
 import { brushDemo } from './demos/brush.ts'
 import { bulletDemo } from './demos/bullet.ts'
 import { calendarDemo } from './demos/calendar.ts'
@@ -62,6 +63,7 @@ const demos: Demo[] = [
   calendarDemo,
   mapDemo,
   candlestickDemo,
+  boxplotDemo,
   scatterDemo,
   patternsDemo,
   valueLabelsDemo,
