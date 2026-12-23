@@ -1,5 +1,57 @@
 # @tabler/charts
 
+## 0.6.0
+
+### Minor Changes
+
+- 983e23e: Added `boxplot` chart type: a box, whiskers and outliers for the values of each group; `BoxplotChart` in React and Vue.
+- 628f18b: Added `colors: 'diverging'` to the `heatmap` and `map` charts, as in `calendar`: two hues around zero.
+- 8d61f2d: Added `x.position: 'top'` to the `heatmap` chart: column labels above the grid.
+- e7b8408: Added `levels` and `scale` to the `heatmap` chart, as in `calendar`: shades in steps, and a "Less … More" scale with one swatch per shade below the grid.
+- 70b2fda: Added `outlines` to the `heatmap` chart: a line around a block of cells, to point out the busiest or the quietest hours.
+- 983e23e: Added `histogram` chart type: values sorted into bins, two groups back to back as a pyramid; `HistogramChart` in React and Vue.
+- 04e8788: Added the `select` chart event of a `map`, also sent as `tc-select` by `<tabler-chart>` and the Bootstrap data API.
+- 8e856d0: Added `colors` to chart types and `tc-colors-value`, `tc-colors-flow` classes on the `<svg>`; deprecated `valueLabels.scaled`.
+- 983e23e: Added `radialBar` chart type: bars around a center, all on one scale; `RadialBarChart` in React and Vue.
+- 5be4dd4: Added `renderContainer()` that renders the legend, chart and visible table of a container on the server.
+- 8923bb0: Added `trend` on a series: a line of best fit, moving average, average or median in `line`, `area`, `bar` and `scatter` charts.
+- 983e23e: Added `waterfall` chart type: bars that go up and down from a running total; `WaterfallChart` in React and Vue.
+- 3a9fccf: Added `windowed` to chart types, so `zoom` and `brush` follow the type and not its name, as a map's `select` does.
+
+### Patch Changes
+
+- 018939d: Fixed the `brush` handles losing their round corners in an exported chart.
+- d971298: Fixed the ends of a `brush` being too narrow for a finger, and hard to take on a small range.
+- 018939d: Fixed days of the `calendar` written a day early west of UTC with `dateFormat`, `x.format` or `y.format`.
+- 723638e: Fixed days out of the range of a `calendar` (`from`, `to`, `weeks`) changing its shades and filling its table.
+- 606cb99: Fixed axes, crosshair values and value labels with `notation: 'compact'` writing the same text for different values.
+- c8bf8fb: Fixed `sparkline` and `sankey` ignoring `--tc-stroke-width` and `--tc-area-opacity` set on a container or `:root`.
+- 728457d: Fixed `Date` labels shown as raw text in `line`, `area`, `bar`, `radar`, `heatmap` and `candlestick` charts.
+- a9cdd0f: Fixed `exportSVG()` and `exportImage()` failing on pulsing points and map `lines`, and saving arcs halfway through an update.
+- 00c144a: Fixed `exportSVG()` colors in dark themes and outside browsers, `endLabels` text styles, and long legend names cut off.
+- c8bf8fb: Fixed the tooltip of a `gauge` with `angle` below 360 showing over its open side.
+- 0edebed: Fixed `brush` and `zoom` in a `sync` group showing the wrong range when the charts do not have the same labels.
+- 45716f8: Fixed chart width on the first render next to a `legend` on the right with long names.
+- 145f87f: Fixed pointing at a legend entry fading the wrong marks in the `sankey`, `heatmap` with `ranges` and `calendar` charts.
+- 065412b: Fixed the outline and tooltip of a magnified `map` reaching past the part of the map in view.
+- d971298: Fixed a `map` with `zoom` stopping the page from scrolling when the wheel cannot zoom it further.
+- 06335de: Fixed `patterns` missing on `percentage-bar`, `treemap`, `parliament` and `bullet` marks, and swatches changing on hover.
+- 8766228: Fixed `pie` slices collapsing with a large `cornerRadius`, and thin `donut` slices cut at their corners.
+- 8766228: Fixed the `stem` of an annotation running away from the axis on right-to-left horizontal bars and `rangeBar` charts.
+- 018939d: Fixed `sankey` diagrams with a cycle leaving most of the plot empty.
+- 018939d: Fixed `hidden` on `sankey` nodes without a color or that share the color of another node.
+- 018939d: Fixed `scatter` hover on a bubble over a larger one, and near the edge of dots with a large `radius`.
+- 723638e: Fixed `scatter` points that name none of the `labels` changing the bubble sizes and filling the table.
+- c8bf8fb: Fixed `sparkline` tooltips showing `Date` labels as raw text instead of a formatted date.
+- 5488d4a: Fixed the range of a `brush` or `zoom` drifting from the pointer on a time axis with uneven dates.
+- 8541fb4: Fixed pattern fills on a `treemap` shaded by value, and `map` swatches losing their color in forced colors.
+- 018939d: Fixed `valueLabels` on `sankey`, which wrote node values twice, and on `map`, which labeled one region only.
+- 628f18b: Fixed `heatmap`, `calendar` and `treemap` drawing wrong colors when `colors` holds values that are not text.
+- 065412b: Updated the arrow keys on a `map` with `zoom` to bring the region they reach into view.
+- 86847a1: Fixed a click on a format in the `download` menu doing nothing in Safari.
+- d971298: Fixed two fingers dragged together not moving a chart with `zoom` or a magnified `map`.
+- 83fb33b: Fixed `valueLabels` of a chart type getting the options instead of the chart model from `prepare()`.
+
 ## 0.5.0
 
 ### Minor Changes

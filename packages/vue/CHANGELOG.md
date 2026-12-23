@@ -1,5 +1,64 @@
 # @tabler/charts-vue
 
+## 0.6.0
+
+### Minor Changes
+
+- 04e8788: Updated `onSelect` in React and `@select` in Vue to get the `select` event, `{ selected, code }`, like other chart events.
+- 983e23e: Added `boxplot` chart type: a box, whiskers and outliers for the values of each group; `BoxplotChart` in React and Vue.
+- 5be4dd4: Updated charts rendered on the server to come with their legend and fill the container, so the page does not jump.
+- 983e23e: Added `histogram` chart type: values sorted into bins, two groups back to back as a pyramid; `HistogramChart` in React and Vue.
+- 983e23e: Added `radialBar` chart type: bars around a center, all on one scale; `RadialBarChart` in React and Vue.
+- 983e23e: Added `waterfall` chart type: bars that go up and down from a running total; `WaterfallChart` in React and Vue.
+
+### Patch Changes
+
+- Updated dependencies [983e23e]
+- Updated dependencies [628f18b]
+- Updated dependencies [018939d]
+- Updated dependencies [d971298]
+- Updated dependencies [018939d]
+- Updated dependencies [723638e]
+- Updated dependencies [606cb99]
+- Updated dependencies [c8bf8fb]
+- Updated dependencies [728457d]
+- Updated dependencies [a9cdd0f]
+- Updated dependencies [00c144a]
+- Updated dependencies [c8bf8fb]
+- Updated dependencies [0edebed]
+- Updated dependencies [45716f8]
+- Updated dependencies [145f87f]
+- Updated dependencies [065412b]
+- Updated dependencies [d971298]
+- Updated dependencies [06335de]
+- Updated dependencies [8766228]
+- Updated dependencies [8766228]
+- Updated dependencies [018939d]
+- Updated dependencies [018939d]
+- Updated dependencies [018939d]
+- Updated dependencies [723638e]
+- Updated dependencies [c8bf8fb]
+- Updated dependencies [5488d4a]
+- Updated dependencies [8541fb4]
+- Updated dependencies [018939d]
+- Updated dependencies [628f18b]
+- Updated dependencies [8d61f2d]
+- Updated dependencies [e7b8408]
+- Updated dependencies [70b2fda]
+- Updated dependencies [983e23e]
+- Updated dependencies [065412b]
+- Updated dependencies [04e8788]
+- Updated dependencies [8e856d0]
+- Updated dependencies [983e23e]
+- Updated dependencies [5be4dd4]
+- Updated dependencies [86847a1]
+- Updated dependencies [8923bb0]
+- Updated dependencies [d971298]
+- Updated dependencies [83fb33b]
+- Updated dependencies [983e23e]
+- Updated dependencies [3a9fccf]
+  - @tabler/charts@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
