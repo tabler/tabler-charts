@@ -26,6 +26,7 @@ import {
   scatter,
   sparkline,
   treemap,
+  waffle,
   waterfall,
 } from '@tabler/charts'
 
@@ -900,6 +901,22 @@ const ITEMS: Item[] = [
         { name: 'Draft', value: 73, color: 'var(--tc-text-muted)' },
         { name: 'Overdue', value: 38, color: 'var(--tc-color-8)' },
       ],
+    },
+  })),
+  seeded('Waffle', () => ({
+    title: 'Waffle',
+    note: 'Sessions by browser as a hundred cells, one for each percent: rows fill from the foot, so 58 is five rows and eight more.',
+    config: {
+      type: waffle,
+      ...common,
+      data: [
+        { name: 'Chrome', value: 58 },
+        { name: 'Safari', value: 24 },
+        { name: 'Firefox', value: 9 },
+        { name: 'Edge', value: 6 },
+        { name: 'Other', value: 3 },
+      ],
+      format: (value: number) => `${value}%`,
     },
   })),
   seeded('Sankey', () => ({
