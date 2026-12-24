@@ -91,7 +91,10 @@ function ranksOf({ data, ascending }: BumpOptions): Ranks {
   return ranks
 }
 
-/** What the chart draws of a series; what only other chart types know is left out. */
+/**
+ * What the chart draws of a series; what only other chart types know is left out.
+ * So is `valueLabels`: the value labels read it from the options themselves.
+ */
 const plain = ({
   name,
   values,

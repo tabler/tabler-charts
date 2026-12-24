@@ -8,6 +8,7 @@ import {
 } from '../chart.ts'
 import { features } from '../features.ts'
 import { world } from '../maps/world.ts'
+import { bump } from './bump.ts'
 import '../line.ts'
 import '../value-labels.ts'
 import { bar } from './bar.ts'
@@ -227,6 +228,27 @@ describe('value labels', () => {
       },
     })
     expect(valueLabels(svg).map((l) => l.text)).toEqual(['4', '5', '6'])
+  })
+
+  test('a series of a bump chart has its own `valueLabels` too', () => {
+    const texts = (all: boolean, first?: boolean, second?: boolean) =>
+      valueLabels(
+        render({
+          type: bump,
+          valueLabels: all,
+          data: {
+            labels: ['a', 'b'],
+            series: [
+              { name: 'A', values: [71, 72], valueLabels: first },
+              { name: 'B', values: [81, 82], valueLabels: second },
+            ],
+          },
+        }),
+      ).map((l) => l.text)
+    expect(texts(true).sort()).toEqual(['72', '82'])
+    expect(texts(true, false)).toEqual(['82'])
+    expect(texts(false, true)).toEqual(['72'])
+    expect(texts(false)).toEqual([])
   })
 
   test('a chart type of your own says how its values are labelled', () => {

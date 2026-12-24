@@ -8,6 +8,7 @@ import { features } from '../features.ts'
 import '../icons.ts'
 import { legendContent } from '../legend.ts'
 import { renderToString } from '../render/string.ts'
+import { renderContainer } from '../render-container.ts'
 import { flush } from '../scheduler.ts'
 import { findByClass } from '../test-utils.ts'
 import type { VNode } from '../vnode.ts'
@@ -139,8 +140,18 @@ describe('icon', () => {
   test('on the core without the import, names it', () => {
     const saved = features.icons
     delete features.icons
+    // The legend of a chart, of series and of slices.
+    const legend = (config: object) => () =>
+      renderContainer({ ...size, ...config } as ChartConfig<object>, size)
     try {
       expect(() => build({ type: bump, data })).toThrow('@tabler/charts/icons')
+      expect(() => build({ type: line, data, endLabels: true })).toThrow('@tabler/charts/icons')
+      expect(legend({ type: line, data })).toThrow('@tabler/charts/icons')
+      const slices = [
+        { name: 'One', value: 2, icon: BOX },
+        { name: 'Two', value: 1 },
+      ]
+      expect(legend({ type: donut, data: slices })).toThrow('@tabler/charts/icons')
     } finally {
       if (saved) features.icons = saved
     }
