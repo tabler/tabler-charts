@@ -6,6 +6,7 @@ import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
 import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
+import { bump } from './charts/bump.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
@@ -135,6 +136,7 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
   ['line', line as ChartType<object>, seriesData],
   ['area', area as ChartType<object>, seriesData],
   ['bar', bar as ChartType<object>, seriesData],
+  ['bump', bump as ChartType<object>, seriesData],
   ['heatmap', heatmap as ChartType<object>, seriesData],
   ['calendar', calendar as ChartType<object>, calendarData],
   ['radar', radar as ChartType<object>, seriesData],
@@ -450,6 +452,7 @@ test('numeric options that are not finite count as left out', () => {
   const cases: [ChartType<never>, unknown, string[]][] = [
     [line, series, ['pointRadius', 'decimate']],
     [area, series, ['pointRadius']],
+    [bump, series, ['pointRadius']],
     [bar, series, ['radius', 'maxBarWidth', 'gap', 'groupPadding']],
     [radar, series, ['pointRadius', 'startAngle']],
     [heatmap, series, ['min', 'max', 'gap', 'radius']],

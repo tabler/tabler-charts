@@ -101,6 +101,10 @@
       "import": "./dist/bullet.js",
       "require": "./dist/bullet.cjs"
     },
+    "./bump": {
+      "import": "./dist/bump.js",
+      "require": "./dist/bump.cjs"
+    },
     "./calendar": {
       "import": "./dist/calendar.js",
       "require": "./dist/calendar.cjs"

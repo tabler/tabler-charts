@@ -41,6 +41,8 @@ export type { BoxplotGroup, BoxplotOptions } from './charts/boxplot.ts'
 export { boxplot } from './charts/boxplot.ts'
 export type { BulletBar, BulletOptions } from './charts/bullet.ts'
 export { bullet } from './charts/bullet.ts'
+export type { BumpOptions, BumpSeries } from './charts/bump.ts'
+export { bump } from './charts/bump.ts'
 export type {
   CalendarData,
   CalendarEntry,

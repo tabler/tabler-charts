@@ -759,6 +759,15 @@
   transition: transform var(--tc-duration) var(--tc-easing);
 }
 
+/* The name of a bump chart's line that stops early stands in the plot: other
+   lines may run behind it. */
+.tc-bump-name {
+  stroke: var(--tc-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
 .tc-end-label-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -938,6 +947,7 @@
 }
 
 .tc-chart-line .tc-series-list,
+.tc-chart-bump .tc-series-list,
 .tc-chart-area .tc-series-list {
   animation: tc-reveal calc(var(--tc-duration) * 2) var(--tc-easing);
 }
@@ -1013,6 +1023,7 @@
 /* Dots show as the line drawing in reaches them (--tc-at: their place along
    the plot), not before it. */
 .tc-chart-line .tc-series-list .tc-point,
+.tc-chart-bump .tc-series-list .tc-point,
 .tc-chart-area .tc-series-list .tc-point {
   animation-delay: calc(var(--tc-at, 0) * 2 * var(--tc-duration));
   animation-fill-mode: backwards;
