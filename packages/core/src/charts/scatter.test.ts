@@ -368,6 +368,140 @@ describe('scatter', () => {
     expect(interaction.hitTest(mark.x + 58, mark.y)).not.toBeNull()
   })
 
+  describe('image points', () => {
+    const flag = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E'
+    const flags = {
+      series: [
+        {
+          name: 'Countries',
+          points: [
+            { x: 10, y: 20, label: 'Norway', image: flag },
+            { x: 40, y: 80, label: 'Italy', image: '/flags/it.svg' },
+            { x: 25, y: 50, label: 'Chile' },
+          ],
+        },
+      ],
+    }
+
+    test('a point with an image is drawn as the image, centred on it, not as a dot', () => {
+      const node = render({ data: flags })
+      const images = findByClass(node, 'tc-point-image')
+      expect(images.map((i) => [i.tag, i.attrs.href])).toEqual([
+        ['image', flag],
+        ['image', '/flags/it.svg'],
+      ])
+      expect(images[0]?.attrs).toMatchObject({ width: 24, height: 24 })
+      // The one point without an image stays in the path of dots.
+      expect(circles(node)).toHaveLength(1)
+      const hit = chartInteraction({ ...base, data: flags }, size, 's').hitIndex(0)
+      const mark = hit?.highlight as { x: number; y: number }
+      expect(hit?.title).toBe('Norway')
+      expect(images[0]?.attrs).toMatchObject({ x: mark.x - 12, y: mark.y - 12 })
+    })
+
+    test('imageSize sets the square, and a size makes the image as large as its bubble', () => {
+      const [image] = findByClass(render({ data: flags, imageSize: 40 }), 'tc-point-image')
+      expect(image?.attrs).toMatchObject({ width: 40, height: 40 })
+      const sized = {
+        series: [
+          {
+            name: 'A',
+            points: [
+              { x: 1, y: 1, size: 100, image: flag },
+              { x: 2, y: 2, size: 25 },
+            ],
+          },
+        ],
+      }
+      const node = render({ data: sized, size: { min: 0, max: 20 } })
+      expect(findByClass(node, 'tc-point-image')[0]?.attrs).toMatchObject({ width: 40, height: 40 })
+      expect(findByClass(node, 'tc-bubble')).toHaveLength(1)
+    })
+
+    test('an image is hit up to its edge', () => {
+      const interaction = interactionOf({ data: flags, imageSize: 80 })
+      const mark = interaction.hitIndex(0)?.highlight as { x: number; y: number }
+      expect(interaction.hitTest(mark.x + 62, mark.y)?.title).toBe('Norway')
+    })
+
+    test('only an image the page may load is kept: the point is a dot otherwise', () => {
+      const urls = [
+        'javascript:alert(1)',
+        ' javascript:alert(1)',
+        'data:text/html,<script>alert(1)</script>',
+        'file:///etc/passwd',
+        '',
+        7,
+      ]
+      const points = urls.map((image, x) => ({ x, y: x, image }))
+      const node = render({ data: { series: [{ name: 'A', points }] } as never })
+      expect(findByClass(node, 'tc-point-image')).toHaveLength(0)
+      expect(circles(node)).toHaveLength(urls.length)
+      const safe = ['https://example.com/a.png', 'HTTP://example.com/a.png', 'blob:x', 'a/b.svg']
+      const kept = render({
+        data: { series: [{ name: 'A', points: safe.map((image, x) => ({ x, y: x, image })) }] },
+      })
+      expect(findByClass(kept, 'tc-point-image').map((i) => i.attrs.href)).toEqual(safe)
+    })
+  })
+
+  describe('point labels', () => {
+    const texts = (node: ReturnType<typeof render>) =>
+      findByClass(node, 'tc-point-label').map((t) => t.children[0])
+
+    test('are written only when asked for, for the points that have a label', () => {
+      expect(texts(render())).toEqual([])
+      expect(texts(render({ pointLabels: true }))).toEqual(['Oslo', 'Rome'])
+    })
+
+    test('stand below their point, or above it at the bottom of the plot', () => {
+      const points = [
+        { x: 0, y: 0, label: 'low' },
+        { x: 5, y: 5, label: 'middle' },
+        { x: 10, y: 10 },
+      ]
+      const config = { pointLabels: true, data: { series: [{ name: 'S', points }] } }
+      const interaction = interactionOf(config)
+      const labels = findByClass(render(config), 'tc-point-label')
+      const at = (i: number) => interaction.hitIndex(i)?.highlight as { x: number; y: number }
+      // The first point is in the corner: its label goes above it, moved in from the edge.
+      expect(Number(labels[0]?.attrs.x)).toBeGreaterThan(at(0).x)
+      expect(Number(labels[0]?.attrs.y)).toBeLessThan(at(0).y)
+      expect(labels[1]?.attrs.x).toBe(at(1).x)
+      expect(Number(labels[1]?.attrs.y)).toBeGreaterThan(at(1).y)
+    })
+
+    test('a label that would cover a point or another label is left out', () => {
+      // Nine points in a tight grid: there is no free place around the middle one.
+      const points = [0, 1, 2].flatMap((i) =>
+        [0, 1, 2].map((j) => ({ x: 50 + i * 0.2, y: 50 + j * 0.2, label: `p${i}${j}` })),
+      )
+      const node = render({
+        pointLabels: true,
+        radius: 8,
+        x: { min: 0, max: 100 },
+        y: { min: 0, max: 100 },
+        data: { series: [{ name: 'S', points }] },
+      })
+      const labels = findByClass(node, 'tc-point-label')
+      expect(texts(node)).not.toContain('p11')
+      expect(labels.length).toBeGreaterThan(0)
+      const boxes = labels.map((t) => ({ x: Number(t.attrs.x), y: Number(t.attrs.y) }))
+      // No two labels share a line and a place on it.
+      for (const [i, a] of boxes.entries())
+        for (const b of boxes.slice(i + 1))
+          expect(Math.abs(a.y - b.y) >= 14 || Math.abs(a.x - b.x) > 10).toBe(true)
+    })
+
+    test('hide with their series', () => {
+      const node = render({
+        pointLabels: true,
+        data: { series: [{ ...data.series[0], hidden: true } as never, data.series[1] as never] },
+      })
+      expect(texts(node)).toEqual(['Rome'])
+    })
+  })
+
   test('finds the nearest of many points quickly', () => {
     const many = {
       series: [
