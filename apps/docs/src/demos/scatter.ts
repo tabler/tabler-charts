@@ -73,7 +73,7 @@ export const scatterDemo: Demo = {
   id: 'scatter',
   title: 'Scatter & bubble',
   description:
-    'Two value axes, nearest-point hit testing in 2D (binary search on x), a halo on the hovered point and area-proportional bubbles. Points can be images, such as flags, with their names beside them (pointLabels). Arrow keys walk the points left to right.',
+    'Two value axes, nearest-point hit testing in 2D (binary search on x), a halo on the hovered point and area-proportional bubbles. Points can be images, such as flags, with their names beside them (pointLabels), and the plot can be split in four (quadrants). Arrow keys walk the points left to right.',
   mount(el, controls) {
     const chart = new Chart(el, {
       type: scatter,
@@ -89,6 +89,15 @@ export const scatterDemo: Demo = {
       kind = value
       chart.update({ data: { series: randomSeries() }, pointLabels: kind === 'flags' })
     })
+    controls.select('Quadrants', ['off', 'on'] as const, 'off', (value) =>
+      chart.update({
+        quadrants: value === 'on' && {
+          x: 50,
+          y: 50,
+          labels: ['slow, good', 'fast, good', 'slow, poor', 'fast, poor'],
+        },
+      }),
+    )
     controls.select('Grid', ['horizontal', 'both'] as const, 'horizontal', (value) =>
       chart.update({ x: { format: { maximumFractionDigits: 0 }, grid: value === 'both' } }),
     )
