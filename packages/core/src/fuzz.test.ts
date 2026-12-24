@@ -24,6 +24,7 @@ import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waffle } from './charts/waffle.ts'
 import { waterfall } from './charts/waterfall.ts'
 import './annotations.ts'
 import './decimate.ts'
@@ -79,6 +80,7 @@ const pieTypes: ChartType<object>[] = [
   funnel,
   waterfall,
   treemap,
+  waffle,
 ] as ChartType<object>[]
 
 /** Whether two chart types share a data shape (so configs can be mixed). */
@@ -142,7 +144,7 @@ function randomConfig(): ChartConfig<object> {
       hidden: s.hidden,
       color: s.color,
     }))
-    const type = pick([percentageBar, bullet, funnel, treemap, waterfall, radialBar])
+    const type = pick([percentageBar, bullet, funnel, treemap, waterfall, radialBar, waffle])
     return {
       type,
       ...base,

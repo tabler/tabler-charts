@@ -27,6 +27,7 @@ import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { treemap } from './charts/treemap.ts'
+import { waffle } from './charts/waffle.ts'
 import { world } from './maps/world.ts'
 import { flush } from './scheduler.ts'
 import { missingTypes } from './test-utils.ts'
@@ -105,6 +106,7 @@ const cases: [string, Record<string, unknown>][] = [
       colors: [EVIL, 'red', EVIL],
     },
   ],
+  ['waffle part', { type: waffle, data: [{ name: 'A', value: 4, color: EVIL }] }],
   ['funnel stage', { type: funnel, data: [{ name: 'A', value: 4, color: EVIL }] }],
   ['histogram group', { type: histogram, data: [{ name: 'A', values: [1, 2, 4], color: EVIL }] }],
   ['range bar', { type: rangeBar, data: [{ name: 'A', from: 1, to: 4, color: EVIL }] }],

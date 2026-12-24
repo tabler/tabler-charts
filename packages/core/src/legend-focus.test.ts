@@ -72,6 +72,7 @@ const samples: Record<string, object> = {
   pie: { data: list },
   donut: { data: list },
   'percentage-bar': { data: list },
+  waffle: { data: list },
   gauge: { data: list },
   parliament: { data: list.map(({ name, value }) => ({ name, seats: value })) },
   treemap: { data: list },

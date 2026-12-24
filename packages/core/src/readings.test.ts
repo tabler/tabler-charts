@@ -69,6 +69,7 @@ const samples: Record<string, object> = {
   treemap: list,
   sparkline: { data: [N, N], format },
   'percentage-bar': list,
+  waffle: list,
   gauge: { ...list, max: 30_000 },
   'radial-bar': list,
   bullet: { data: [{ name: 'A', value: N, target: N }], format },

@@ -31,6 +31,7 @@ import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waffle } from './charts/waffle.ts'
 import { waterfall } from './charts/waterfall.ts'
 import { Chart, type ChartConfig, chartToString } from './core.ts'
 import './decimate.ts'
@@ -91,6 +92,7 @@ const KINDS = [
   'waterfall',
   'radial-bar',
   'histogram',
+  'waffle',
 ] as const
 
 /** Named parts of a whole, for the types that take a list of `{ name, value }`. */
@@ -238,6 +240,8 @@ function config(): ChartConfig<object> {
       return { type: radialBar, ...common, data: parts() } as never
     case 'histogram':
       return { type: histogram, ...common, data: parts().map((part) => part.value) } as never
+    case 'waffle':
+      return { type: waffle, ...common, data: parts() } as never
     case 'funnel':
       return { type: funnel, ...common, data: parts() } as never
     case 'range-bar':

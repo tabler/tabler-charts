@@ -37,6 +37,7 @@ const CASES: Record<string, object[]> = {
   waterfall: named,
   histogram: [{ data: [1, 2] }, { data: [1, 2, 3, 4, 9] }],
   'percentage-bar': named,
+  waffle: named,
   bullet: named,
   sparkline: [{ data: [1, 2] }, { data: [1, 2, 3, 4] }],
   scatter: many((n) => ({ series: [{ name: 'A', points: [{ x: n, y: 1 }] }] })),

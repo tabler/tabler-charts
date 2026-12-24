@@ -418,7 +418,8 @@
   fill: var(--tc-grid-color);
 }
 
-.tc-chart-parliament .tc-hover-mark {
+.tc-chart-parliament .tc-hover-mark,
+.tc-chart-waffle .tc-hover-mark {
   opacity: 0.25;
 }
 
@@ -430,6 +431,17 @@
 }
 
 .tc-percentage-bar-track {
+  fill: var(--tc-grid-color);
+}
+
+/* Waffle: a cell per percent (or per unit) in the color of its part, empty ones past the last. */
+.tc-waffle-cell {
+  fill: var(--tc-series-color);
+  transition: var(--tc-duration) var(--tc-easing);
+  transition-property: x, y, width, height;
+}
+
+.tc-waffle-cell-empty {
   fill: var(--tc-grid-color);
 }
 
@@ -853,6 +865,7 @@
     .tc-bubble,
     .tc-segment,
     .tc-seat:not(.tc-seat-vacant),
+    .tc-waffle-cell:not(.tc-waffle-cell-empty),
     .tc-bullet-bar,
     .tc-tile,
     .tc-dots:not(.tc-marker)
@@ -989,6 +1002,9 @@
 .tc-map-regions,
 .tc-treemap-tiles,
 .tc-percentage-bar,
+.tc-waffle,
+.tc-waffle .tc-series,
+.tc-waffle-cell,
 .tc-funnel-stages,
 .tc-histogram-bars,
 .tc-candles,
@@ -1971,6 +1987,7 @@
       .tc-bubble,
       .tc-segment,
       .tc-seat:not(.tc-seat-vacant),
+      .tc-waffle-cell:not(.tc-waffle-cell-empty),
       .tc-bullet-bar,
       .tc-tile,
       .tc-dots:not(.tc-marker)

@@ -222,6 +222,7 @@ const wearing: [string, object][] = [
   ['donut', parts],
   ['gauge', parts],
   ['percentage-bar', parts],
+  ['waffle', parts],
   ['treemap', parts],
   ['parliament', parts.map(({ name, value }) => ({ name, seats: value }))],
   ['bullet', parts.map((part) => ({ ...part, target: 6 }))],
