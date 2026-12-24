@@ -69,7 +69,7 @@ Chart types have their own entries (`@tabler/charts/line`, `/bar`, `/pie` …). 
 | `@tabler/charts/annotations` | `annotations` on line, area, bar, candlestick and range bar charts |
 | `@tabler/charts/end-labels` | `endLabels` on line and area charts: each line named at its end |
 | `@tabler/charts/trend` | `trend` on a series: the line of best fit, a moving average, the average or the median; and the functions that work them out |
-| `@tabler/charts/icons` | `icon` on series, slices and rings: a logo or a flag beside each name |
+| `@tabler/charts/icons` | `icon` on series, slices and rings: a small drawing (a logo, a flag) beside each name |
 | `@tabler/charts/slice-labels` | `labels` on pie and donut charts: each slice named beside the chart |
 | `@tabler/charts/value-labels` | `valueLabels`: values written on the marks |
 | `@tabler/charts/point-shapes` | `shapes`: a point shape per series in line, radar and scatter charts |
@@ -266,7 +266,7 @@ new Chart('#el', { type: line, data, endLabels: true, legend: false })
 
 ### Icons beside names
 
-`icon` on a series, slice or ring draws a logo, a flag or another small drawing before its name in the legend, in the tooltip and in the names at the ends of the lines (`endLabels`, and every `bump` chart). One color needs only the path data of the SVG, drawn in a 24 × 24 box in the color of the text; `{ viewBox, paths }` takes another box and paths with their own `fill`, `stroke` and `strokeWidth`.
+`icon` on a series, slice or ring puts a small drawing (a logo, a flag) before its name in the legend, in the tooltip and in the names at the ends of the lines (`endLabels`, and every `bump` chart). One color needs only the path data of the SVG, drawn in a 24 × 24 box in the color of the text; `{ viewBox, paths }` takes another box and paths with their own `fill`, `stroke` and `strokeWidth`.
 
 ```js
 series: [

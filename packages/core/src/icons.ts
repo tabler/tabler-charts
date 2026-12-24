@@ -1,6 +1,6 @@
 /**
  * Standalone entry: `import '@tabler/charts/icons'` enables `icon` on series,
- * slices and rings (a logo or a flag beside each name) on the core.
+ * slices and rings (a small drawing beside each name) on the core.
  */
 import { iconMark, iconRoom, iconsOf } from './charts/icons.ts'
 import { register } from './features.ts'
