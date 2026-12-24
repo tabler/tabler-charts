@@ -537,27 +537,46 @@ describe('scatter', () => {
       expect(cy).toBeGreaterThanOrEqual(top as number)
     })
 
-    test('names the quarters in their corners, mirrored with rtl', () => {
-      const quadrants = { labels: ['A', 'B', '', 'D'] }
-      const names = (rtl: boolean) =>
+    test('labels the ends of the lines, the sides swapped with rtl', () => {
+      const quadrants = { labels: { left: 'slow', right: 'fast', top: 'good', bottom: '' } }
+      const ends = (rtl: boolean) =>
         findByClass(render({ quadrants, rtl }), 'tc-quadrant-label').map((t) => [
           t.children[0],
           t.attrs['text-anchor'],
         ])
-      expect(names(false)).toEqual([
-        ['A', 'start'],
-        ['B', 'end'],
-        ['D', 'end'],
+      expect(ends(false)).toEqual([
+        ['slow', 'start'],
+        ['fast', 'end'],
+        ['good', 'start'],
       ])
-      expect(names(true)).toEqual([
-        ['B', 'start'],
-        ['A', 'end'],
-        ['D', 'start'],
+      expect(ends(true)).toEqual([
+        ['fast', 'start'],
+        ['slow', 'end'],
+        ['good', 'start'],
       ])
     })
 
+    test('a label is under the line across, beside the line down, and turns in at the edges', () => {
+      const labels = { left: 'slow', top: 'good' }
+      const at = (quadrants: ScatterOptions['quadrants']) => {
+        const node = render({ quadrants, x: { min: 0, max: 100 }, y: { min: 0, max: 100 } })
+        const [, cy, , cx] = lines(node)
+        const [left, top] = findByClass(node, 'tc-quadrant-label').map((t) => t.attrs)
+        return { cx: cx as number, cy: cy as number, left, top }
+      }
+      const middle = at({ labels })
+      expect(Number(middle.left?.y)).toBeGreaterThan(middle.cy)
+      expect(Number(middle.top?.x)).toBeGreaterThan(middle.cx)
+      expect(middle.top?.['text-anchor']).toBe('start')
+      // In the bottom right corner there is no room under the line, nor after it.
+      const corner = at({ x: 100, y: 0, labels })
+      expect(Number(corner.left?.y)).toBeLessThan(corner.cy)
+      expect(Number(corner.top?.x)).toBeLessThan(corner.cx)
+      expect(corner.top?.['text-anchor']).toBe('end')
+    })
+
     test('values that are not numbers, or have no place on a log axis, leave the line in the middle', () => {
-      for (const quadrants of [{ x: Number.NaN, y: 'a' }, { x: 0, y: -1 }, { labels: 'no' }]) {
+      for (const quadrants of [{ x: Number.NaN, y: 'a' }, { x: 0, y: -1 }, { labels: ['no'] }]) {
         const node = render({
           quadrants: quadrants as never,
           x: { scale: 'log' },
@@ -569,19 +588,26 @@ describe('scatter', () => {
       }
     })
 
-    test('a point label that would cover the name of a quarter is left out', () => {
-      // A point in the top left corner: every place around it is under the name.
+    test('a point label keeps clear of the label of a line', () => {
+      // A point where the lines cross at the top: the label of the line lies under it.
       const points = [
-        { x: 0, y: 10, label: 'corner' },
+        { x: 5, y: 10, label: 'top' },
+        { x: 0, y: 0 },
         { x: 10, y: 0 },
       ]
-      const labelled = (quadrants: ScatterOptions['quadrants']) =>
-        findByClass(
-          render({ pointLabels: true, quadrants, data: { series: [{ name: 'S', points }] } }),
-          'tc-point-label',
-        ).length
-      expect(labelled(true)).toBe(1)
-      expect(labelled({ labels: ['Top left quarter'] })).toBe(0)
+      const placed = (quadrants: ScatterOptions['quadrants']) => {
+        const node = render({
+          pointLabels: true,
+          quadrants,
+          data: { series: [{ name: 'S', points }] },
+        })
+        return { x: Number(findByClass(node, 'tc-point-label')[0]?.attrs.x), cx: lines(node)[3] }
+      }
+      const free = placed(true)
+      expect(free.x).toBe(free.cx)
+      // The label of the line is after the line: the name of the point moves before it.
+      const beside = placed({ labels: { top: 'A long label of the line' } })
+      expect(beside.x).toBeLessThan(beside.cx as number)
     })
   })
 

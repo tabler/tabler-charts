@@ -94,11 +94,11 @@ export interface ScatterQuadrants {
   /** The value on the y axis the horizontal line stands at. Defaults to the middle of the plot. */
   y?: number
   /**
-   * Names of the quarters, written in their outer corners: top left, top
-   * right, bottom left, bottom right (the sides swap with `rtl`). Leave one
-   * out, or empty, for a quarter without a name.
+   * Text at the ends of the lines, saying what each direction means:
+   * `left` and `right` under the ends of the line across the plot (the sides
+   * swap with `rtl`), `top` and `bottom` beside the ends of the line down it.
    */
-  labels?: readonly (string | null | undefined)[]
+  labels?: { left?: string; right?: string; top?: string; bottom?: string }
 }
 
 export interface ScatterOptions {
@@ -126,7 +126,7 @@ export interface ScatterOptions {
   /**
    * Split the plot in four: a line across it and a line down it, with
    * arrowheads at their ends, crossing at a value of each axis (`x`, `y`) or
-   * in the middle of the plot (`true`), and a name for each quarter
+   * in the middle of the plot (`true`), and text at the ends of the lines
    * (`labels`). The axes reach to the values the lines stand at.
    */
   quadrants?: boolean | ScatterQuadrants
@@ -482,7 +482,44 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
       const w = ARROW * 0.45
       return `M${round(tx)},${round(ty)}L${round(bx - dy * w)},${round(by + dx * w)}L${round(bx + dy * w)},${round(by - dx * w)}Z`
     }
-    const list = Array.isArray(quadrants.labels) ? quadrants.labels : []
+    const ends = isRecord(quadrants.labels) ? quadrants.labels : {}
+    // A label beside the end of a line: under the line across (over it at the
+    // bottom of the plot), after the line down (before it at the end of the plot).
+    const label = (side: 'left' | 'right' | 'top' | 'bottom') => {
+      // (with `rtl` the chart is mirrored, and so are the sides)
+      const mirrored = { left: 'right', right: 'left', top: 'top', bottom: 'bottom' } as const
+      const name = text(ends[ctx.rtl ? mirrored[side] : side])
+      if (!name) return null
+      const w = estimateTextWidth(name, fontSize)
+      const across = side === 'left' || side === 'right'
+      const reach = ARROW + LABEL_GAP
+      let end: boolean
+      let tx: number
+      let cy: number
+      if (across) {
+        end = side === 'right'
+        tx = end ? right - reach : area.x + reach
+        const below = qy + LABEL_GAP + lineHeight
+        cy = below <= bottom ? below - lineHeight / 2 : qy - LABEL_GAP - lineHeight / 2
+      } else {
+        end = qx + 2 * LABEL_GAP + w > right
+        tx = qx + (end ? -2 : 2) * LABEL_GAP
+        cy = side === 'top' ? area.y + lineHeight / 2 : bottom - lineHeight / 2
+      }
+      names.push({ x: end ? tx - w : tx, y: cy - lineHeight / 2, width: w, height: lineHeight })
+      return h(
+        'text',
+        {
+          key: side,
+          class: ['tc-quadrant-label', `tc-quadrant-label-${side}`],
+          x: round(tx),
+          y: round(cy),
+          'text-anchor': end ? 'end' : 'start',
+          dy: '0.35em',
+        },
+        name,
+      )
+    }
     quarters = h(
       'g',
       { key: 'quadrants', class: 'tc-quadrants' },
@@ -498,32 +535,7 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
           head(qx, area.y, 0, -1) +
           head(qx, bottom, 0, 1),
       }),
-      [0, 1, 2, 3].map((i) => {
-        // (with `rtl` the chart is mirrored, and so are its quarters)
-        const name = text(list[ctx.rtl ? i ^ 1 : i])
-        if (!name) return null
-        const end = i % 2 === 1
-        const w = estimateTextWidth(name, fontSize)
-        const cy = i < 2 ? area.y + lineHeight / 2 : bottom - lineHeight / 2
-        names.push({
-          x: end ? right - w : area.x,
-          y: cy - lineHeight / 2,
-          width: w,
-          height: lineHeight,
-        })
-        return h(
-          'text',
-          {
-            key: i,
-            class: 'tc-quadrant-label',
-            x: round(end ? right : area.x),
-            y: round(cy),
-            'text-anchor': end ? 'end' : 'start',
-            dy: '0.35em',
-          },
-          name,
-        )
-      }),
+      (['left', 'right', 'top', 'bottom'] as const).map(label),
     )
   }
   // The names of the points, each in the first free place around its point.
