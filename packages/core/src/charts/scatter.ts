@@ -124,10 +124,10 @@ export interface ScatterOptions {
    */
   pointLabels?: boolean
   /**
-   * Split the plot in four: a line across it and a line down it, with
-   * arrowheads at their ends, crossing at a value of each axis (`x`, `y`) or
-   * in the middle of the plot (`true`), and text at the ends of the lines
-   * (`labels`). The axes reach to the values the lines stand at.
+   * Split the plot in four: a line across it and a line down it, crossing
+   * at a value of each axis (`x`, `y`) or in the middle of the plot (`true`),
+   * and text at the ends of the lines (`labels`). The axes reach to the
+   * values the lines stand at.
    */
   quadrants?: boolean | ScatterQuadrants
   /** Extra space around the plot area, in pixels. */
@@ -136,9 +136,6 @@ export interface ScatterOptions {
 
 /** Pointer distance (in pixels, beyond the radius) that still hits a point. */
 const HIT_RADIUS = 24
-
-/** Length of the arrowheads of the quadrant lines. */
-const ARROW = 7
 
 /** Space between a point and its label. */
 const LABEL_GAP = 3
@@ -475,13 +472,6 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
   if (quadrants) {
     const qx = round(crossX.length ? x(crossX[0] as number) : area.x + area.width / 2)
     const qy = round(crossY.length ? y(crossY[0] as number) : area.y + area.height / 2)
-    // An arrowhead with its tip at the end of a line, pointing along (dx, dy).
-    const head = (tx: number, ty: number, dx: number, dy: number) => {
-      const bx = tx - dx * ARROW
-      const by = ty - dy * ARROW
-      const w = ARROW * 0.45
-      return `M${round(tx)},${round(ty)}L${round(bx - dy * w)},${round(by + dx * w)}L${round(bx + dy * w)},${round(by - dx * w)}Z`
-    }
     const ends = isRecord(quadrants.labels) ? quadrants.labels : {}
     // A label beside the end of a line: under the line across (over it at the
     // bottom of the plot), after the line down (before it at the end of the plot).
@@ -492,13 +482,12 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
       if (!name) return null
       const w = estimateTextWidth(name, fontSize)
       const across = side === 'left' || side === 'right'
-      const reach = ARROW + LABEL_GAP
       let end: boolean
       let tx: number
       let cy: number
       if (across) {
         end = side === 'right'
-        tx = end ? right - reach : area.x + reach
+        tx = end ? right - LABEL_GAP : area.x + LABEL_GAP
         const below = qy + LABEL_GAP + lineHeight
         cy = below <= bottom ? below - lineHeight / 2 : qy - LABEL_GAP - lineHeight / 2
       } else {
@@ -526,14 +515,6 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
       h('path', {
         class: 'tc-quadrant-line',
         d: `M${round(area.x)},${qy}H${round(right)}M${qx},${round(area.y)}V${round(bottom)}`,
-      }),
-      h('path', {
-        class: 'tc-quadrant-arrow',
-        d:
-          head(area.x, qy, -1, 0) +
-          head(right, qy, 1, 0) +
-          head(qx, area.y, 0, -1) +
-          head(qx, bottom, 0, 1),
       }),
       (['left', 'right', 'top', 'bottom'] as const).map(label),
     )

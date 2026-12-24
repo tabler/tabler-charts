@@ -512,14 +512,12 @@ describe('scatter', () => {
       expect(findByClass(render(), 'tc-quadrants')).toHaveLength(0)
     })
 
-    test('true crosses the plot in its middle, with four arrowheads', () => {
+    test('true crosses the plot in its middle', () => {
       const node = render({ quadrants: true })
       // M left,y H right M x,top V bottom
       const [left, cy, right, cx, top, bottom] = lines(node)
       expect(cx).toBeCloseTo(((left as number) + (right as number)) / 2, 1)
       expect(cy).toBeCloseTo(((top as number) + (bottom as number)) / 2, 1)
-      const arrows = String(findByClass(node, 'tc-quadrant-arrow')[0]?.attrs.d)
-      expect(arrows.match(/Z/g)).toHaveLength(4)
     })
 
     test('the lines stand at their values, which the axes reach to', () => {

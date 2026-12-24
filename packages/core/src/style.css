@@ -726,15 +726,11 @@
   animation: tc-fade-in var(--tc-duration) var(--tc-easing);
 }
 
-/* A scatter chart split in four (quadrants): its two lines, their arrowheads
-   and the names of the quarters. */
+/* A scatter chart split in four (quadrants): its two lines and the labels at
+   their ends. */
 .tc-quadrant-line {
   stroke: var(--tc-quadrant-color, var(--tc-text-muted));
   shape-rendering: crispEdges;
-}
-
-.tc-quadrant-arrow {
-  fill: var(--tc-quadrant-color, var(--tc-text-muted));
 }
 
 .tc-quadrant-label {
