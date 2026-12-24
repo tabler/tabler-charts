@@ -154,6 +154,8 @@ const overlaps = (a: Rect, b: Rect): boolean =>
 
 interface Placed {
   seriesIndex: number
+  /** The place of the point among the drawn points of its series. */
+  index: number
   point: ScatterPoint
   cx: number
   cy: number
@@ -304,14 +306,16 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
   const placed: Placed[] = []
   all.forEach((points, seriesIndex) => {
     if (isHidden(seriesIndex)) return
-    for (const point of points)
+    points.forEach((point, index) => {
       placed.push({
         seriesIndex,
+        index,
         point,
         cx: x(point.x),
         cy: y(point.y),
         r: radiusOf(point),
       })
+    })
   })
   placed.sort((a, b) => a.cx - b.cx)
 
@@ -567,7 +571,7 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
         h(
           'text',
           {
-            key: `${p.seriesIndex}-${options.points[p.seriesIndex]?.indexOf(p.point)}`,
+            key: `${p.seriesIndex}-${p.index}`,
             class: 'tc-point-label',
             x: round(spot[0]),
             y: round(spot[1]),
