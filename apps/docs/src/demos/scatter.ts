@@ -94,7 +94,7 @@ export const scatterDemo: Demo = {
         quadrants: value === 'on' && {
           x: 50,
           y: 50,
-          labels: ['slow, good', 'fast, good', 'slow, poor', 'fast, poor'],
+          labels: { left: '← slower', right: 'faster →', top: '↑ better', bottom: 'worse ↓' },
         },
       }),
     )
