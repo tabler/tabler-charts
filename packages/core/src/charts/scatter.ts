@@ -527,9 +527,9 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
   const pointLabels =
     options.pointLabels &&
     placed.map((p, i) => {
-      const text = p.point.label
-      if (!text) return null
-      const w = estimateTextWidth(text, fontSize)
+      const name = p.point.label
+      if (!name) return null
+      const w = estimateTextWidth(name, fontSize)
       const away = p.r + LABEL_GAP
       // A label at the plot's edge moves in along it, staying clear of its own point.
       const within = (v: number, from: number, length: number, room: number) =>
@@ -578,7 +578,7 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
             'text-anchor': 'middle',
             dy: '0.35em',
           },
-          text,
+          name,
         )
       )
     })
