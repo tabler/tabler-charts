@@ -9,6 +9,7 @@ import { arcCentroid, arcPathStable, DEG, HALO, padAngleForGap } from '../shapes
 import { type ClassValue, h } from '../vnode.ts'
 import { numberCell } from './cell.ts'
 import { cleanData, cleanItems } from './clean.ts'
+import type { Icon } from './icons.ts'
 import { groupAttrs, keyOf } from './named.ts'
 import { type SliceGrouping, slicesLegend, type WithSlices, withSlices } from './others.ts'
 import type { SliceLabelOptions } from './slice-labels.ts'
@@ -25,6 +26,12 @@ export interface PieSlice {
    * Values that could inject CSS (`;`, quotes, `url()` …) are ignored, so colors from user data are safe.
    */
   color?: string
+  /**
+   * A small drawing beside the name (a logo, a flag): path data in a 24 × 24
+   * box, or `{ viewBox, paths }` with colors. Needs `@tabler/charts/icons` on
+   * the core.
+   */
+  icon?: Icon
   /** Extra classes on the slice group. */
   class?: ClassValue
   /** Start hidden (toggle it back from the legend). */

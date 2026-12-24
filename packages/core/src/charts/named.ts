@@ -1,11 +1,13 @@
 import type { LegendItem } from '../legend.ts'
 import type { ClassValue, Props } from '../vnode.ts'
+import type { Icon } from './icons.ts'
 
 /** What series, slices and rings have in common: a name, and how they look in a legend. */
 export interface Named {
   name: string
   id?: string
   color?: string
+  icon?: Icon
   class?: ClassValue
   hidden?: boolean
 }
@@ -18,6 +20,7 @@ export function legendItems(list: readonly Named[]): LegendItem[] {
   return list.map((entry, index) => {
     const item: LegendItem = { key: keyOf(entry), name: entry.name, index }
     if (entry.color) item.color = entry.color
+    if (entry.icon) item.icon = entry.icon
     if (entry.hidden) item.hidden = true
     return item
   })

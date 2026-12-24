@@ -1,4 +1,5 @@
 import type { ChartType, RenderContext, TableContext } from '../chart.ts'
+import { feature } from '../features.ts'
 import { formatNumber, type NumberFormat } from '../format.ts'
 import type { Hit, Interaction } from '../interaction.ts'
 import { type InsetsInput, type Rect, round } from '../layout.ts'
@@ -22,13 +23,22 @@ import {
 } from './cartesian.ts'
 import { numberCell } from './cell.ts'
 import { cleanData, cleanSeries, finite } from './clean.ts'
-import { endLabels } from './end-labels.ts'
+import { endLabels, labelIcon } from './end-labels.ts'
 import { legendItems } from './named.ts'
 
 /** One line of a bump chart: the values it is ranked by. */
 export type BumpSeries = Pick<
   Series,
-  'name' | 'values' | 'id' | 'color' | 'dash' | 'width' | 'class' | 'hidden' | 'valueLabels'
+  | 'name'
+  | 'values'
+  | 'id'
+  | 'color'
+  | 'icon'
+  | 'dash'
+  | 'width'
+  | 'class'
+  | 'hidden'
+  | 'valueLabels'
 >
 
 export interface BumpOptions {
@@ -82,8 +92,18 @@ function ranksOf({ data, ascending }: BumpOptions): Ranks {
 }
 
 /** What the chart draws of a series; what only other chart types know is left out. */
-const plain = ({ name, values, id, color, dash, width, class: cls, hidden }: BumpSeries): Series =>
-  ({ name, values, id, color, dash, width, class: cls, hidden }) as Series
+const plain = ({
+  name,
+  values,
+  id,
+  color,
+  icon,
+  dash,
+  width,
+  class: cls,
+  hidden,
+}: BumpSeries): Series =>
+  ({ name, values, id, color, icon, dash, width, class: cls, hidden }) as Series
 
 /** The ranks as series on a value axis: below zero, so that the first one is at the top. */
 function asCartesian(options: BumpOptions, ranks: Ranks): CartesianOptions {
@@ -153,6 +173,7 @@ function earlyNames(
   early: readonly number[],
   left: boolean,
   overhang: number,
+  fontSize: number,
 ): VNode | false {
   return (
     early.length > 0 &&
@@ -162,18 +183,22 @@ function earlyNames(
       early.map((index) => {
         const s = series[index] as Series
         const [x, y] = (points[index] as Point[]).filter((p) => p != null).pop() as [number, number]
-        const at = x + (left ? -1 : 1) * (overhang + NAME_GAP)
-        return h(
+        const sign = left ? -1 : 1
+        const at = x + sign * (overhang + NAME_GAP)
+        const room = s.icon ? feature('icons').room(s.icon, fontSize) : 0
+        const text = h(
           'text',
           {
             key: seriesKey(s),
             class: 'tc-end-label-text tc-bump-name',
-            style: `transform:translate(${round(at)}px,${round(y)}px)`,
+            style: `transform:translate(${round(at + sign * room)}px,${round(y)}px)`,
             'text-anchor': left ? 'end' : 'start',
             dy: '0.35em',
           },
           s.name,
         )
+        const icon = labelIcon(s.icon, at, y, left, room, fontSize)
+        return icon ? h('g', { key: seriesKey(s) }, icon, text) : text
       }),
     )
   )
@@ -275,7 +300,14 @@ export const bump: ChartType<BumpOptions> = {
       ),
       layout.foreground,
       ends?.layer(points, area),
-      earlyNames(series, points, early, options.x?.reverse ?? ctx.rtl === true, overhang),
+      earlyNames(
+        series,
+        points,
+        early,
+        options.x?.reverse ?? ctx.rtl === true,
+        overhang,
+        ctx.fontSize,
+      ),
     ]
     const base = categoryInteraction(
       layout,

@@ -37,6 +37,7 @@ export default defineConfig({
     'src/value-labels.ts',
     'src/end-labels.ts',
     'src/slice-labels.ts',
+    'src/icons.ts',
     'src/point-shapes.ts',
     'src/hydrate.ts',
     'src/morph.ts',

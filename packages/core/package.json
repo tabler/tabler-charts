@@ -48,6 +48,9 @@
     "./dist/slice-labels.js",
     "./dist/slice-labels.cjs",
     "./src/slice-labels.ts",
+    "./dist/icons.js",
+    "./dist/icons.cjs",
+    "./src/icons.ts",
     "./dist/value-labels.js",
     "./dist/value-labels.cjs",
     "./src/value-labels.ts",
@@ -148,6 +151,10 @@
     "./hydrate": {
       "import": "./dist/hydrate.js",
       "require": "./dist/hydrate.cjs"
+    },
+    "./icons": {
+      "import": "./dist/icons.js",
+      "require": "./dist/icons.cjs"
     },
     "./line": {
       "import": "./dist/line.js",

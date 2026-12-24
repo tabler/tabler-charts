@@ -23,6 +23,7 @@ import {
 import { numberCell } from './cell.ts'
 import { cleanData, finite, isRecord, named, records, text } from './clean.ts'
 import { axisFrame } from './frame.ts'
+import type { Icon } from './icons.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 import type { ScatterTrendInput } from './trend.ts'
 
@@ -47,6 +48,12 @@ export interface ScatterSeries {
    * Values that could inject CSS (`;`, quotes, `url()` …) are ignored, so colors from user data are safe.
    */
   color?: string
+  /**
+   * A small drawing beside the name (a logo, a flag): path data in a 24 × 24
+   * box, or `{ viewBox, paths }` with colors. Needs `@tabler/charts/icons` on
+   * the core.
+   */
+  icon?: Icon
   /** Extra classes on the series group. */
   class?: ClassValue
   /** Start hidden (toggle it back from the legend). */
