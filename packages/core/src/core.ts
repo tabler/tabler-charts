@@ -109,6 +109,8 @@ export type { SankeyData, SankeyLink, SankeyNode, SankeyOptions } from './charts
 export { sankey } from './charts/sankey.ts'
 export type { ScatterData, ScatterOptions, ScatterPoint, ScatterSeries } from './charts/scatter.ts'
 export { scatter } from './charts/scatter.ts'
+export type { SlopeChangeOptions, SlopeOptions, SlopeSeries } from './charts/slope.ts'
+export { slope } from './charts/slope.ts'
 export type { SparklineOptions } from './charts/sparkline.ts'
 export { sparkline } from './charts/sparkline.ts'
 export type { TreemapNode, TreemapOptions } from './charts/treemap.ts'

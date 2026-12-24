@@ -81,6 +81,7 @@ describe('built package', () => {
     const { waterfall } = await import('../dist/waterfall.js')
     const { boxplot } = await import('../dist/boxplot.js')
     const { radialBar } = await import('../dist/radial-bar.js')
+    const { slope } = await import('../dist/slope.js')
     const { histogram } = await import('../dist/histogram.js')
     for (const type of [line, area, bar])
       expect(chartToString({ type, data }, size)).toContain('tc-series-1')
@@ -130,6 +131,7 @@ describe('built package', () => {
     expect(chartToString({ type: radialBar, data: [{ name: 'A', value: 3 }] }, size)).toContain(
       'tc-radial-bar-arc',
     )
+    expect(chartToString({ type: slope, data }, size)).toContain('tc-slope-lines')
     expect(chartToString({ type: histogram, data: [1, 2, 2, 3] }, size)).toContain(
       'tc-histogram-bar',
     )

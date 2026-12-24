@@ -51,6 +51,10 @@ const CASES = [
     `export { Chart } from '${DIST}core.js'; export { histogram } from '${DIST}histogram.js'`,
   ],
   [
+    'core + slope',
+    `export { Chart } from '${DIST}core.js'; export { slope } from '${DIST}slope.js'`,
+  ],
+  [
     'core + funnel',
     `export { Chart } from '${DIST}core.js'; export { funnel } from '${DIST}funnel.js'`,
   ],

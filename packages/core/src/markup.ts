@@ -105,6 +105,7 @@ const TEXTS: Readonly<Record<TextOption, true>> = {
   map: true,
   from: true,
   to: true,
+  highlight: true,
 }
 
 /** What an option written without a value means, as in `<BarChart stacked />`: on, or no text. */

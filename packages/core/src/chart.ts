@@ -105,6 +105,12 @@ export interface ChartType<
    */
   readonly keyboard?: boolean
   /**
+   * Whether the chart shows a legend by default (`legend` in the config
+   * overrides it). A type that writes the names of its series beside their
+   * marks opts out. Left out, two or more entries bring the legend.
+   */
+  readonly showLegend?: boolean
+  /**
    * How the chart's marks turn to new data in the DOM, where CSS cannot
    * animate them (arcs sweeping to their new angles). A chart in the page
    * installs it; it is part of the type, not of a module that loads, so it
@@ -209,7 +215,10 @@ export interface BaseOptions {
    * `false` leaves the crosshair and the tooltip. Defaults to `true`.
    */
   activePoints?: boolean
-  /** Show a legend with toggles. Defaults to showing it for two or more entries. */
+  /**
+   * Show a legend with toggles. Defaults to showing it for two or more entries
+   * (never for a slope chart, which names its lines).
+   */
   legend?: boolean | LegendOptions
   /**
    * Animate entrances and data updates (reduced motion always wins). By
@@ -436,7 +445,10 @@ export interface ResolvedLegend {
 export function resolveLegend<O extends object>(config: ChartConfig<O>): ResolvedLegend {
   const items = config.type.legend?.(chartModel(config)) ?? []
   const option = config.legend
-  const show = option === undefined ? items.length >= 2 : option !== false && items.length > 0
+  const show =
+    option === undefined
+      ? (config.type.showLegend ?? items.length >= 2)
+      : option !== false && items.length > 0
   const asked = typeof option === 'object' ? option.position : undefined
   const position = asked && POSITIONS.includes(asked) ? asked : 'top'
   return { items, show, position }
