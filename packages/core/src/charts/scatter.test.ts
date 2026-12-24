@@ -502,6 +502,89 @@ describe('scatter', () => {
     })
   })
 
+  describe('quadrants', () => {
+    const lines = (node: ReturnType<typeof render>) =>
+      String(findByClass(node, 'tc-quadrant-line')[0]?.attrs.d)
+        .match(/-?[\d.]+/g)
+        ?.map(Number) as number[]
+
+    test('are not drawn unless asked for', () => {
+      expect(findByClass(render(), 'tc-quadrants')).toHaveLength(0)
+    })
+
+    test('true crosses the plot in its middle, with four arrowheads', () => {
+      const node = render({ quadrants: true })
+      // M left,y H right M x,top V bottom
+      const [left, cy, right, cx, top, bottom] = lines(node)
+      expect(cx).toBeCloseTo(((left as number) + (right as number)) / 2, 1)
+      expect(cy).toBeCloseTo(((top as number) + (bottom as number)) / 2, 1)
+      const arrows = String(findByClass(node, 'tc-quadrant-arrow')[0]?.attrs.d)
+      expect(arrows.match(/Z/g)).toHaveLength(4)
+    })
+
+    test('the lines stand at their values, which the axes reach to', () => {
+      const points = [
+        { x: 10, y: 10, label: 'a' },
+        { x: 20, y: 30, label: 'b' },
+      ]
+      const config = { quadrants: { x: 20, y: 80 }, data: { series: [{ name: 'S', points }] } }
+      const interaction = interactionOf(config)
+      const b = interaction.hitIndex(1)?.highlight as { x: number; y: number }
+      const [, cy, , cx, top] = lines(render(config))
+      expect(cx).toBeCloseTo(b.x, 1)
+      // 80 is past every point: the axis grew to it, and the line is above them.
+      expect(cy).toBeLessThan(b.y)
+      expect(cy).toBeGreaterThanOrEqual(top as number)
+    })
+
+    test('names the quarters in their corners, mirrored with rtl', () => {
+      const quadrants = { labels: ['A', 'B', '', 'D'] }
+      const names = (rtl: boolean) =>
+        findByClass(render({ quadrants, rtl }), 'tc-quadrant-label').map((t) => [
+          t.children[0],
+          t.attrs['text-anchor'],
+        ])
+      expect(names(false)).toEqual([
+        ['A', 'start'],
+        ['B', 'end'],
+        ['D', 'end'],
+      ])
+      expect(names(true)).toEqual([
+        ['B', 'start'],
+        ['A', 'end'],
+        ['D', 'start'],
+      ])
+    })
+
+    test('values that are not numbers, or have no place on a log axis, leave the line in the middle', () => {
+      for (const quadrants of [{ x: Number.NaN, y: 'a' }, { x: 0, y: -1 }, { labels: 'no' }]) {
+        const node = render({
+          quadrants: quadrants as never,
+          x: { scale: 'log' },
+          y: { scale: 'log' },
+        })
+        const [left, cy, right, cx, top, bottom] = lines(node)
+        expect(cx).toBeCloseTo(((left as number) + (right as number)) / 2, 1)
+        expect(cy).toBeCloseTo(((top as number) + (bottom as number)) / 2, 1)
+      }
+    })
+
+    test('a point label that would cover the name of a quarter is left out', () => {
+      // A point in the top left corner: every place around it is under the name.
+      const points = [
+        { x: 0, y: 10, label: 'corner' },
+        { x: 10, y: 0 },
+      ]
+      const labelled = (quadrants: ScatterOptions['quadrants']) =>
+        findByClass(
+          render({ pointLabels: true, quadrants, data: { series: [{ name: 'S', points }] } }),
+          'tc-point-label',
+        ).length
+      expect(labelled(true)).toBe(1)
+      expect(labelled({ labels: ['Top left quarter'] })).toBe(0)
+    })
+  })
+
   test('finds the nearest of many points quickly', () => {
     const many = {
       series: [

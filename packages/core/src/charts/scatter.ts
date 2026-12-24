@@ -9,7 +9,7 @@ import { estimateTextWidth, type InsetsInput, inSight, type Rect, round } from '
 import { extent } from '../scales/extent.ts'
 import type { LinearScale } from '../scales/linear.ts'
 import { circlePath } from '../shapes/circle.ts'
-import { type ClassValue, h } from '../vnode.ts'
+import { type ChildInput, type ClassValue, h } from '../vnode.ts'
 import {
   domainOf,
   markerShape,
@@ -87,6 +87,20 @@ export interface ScatterData {
   series: readonly ScatterSeries[]
 }
 
+/** The plot of a scatter chart split in four (see `ScatterOptions.quadrants`). */
+export interface ScatterQuadrants {
+  /** The value on the x axis the vertical line stands at. Defaults to the middle of the plot (as it does over categories). */
+  x?: number
+  /** The value on the y axis the horizontal line stands at. Defaults to the middle of the plot. */
+  y?: number
+  /**
+   * Names of the quarters, written in their outer corners: top left, top
+   * right, bottom left, bottom right (the sides swap with `rtl`). Leave one
+   * out, or empty, for a quarter without a name.
+   */
+  labels?: readonly (string | null | undefined)[]
+}
+
 export interface ScatterOptions {
   data: ScatterData
   /**
@@ -109,12 +123,22 @@ export interface ScatterOptions {
    * the table still name the point. Defaults to `false`.
    */
   pointLabels?: boolean
+  /**
+   * Split the plot in four: a line across it and a line down it, with
+   * arrowheads at their ends, crossing at a value of each axis (`x`, `y`) or
+   * in the middle of the plot (`true`), and a name for each quarter
+   * (`labels`). The axes reach to the values the lines stand at.
+   */
+  quadrants?: boolean | ScatterQuadrants
   /** Extra space around the plot area, in pixels. */
   padding?: InsetsInput
 }
 
 /** Pointer distance (in pixels, beyond the radius) that still hits a point. */
 const HIT_RADIUS = 24
+
+/** Length of the arrowheads of the quadrant lines. */
+const ARROW = 7
 
 /** Space between a point and its label. */
 const LABEL_GAP = 3
@@ -219,13 +243,21 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
   const countX = tickCount(xOptions, Math.max(2, Math.round(width / 80)))
   // With all its series hidden, the chart keeps its axes instead of jumping to 0…1.
   const spanned = visible.length ? shown : all.flat()
-  const xDomain = domainOf(labels ? [] : spanned.map((p) => p.x as number), xOptions, false, countX)
-  const yDomain = domainOf(
-    spanned.map((p) => p.y),
-    yOptions,
+  // Where the quadrant lines stand, when they are at values the axes can show.
+  const quadrants = options.quadrants === true ? {} : options.quadrants || null
+  const crossing = (value: unknown, axis: ValueAxisOptions): number[] => {
+    const v = quadrants && finite(value)
+    return typeof v === 'number' && plottable(v, axis) ? [v] : []
+  }
+  const crossX = labels ? [] : crossing(quadrants?.x, xOptions)
+  const crossY = crossing(quadrants?.y, yOptions)
+  const xDomain = domainOf(
+    labels ? [] : [...spanned.map((p) => p.x as number), ...crossX],
+    xOptions,
     false,
-    countY,
+    countX,
   )
+  const yDomain = domainOf([...spanned.map((p) => p.y), ...crossY], yOptions, false, countY)
 
   const showX = xOptions.show !== false
   const showY = yOptions.show !== false
@@ -434,9 +466,67 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
         )
       : []
 
-  // The names of the points, each in the first free place around its point.
+  // Boxes of the text written in the plot: no two may overlap.
   const names: Rect[] = []
   const lineHeight = fontSize * 1.2
+  const right = area.x + area.width
+  const bottom = area.y + area.height
+  let quarters: ChildInput = null
+  if (quadrants) {
+    const qx = round(crossX.length ? x(crossX[0] as number) : area.x + area.width / 2)
+    const qy = round(crossY.length ? y(crossY[0] as number) : area.y + area.height / 2)
+    // An arrowhead with its tip at the end of a line, pointing along (dx, dy).
+    const head = (tx: number, ty: number, dx: number, dy: number) => {
+      const bx = tx - dx * ARROW
+      const by = ty - dy * ARROW
+      const w = ARROW * 0.45
+      return `M${round(tx)},${round(ty)}L${round(bx - dy * w)},${round(by + dx * w)}L${round(bx + dy * w)},${round(by - dx * w)}Z`
+    }
+    const list = Array.isArray(quadrants.labels) ? quadrants.labels : []
+    quarters = h(
+      'g',
+      { key: 'quadrants', class: 'tc-quadrants' },
+      h('path', {
+        class: 'tc-quadrant-line',
+        d: `M${round(area.x)},${qy}H${round(right)}M${qx},${round(area.y)}V${round(bottom)}`,
+      }),
+      h('path', {
+        class: 'tc-quadrant-arrow',
+        d:
+          head(area.x, qy, -1, 0) +
+          head(right, qy, 1, 0) +
+          head(qx, area.y, 0, -1) +
+          head(qx, bottom, 0, 1),
+      }),
+      [0, 1, 2, 3].map((i) => {
+        // (with `rtl` the chart is mirrored, and so are its quarters)
+        const name = text(list[ctx.rtl ? i ^ 1 : i])
+        if (!name) return null
+        const end = i % 2 === 1
+        const w = estimateTextWidth(name, fontSize)
+        const cy = i < 2 ? area.y + lineHeight / 2 : bottom - lineHeight / 2
+        names.push({
+          x: end ? right - w : area.x,
+          y: cy - lineHeight / 2,
+          width: w,
+          height: lineHeight,
+        })
+        return h(
+          'text',
+          {
+            key: i,
+            class: 'tc-quadrant-label',
+            x: round(end ? right : area.x),
+            y: round(cy),
+            'text-anchor': end ? 'end' : 'start',
+            dy: '0.35em',
+          },
+          name,
+        )
+      }),
+    )
+  }
+  // The names of the points, each in the first free place around its point.
   const pointLabels =
     options.pointLabels &&
     placed.map((p, i) => {
@@ -459,9 +549,9 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
         const box = { x: cx - w / 2, y: cy - lineHeight / 2, width: w, height: lineHeight }
         if (
           box.x < area.x ||
-          box.x + w > area.x + area.width ||
+          box.x + w > right ||
           box.y < area.y ||
-          box.y + lineHeight > area.y + area.height ||
+          box.y + lineHeight > bottom ||
           names.some((other) => overlaps(other, box))
         )
           return false
@@ -499,6 +589,7 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
   const content = [
     h('defs', null, clip.def),
     background,
+    quarters,
     h(
       'g',
       { key: 'series', class: 'tc-series-list', 'clip-path': clip.url },
