@@ -5,19 +5,19 @@ import { definePage } from '../page.ts'
 // Made-up scores of support teams by country: each point is the country's flag.
 const COUNTRIES: [name: string, x: number, y: number][] = [
   ['France', 71, 78],
-  ['Italy', 33, 69],
-  ['Ireland', 86, 61],
-  ['Belgium', 58, 41],
-  ['Romania', 22, 30],
+  ['Brazil', 33, 69],
+  ['Canada', 86, 61],
+  ['India', 58, 41],
+  ['South Africa', 22, 30],
   ['Germany', 79, 88],
-  ['Netherlands', 63, 64],
-  ['Austria', 44, 85],
-  ['Hungary', 37, 44],
-  ['Bulgaria', 14, 63],
-  ['Estonia', 91, 36],
-  ['Lithuania', 74, 22],
+  ['Japan', 63, 64],
+  ['Sweden', 44, 85],
+  ['Australia', 37, 44],
+  ['United Kingdom', 16, 63],
+  ['South Korea', 90, 36],
+  ['United States', 74, 22],
   ['Poland', 55, 90],
-  ['Ukraine', 28, 14],
+  ['Switzerland', 28, 14],
 ]
 
 export default definePage({
