@@ -209,6 +209,10 @@
       "import": "./dist/slice-labels.js",
       "require": "./dist/slice-labels.cjs"
     },
+    "./slope": {
+      "import": "./dist/slope.js",
+      "require": "./dist/slope.cjs"
+    },
     "./sparkline": {
       "import": "./dist/sparkline.js",
       "require": "./dist/sparkline.cjs"

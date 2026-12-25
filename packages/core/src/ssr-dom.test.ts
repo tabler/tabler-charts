@@ -29,6 +29,7 @@ import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
+import { slope } from './charts/slope.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
 import { waterfall } from './charts/waterfall.ts'
@@ -91,6 +92,7 @@ const KINDS = [
   'waterfall',
   'radial-bar',
   'histogram',
+  'slope',
 ] as const
 
 /** Named parts of a whole, for the types that take a list of `{ name, value }`. */
@@ -236,6 +238,16 @@ function config(): ChartConfig<object> {
       return { type: waterfall, ...common, data: parts() } as never
     case 'radial-bar':
       return { type: radialBar, ...common, data: parts() } as never
+    case 'slope':
+      return {
+        type: slope,
+        ...common,
+        change: true,
+        data: {
+          labels: ['2019', '2024'],
+          series: parts().map((p) => ({ name: p.name, values: [p.value, rnd() * 9] })),
+        },
+      } as never
     case 'histogram':
       return { type: histogram, ...common, data: parts().map((part) => part.value) } as never
     case 'funnel':

@@ -808,6 +808,24 @@
   transition: d var(--tc-duration) var(--tc-easing);
 }
 
+/* Slope chart: the lines out of `highlight` step back and keep their colors; the
+   line under the pointer is drawn again over the others, which fade. */
+.tc-slope-lines .tc-slope-muted {
+  opacity: var(--tc-slope-muted-opacity, 0.3);
+}
+
+.tc-end-labels .tc-slope-muted {
+  opacity: 0.6;
+}
+
+.tc-chart-slope:has(> .tc-hover-layer .tc-hover-line) .tc-slope-lines .tc-series {
+  opacity: var(--tc-fade-opacity);
+}
+
+.tc-hover-line {
+  transition: none;
+}
+
 /* Names beside the slices of a pie or donut (labels), each joined to its slice by a line. */
 .tc-slice-label-text {
   fill: var(--tc-text-color);
@@ -960,7 +978,8 @@
 }
 
 .tc-chart-line .tc-series-list,
-.tc-chart-area .tc-series-list {
+.tc-chart-area .tc-series-list,
+.tc-chart-slope .tc-series-list {
   animation: tc-reveal calc(var(--tc-duration) * 2) var(--tc-easing);
 }
 

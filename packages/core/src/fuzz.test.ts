@@ -22,6 +22,7 @@ import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
+import { slope } from './charts/slope.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
 import { waterfall } from './charts/waterfall.ts'
@@ -123,6 +124,7 @@ function randomConfig(): ChartConfig<object> {
     'scatter',
     'sparkline',
     'histogram',
+    'slope',
     'gauge',
     'heatmap',
     'calendar',
@@ -333,6 +335,15 @@ function randomConfig(): ChartConfig<object> {
         })),
       },
       y: maybe(0.3, { scale: 'log' as const }),
+    } as ChartConfig<object>
+  }
+  if (kind === 'slope') {
+    return {
+      type: slope,
+      ...base,
+      change: maybe(0.5, pick([true, { percent: true }])),
+      highlight: maybe(0.3, ['A0']),
+      data: { labels: labels.slice(0, 4), series: series(n, Math.min(len, 4)) },
     } as ChartConfig<object>
   }
   if (kind === 'histogram') {
