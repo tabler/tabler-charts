@@ -15,6 +15,7 @@ import {
 } from './cartesian.ts'
 import { cleanData, finite, isRecord, list, named, text } from './clean.ts'
 import { horizontalLayout } from './horizontal.ts'
+import type { Icon } from './icons.ts'
 import { groupAttrs, keyOf, legendItems, type Named } from './named.ts'
 
 /** A bin that is already counted: how many values lie from `from` up to `to`. */
@@ -34,6 +35,12 @@ export interface HistogramGroup {
   id?: string
   /** Any CSS color; by default the group takes a color of the palette. */
   color?: string
+  /**
+   * A small drawing beside the name (a logo, a flag): path data in a 24 × 24
+   * box, or `{ viewBox, paths }` with colors. Needs `@tabler/charts/icons` on
+   * the core.
+   */
+  icon?: Icon
   /** Extra classes on the group. */
   class?: ClassValue
   /** Start hidden (toggle it back from the legend). */

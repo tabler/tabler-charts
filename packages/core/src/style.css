@@ -781,6 +781,21 @@
   transition: transform var(--tc-duration) var(--tc-easing);
 }
 
+/* The icon beside a name (icon) moves with it. */
+.tc-end-label-icon {
+  color: var(--tc-text-color);
+  transition: transform var(--tc-duration) var(--tc-easing);
+}
+
+/* The name of a bump chart's line that stops early stands in the plot: other
+   lines may run behind it. */
+.tc-bump-name {
+  stroke: var(--tc-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
 .tc-end-label-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -978,6 +993,7 @@
 }
 
 .tc-chart-line .tc-series-list,
+.tc-chart-bump .tc-series-list,
 .tc-chart-area .tc-series-list,
 .tc-chart-slope .tc-series-list {
   animation: tc-reveal calc(var(--tc-duration) * 2) var(--tc-easing);
@@ -1054,6 +1070,7 @@
 /* Dots show as the line drawing in reaches them (--tc-at: their place along
    the plot), not before it. */
 .tc-chart-line .tc-series-list .tc-point,
+.tc-chart-bump .tc-series-list .tc-point,
 .tc-chart-area .tc-series-list .tc-point {
   animation-delay: calc(var(--tc-at, 0) * 2 * var(--tc-duration));
   animation-fill-mode: backwards;
@@ -1557,6 +1574,15 @@
   background: var(--tc-series-color);
 }
 
+.tc-icon {
+  flex: none;
+}
+
+.tc-tooltip-title .tc-icon {
+  margin-inline-end: 6px;
+  vertical-align: -0.25em;
+}
+
 .tc-tooltip-name {
   flex: 1;
   color: var(--tc-tooltip-muted);
@@ -1684,6 +1710,10 @@
   box-shadow: inset 0 0 0 1.5px var(--tc-series-color);
   border-radius: 50%;
   clip-path: none;
+}
+
+.tc-legend-item-hidden .tc-icon {
+  opacity: 0.4;
 }
 
 /* A line entry: a short line in the style of its series, its dot in the middle. */

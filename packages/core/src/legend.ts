@@ -1,4 +1,5 @@
-import type { SwatchShape } from './features.ts'
+import type { Icon } from './charts/icons.ts'
+import { feature, type SwatchShape } from './features.ts'
 import { type SwatchLine, swatch } from './swatch.ts'
 import { h, type VNode } from './vnode.ts'
 
@@ -11,6 +12,8 @@ export interface LegendItem {
   index: number
   /** Custom color overriding the slot. */
   color?: string
+  /** Drawn before the name (needs `@tabler/charts/icons` on the core). */
+  icon?: Icon
   /** Hidden by default (e.g. `series.hidden`). */
   hidden?: boolean
   /**
@@ -74,6 +77,7 @@ export function legendContent(
           'data-key': item.key,
         },
         swatch('legend', item.line),
+        item.icon && feature('icons').mark(item.icon),
         h('span', { class: 'tc-legend-name' }, item.name),
       )
     }),

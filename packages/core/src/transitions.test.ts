@@ -6,6 +6,7 @@ import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
 import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
+import { bump } from './charts/bump.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
@@ -265,7 +266,9 @@ const FAMILIES: Family[] = [
     states: SERIES_STATES,
     options: OPTION_STATES,
   },
-  { types: [heatmap, radar, slope] as ChartType<object>[], states: SERIES_STATES },
+  { types: [heatmap, radar, bump] as ChartType<object>[], states: SERIES_STATES },
+  // Apart from bump: its lines are curves and these are straight, so one cannot morph into the other.
+  { types: [slope] as ChartType<object>[], states: SERIES_STATES },
   { types: [pie, donut] as ChartType<object>[], states: PIE_STATES },
   { types: [gauge] as ChartType<object>[], states: GAUGE_STATES },
   { types: [radialBar] as ChartType<object>[], states: PIE_STATES },

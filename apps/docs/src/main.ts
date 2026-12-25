@@ -7,6 +7,7 @@ import { bootstrapDemo } from './demos/bootstrap.ts'
 import { boxplotDemo } from './demos/boxplot.ts'
 import { brushDemo } from './demos/brush.ts'
 import { bulletDemo } from './demos/bullet.ts'
+import { bumpDemo } from './demos/bump.ts'
 import { calendarDemo } from './demos/calendar.ts'
 import { candlestickDemo } from './demos/candlestick.ts'
 import { customType } from './demos/custom-type.ts'
@@ -64,6 +65,7 @@ const demos: Demo[] = [
   waterfallDemo,
   slopeDemo,
   histogramDemo,
+  bumpDemo,
   rangeBarDemo,
   radarDemo,
   sankeyDemo,

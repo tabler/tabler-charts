@@ -2,6 +2,7 @@ import type { ChartConfig, RenderContext } from './chart.ts'
 import type { annotationHead, annotationLayers, annotationValues } from './charts/annotations.ts'
 import type { dateLabels } from './charts/dates.ts'
 import type { endLabels } from './charts/end-labels.ts'
+import type { iconMark, iconRoom, iconsOf } from './charts/icons.ts'
 import type { logDomain, logTicks } from './charts/log-axis.ts'
 import type { patternFills } from './charts/patterns.ts'
 import type { markerClip, markerPath } from './charts/point-shapes.ts'
@@ -62,6 +63,11 @@ export interface Features {
   }
   /** Names and last values at the end of lines, behind `endLabels`. */
   'end-labels'?: typeof endLabels
+  /**
+   * Icons beside names, behind `icon` on a series, slice or ring: drawing one
+   * (`mark`), the room it takes before a name, and finding a tooltip row's.
+   */
+  icons?: { mark: typeof iconMark; room: typeof iconRoom; of: typeof iconsOf }
   /** Names beside the slices of a pie, behind its `labels`. */
   'slice-labels'?: typeof sliceLabels
   /** Pattern fills behind `patterns` (and forced colors, with `'auto'`). */

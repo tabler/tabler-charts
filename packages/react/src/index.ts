@@ -16,9 +16,11 @@ import {
   type BarOptions,
   type BoxplotOptions,
   type BulletOptions,
+  type BumpOptions,
   bar,
   boxplot,
   bullet,
+  bump,
   type CalendarOptions,
   type CandlestickOptions,
   calendar,
@@ -139,6 +141,10 @@ export const WaterfallChart: ChartComponent<WaterfallOptions> = /* @__PURE__ */ 
 export const HistogramChart: ChartComponent<HistogramOptions> = /* @__PURE__ */ chartComponent(
   histogram,
   'HistogramChart',
+)
+export const BumpChart: ChartComponent<BumpOptions> = /* @__PURE__ */ chartComponent(
+  bump,
+  'BumpChart',
 )
 export const SlopeChart: ChartComponent<SlopeOptions> = /* @__PURE__ */ chartComponent(
   slope,

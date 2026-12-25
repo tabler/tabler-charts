@@ -69,6 +69,7 @@ Chart types have their own entries (`@tabler/charts/line`, `/bar`, `/pie` …). 
 | `@tabler/charts/annotations` | `annotations` on line, area, bar, candlestick and range bar charts |
 | `@tabler/charts/end-labels` | `endLabels` on line and area charts: each line named at its end |
 | `@tabler/charts/trend` | `trend` on a series: the line of best fit, a moving average, the average or the median; and the functions that work them out |
+| `@tabler/charts/icons` | `icon` on series, slices and rings: a small drawing (a logo, a flag) beside each name |
 | `@tabler/charts/slice-labels` | `labels` on pie and donut charts: each slice named beside the chart |
 | `@tabler/charts/value-labels` | `valueLabels`: values written on the marks |
 | `@tabler/charts/point-shapes` | `shapes`: a point shape per series in line, radar and scatter charts |
@@ -100,6 +101,7 @@ A feature you use but did not import throws an error that names the import. Only
 | `waterfall` | `[{ name, value, total? }]`, in order | each bar starts where the one before ended: up (`--tc-up-color`) or down (`--tc-negative-color`) by its `value`; a `total` step is a bar from zero (`--tc-waterfall-total-color`), set to its `value` or showing the total so far; `connectors`, `radius`, `maxBarWidth`, `groupPadding`, `changeName`, `totalName`, `annotations` |
 | `slope` | `{ labels, series: [{ name, values }] }`, two labels as a rule | a straight line per series from its value at the first label to the last, with the values and the names at its ends (no value axis, and no legend unless `legend` is set); hovering picks a whole line; `change: true \| { percent, format, name }`, `highlight` (the names of the lines that matter; the others step back, `--tc-slope-muted-opacity`), `pointRadius`, `x` (`show`, `format`, `utc`, `reverse`), `y` (`min`, `max`, `scale`, `format`) |
 | `histogram` | `[12, 15, 21, …]` (values), `[{ from, to, value }]` (counted bins), or two groups `[{ name, values }]` | the values are sorted into bins side by side, one bar per bin as long as its count; two groups share the bins and stand back to back (a population pyramid with `orientation: 'horizontal'`), and make the legend; `bins` (about how many, or the edges themselves), `orientation`, `gap`, `radius`, `name`, `format` (the edges), `annotations`; `--tc-histogram-color` colors the bars without groups |
+| `bump` | `{ labels, series }` (the values to rank by) | the series are ranked at each label, and each one is a line through its ranks, the first at the top; equal values rank in the order of the series, a `null` has no rank; `ascending` (the lowest value first), `points`, `pointRadius`, `endLabels` (names at the ends of the lines, in place of the legend; on by default), `format` (the values in the tooltip and the table) |
 | `rangeBar` | `[{ name, from, to }]` (dates, or numbers) | `x: { type: 'time' }` for dates (`min`, `max`, `format`, `utc`), `radius`, `maxBarWidth`, `annotations` (`x`: a moment or a period, `y`: a row); ranges with the same `name` share a row |
 | `scatter` | `{ labels?, series: [{ name, points: [{ x, y, size?, label?, image? }] }] }` | `radius`, `size` (bubble radii), `imageSize`, `pointLabels`, `quadrants`; points with `size` are bubbles; a point with an `image` (a URL) is drawn as that image, such as a flag or a logo, fitted in a square of `imageSize` (24); `pointLabels: true` writes each point's `label` beside it where there is room; `quadrants: { x, y, labels: { left, right, top, bottom } }` splits the plot in four with two lines crossing at those values (in the middle with `true`) and writes the labels at the ends of the lines, styled with `.tc-quadrant-line`, `.tc-quadrant-label` and `--tc-quadrant-color`; with `labels` (or a text `x`) the x axis shows categories and each point stands at the label its `x` names |
 | `heatmap` | `{ labels, series }` (rows) | `min`, `max`, `ranges`, `colors` + `mid` (a scale of colors, `'diverging'` around zero), `colorBy: 'series'`, `levels` (shades in steps), `scale` (a "Less … More" scale below the grid), `x.position: 'top'`, `outlines` (`{ series, x }`: a line around a block of cells, colored by `--tc-outline-color`) |
@@ -262,6 +264,23 @@ For charts declared in markup or JSON, register the map under a name and pass th
 ```js
 new Chart('#el', { type: line, data, endLabels: true, legend: false })
 ```
+
+### Icons beside names
+
+`icon` on a series, slice or ring puts a small drawing (a logo, a flag) before its name in the legend, in the tooltip and in the names at the ends of the lines (`endLabels`, and every `bump` and `slope` chart). One color needs only the path data of the SVG, drawn in a 24 × 24 box in the color of the text; `{ viewBox, paths }` takes another box and paths with their own `fill`, `stroke` and `strokeWidth`.
+
+```js
+series: [
+  { name: 'Atlas', values, icon: 'M12 2 22 20H2Z' },
+  {
+    name: 'Beacon',
+    values: other,
+    icon: { viewBox: '0 0 32 32', paths: [{ d: 'M0 0H32V32H0Z', fill: '#f59f00' }, { d: 'M8 8H24V24H8Z', fill: '#fff' }] },
+  },
+]
+```
+
+An icon is as high as a line of text (1.25em) and as wide as its box asks for, up to four times that. It is data, not markup: an SVG file goes in as the `d` of its paths, so an icon from user data cannot bring in scripts or requests, and `exportSVG()` keeps it. The name still says who it is, so screen readers skip the icon. Names written on other charts (slice labels, sankey nodes, treemap tiles, category axes) have no icons. Style them with `.tc-icon`. On the core, `import '@tabler/charts/icons'` enables them.
 
 ### Trend lines
 

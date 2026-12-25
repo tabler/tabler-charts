@@ -2,6 +2,7 @@ import {
   area,
   bar,
   boxplot,
+  bump,
   Chart,
   type ChartConfig,
   type ChartType,
@@ -888,6 +889,23 @@ const ITEMS: Item[] = [
       name: 'Requests',
     },
   })),
+  {
+    title: 'Bump',
+    note: 'Four plans ranked by revenue: one stops, one comes in late and takes the lead. Each line is named where it ends.',
+    config: {
+      type: bump,
+      ...common,
+      data: {
+        labels: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'],
+        series: [
+          { name: 'Starter', values: [48, 44, 37, 29, null, null] },
+          { name: 'Team', values: [40, 52, 61, 66, 70, 74] },
+          { name: 'Business', values: [31, 39, 58, 72, 78, 83] },
+          { name: 'Enterprise', values: [null, null, 34, 69, 91, 118] },
+        ],
+      },
+    },
+  },
   {
     title: 'Slope',
     note: 'Two years side by side: a line per browser, with its share at both ends and the change after its name. Names of lines that end close together are moved apart.',

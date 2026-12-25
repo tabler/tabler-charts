@@ -6,6 +6,7 @@ import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
 import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
+import { bump } from './charts/bump.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
@@ -70,7 +71,7 @@ const series = (n: number, len: number) =>
     dash: maybe(0.1, 4),
   }))
 
-const cartesianTypes: ChartType<object>[] = [line, area, bar] as ChartType<object>[]
+const cartesianTypes: ChartType<object>[] = [line, area, bar, bump] as ChartType<object>[]
 /** Types that take a list of named parts, `{ name, value }`. */
 const pieTypes: ChartType<object>[] = [
   pie,
