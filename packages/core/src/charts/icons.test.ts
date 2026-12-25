@@ -16,6 +16,7 @@ import { bump } from './bump.ts'
 import { type Icon, iconMark, iconRoom } from './icons.ts'
 import { line } from './line.ts'
 import { donut } from './pie.ts'
+import { slope } from './slope.ts'
 
 const BOX = 'M0,0H24V24H0Z'
 const markup = (icon: unknown) => {
@@ -93,9 +94,11 @@ describe('icon', () => {
   test.each([
     ['line', { type: line, endLabels: true }],
     ['bump', { type: bump }],
+    ['slope', { type: slope }],
   ])('makes room before the names at the ends of a %s chart', (_, config) => {
     const bare = { ...data, series: data.series.map(({ icon: _, ...s }) => s) }
-    const texts = findByClass(build({ ...config, data }), 'tc-end-label-text')
+    // (The values before the lines of a slope chart have no name, and so no icon.)
+    const texts = findByClass(build({ ...config, data }), 'tc-end-label-text').slice(-2)
     const icons = findByClass(build({ ...config, data }), 'tc-end-label-icon')
     expect(icons).toHaveLength(1)
     // The names stay in one column, past the icon.
@@ -134,6 +137,21 @@ describe('icon', () => {
     flush()
     expect(el.querySelectorAll('.tc-tooltip .tc-icon')).toHaveLength(1)
     if (config.type !== donut) expect(exportSVG(chart as never)).toContain(BOX)
+    chart.destroy()
+  })
+
+  test('stands in the tooltip title of a slope chart, where the rows are moments', () => {
+    const el = document.createElement('div')
+    document.body.append(el)
+    const chart = new Chart(el, { ...size, type: slope, data })
+    flush()
+    el.querySelector('svg.tc-chart')?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
+    )
+    flush()
+    expect(el.querySelectorAll('.tc-tooltip-title .tc-icon')).toHaveLength(1)
+    expect(el.querySelectorAll('.tc-tooltip-item .tc-icon')).toHaveLength(0)
+    expect(exportSVG(chart as never)).toContain(BOX)
     chart.destroy()
   })
 

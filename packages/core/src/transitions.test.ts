@@ -23,6 +23,7 @@ import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
+import { slope } from './charts/slope.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
 import { waterfall } from './charts/waterfall.ts'
@@ -266,6 +267,8 @@ const FAMILIES: Family[] = [
     options: OPTION_STATES,
   },
   { types: [heatmap, radar, bump] as ChartType<object>[], states: SERIES_STATES },
+  // Apart from bump: its lines are curves and these are straight, so one cannot morph into the other.
+  { types: [slope] as ChartType<object>[], states: SERIES_STATES },
   { types: [pie, donut] as ChartType<object>[], states: PIE_STATES },
   { types: [gauge] as ChartType<object>[], states: GAUGE_STATES },
   { types: [radialBar] as ChartType<object>[], states: PIE_STATES },

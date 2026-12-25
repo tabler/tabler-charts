@@ -118,6 +118,8 @@ export type {
   ScatterSeries,
 } from './charts/scatter.ts'
 export { scatter } from './charts/scatter.ts'
+export type { SlopeChangeOptions, SlopeOptions, SlopeSeries } from './charts/slope.ts'
+export { slope } from './charts/slope.ts'
 export type { SparklineOptions } from './charts/sparkline.ts'
 export { sparkline } from './charts/sparkline.ts'
 export type { TreemapNode, TreemapOptions } from './charts/treemap.ts'

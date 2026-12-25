@@ -56,9 +56,11 @@ import {
   rangeBar,
   type SankeyOptions,
   type ScatterOptions,
+  type SlopeOptions,
   type SparklineOptions,
   sankey,
   scatter,
+  slope,
   sparkline,
   type TreemapOptions,
   treemap,
@@ -147,6 +149,10 @@ export const HistogramChart: ChartComponent<HistogramOptions> = /* @__PURE__ */ 
 export const BumpChart: ChartComponent<BumpOptions> = /* @__PURE__ */ chartComponent(
   bump,
   'BumpChart',
+)
+export const SlopeChart: ChartComponent<SlopeOptions> = /* @__PURE__ */ chartComponent(
+  slope,
+  'SlopeChart',
 )
 export const FunnelChart: ChartComponent<FunnelOptions> = /* @__PURE__ */ chartComponent(
   funnel,

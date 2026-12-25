@@ -34,7 +34,8 @@ export interface TooltipOptions {
 /**
  * Default tooltip content: the category title and one row per series
  * (`shape` gives their swatches the point shapes of their slots, `icon` draws
- * what stands before their names).
+ * what stands before their names). A hit on a whole line has one row per
+ * moment under the name of the line, so the icon stands in the title.
  */
 export function tooltipContent(
   hit: Hit,
@@ -42,10 +43,11 @@ export function tooltipContent(
   shape?: SwatchShape,
   icon?: (item: HitItem) => VNode | null,
 ): VNode {
+  const whole = hit.highlight?.kind === 'line' ? hit.items[0] : undefined
   const body: ChildInput = options.format
     ? options.format(hit)
     : [
-        hit.title && h('div', { class: 'tc-tooltip-title' }, hit.title),
+        hit.title && h('div', { class: 'tc-tooltip-title' }, whole && icon?.(whole), hit.title),
         hit.items.map((item) => {
           const row = (key: string | number, name: string, text: string, color?: string) =>
             h(
@@ -62,7 +64,7 @@ export function tooltipContent(
                 style: { '--tc-series-color': color, ...shape?.(item.seriesIndex) },
               },
               swatch('tooltip'),
-              key === item.seriesIndex && icon?.(item),
+              !whole && key === item.seriesIndex && icon?.(item),
               h('span', { class: 'tc-tooltip-name' }, name),
               h('span', { class: 'tc-tooltip-value' }, text),
             )

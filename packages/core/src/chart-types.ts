@@ -20,6 +20,7 @@ import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
+import { slope } from './charts/slope.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
 import { waterfall } from './charts/waterfall.ts'
@@ -55,4 +56,5 @@ export const types: Readonly<Record<string, ChartType<never>>> = {
   'radial-bar': radialBar,
   histogram,
   bump,
+  slope,
 } as Record<string, ChartType<never>>

@@ -25,6 +25,7 @@ import {
   rangeBar,
   sankey,
   scatter,
+  slope,
   sparkline,
   treemap,
   waterfall,
@@ -903,6 +904,25 @@ const ITEMS: Item[] = [
           { name: 'Enterprise', values: [null, null, 34, 69, 91, 118] },
         ],
       },
+    },
+  },
+  {
+    title: 'Slope',
+    note: 'Two years side by side: a line per browser, with its share at both ends and the change after its name. Names of lines that end close together are moved apart.',
+    config: {
+      type: slope,
+      ...common,
+      data: {
+        labels: ['2019', '2024'],
+        series: [
+          { name: 'Chrome', values: [58, 65] },
+          { name: 'Safari', values: [17, 19] },
+          { name: 'Firefox', values: [9, 3] },
+          { name: 'Edge', values: [4, 5] },
+        ],
+      },
+      y: { format: (value: number) => `${value}%` },
+      change: { format: (value: number) => `${value} pts` },
     },
   },
   seeded('Percentage bar', () => ({

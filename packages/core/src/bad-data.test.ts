@@ -23,6 +23,7 @@ import { radialBar } from './charts/radial-bar.ts'
 import { rangeBar } from './charts/range-bar.ts'
 import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
+import { slope } from './charts/slope.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
 import { waterfall } from './charts/waterfall.ts'
@@ -199,6 +200,17 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
             }
       return list(() => node(0))
     },
+  ],
+  [
+    'slope',
+    slope as ChartType<object>,
+    () =>
+      chance(0.1)
+        ? junk()
+        : {
+            labels: list(text),
+            series: list(() => ({ name: text(), values: chance(0.2) ? junk() : list(num) })),
+          },
   ],
   [
     'histogram',
@@ -475,6 +487,7 @@ test('numeric options that are not finite count as left out', () => {
     [bullet, [{ name: 'a', value: 3, target: 2 }], ['max', 'thickness', 'gap', 'radius']],
     [funnel, slices, ['radius']],
     [waterfall, slices, ['radius', 'maxBarWidth', 'groupPadding']],
+    [slope, { labels: ['a', 'b'], series: [{ name: 'A', values: [1, 2] }] }, ['pointRadius']],
     [histogram, [1, 2, 2, 3, 5], ['radius', 'gap', 'bins']],
     [
       scatter,

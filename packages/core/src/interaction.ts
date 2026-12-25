@@ -107,12 +107,20 @@ export interface HitCursor {
  *   every value; keyboard tooltips anchor on the value itself;
  * - `halo`: path data `d` drawn translated by `x` / `y` in the color of the
  *   hit's series (a ring around a pie slice); `under` draws it below the
- *   chart instead of above, so it never covers the labels.
+ *   chart instead of above, so it never covers the labels;
+ * - `line`: path data `d`, the whole line of the hit's series drawn again over
+ *   the others (which the stylesheet fades), and a dot on every value.
  */
 export type Highlight =
   | { kind: 'crosshair' }
   | { kind: 'band'; x: number; y: number; width: number; height: number }
   | { kind: 'spoke'; x1: number; y1: number; x2: number; y2: number }
+  | {
+      kind: 'line'
+      d: string
+      /** The clip path (`url(#…)`) that cuts the marks of the chart. */
+      clip?: string
+    }
   | {
       kind: 'halo'
       d: string

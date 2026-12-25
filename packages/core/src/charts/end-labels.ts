@@ -9,7 +9,7 @@ import { feature } from '../features.ts'
 import { formatDetail, formatNumber, type NumberFormat } from '../format.ts'
 import { estimateTextWidth, inSight, insets, LINE_HEIGHT, type Rect, round } from '../layout.ts'
 import type { Point } from '../shapes/path.ts'
-import { h, type VNode } from '../vnode.ts'
+import { type ClassValue, h, type VNode } from '../vnode.ts'
 import { type CartesianOptions, plottable, seriesAxes, seriesKey } from './cartesian.ts'
 import type { Icon } from './icons.ts'
 
@@ -36,9 +36,17 @@ export interface EndLabelText {
   /** The change (`change` option): its text and whether it is up, down or flat. */
   change?: { text: string; direction: 'up' | 'down' | 'flat' }
   /** The series' own color, if it has one. */
-  color?: string
+  color?: string | undefined
   /** Drawn before the name. */
   icon?: Icon
+  /** Extra classes on the label. */
+  class?: ClassValue
+}
+
+/** A label with its place: the point its line ends at, and how far down it is written. */
+export interface PlacedEndLabel extends EndLabelText {
+  point: readonly [number, number]
+  y: number
 }
 
 /** Format of the change: a share with at most one decimal. */
@@ -99,7 +107,7 @@ const iconColumn = (labels: readonly EndLabelText[], fontSize: number): number =
   )
 
 /** Width the labels need beside the plot, in pixels (0 without labels). */
-const endLabelRoom = (labels: readonly EndLabelText[], fontSize: number): number =>
+export const endLabelRoom = (labels: readonly EndLabelText[], fontSize: number): number =>
   labels.length
     ? Math.ceil(
         LEAD +
@@ -126,18 +134,12 @@ export function labelIcon(
   return h('g', { class: 'tc-end-label-icon', style }, mark)
 }
 
-/**
- * The labels layer: every label beside the `point` its line ends at, on the
- * left of the plot when the lines run that way (`left`). `overhang` is what
- * the marks take beyond the plot's edge.
- */
-function endLabelLayer(
+/** The labels that have a point, from top to bottom, moved apart so that none overlap. */
+export function placeEndLabels(
   labels: readonly (EndLabelText & { point: readonly [number, number] | null })[],
   area: Rect,
-  left: boolean,
   fontSize: number,
-  overhang: number,
-): VNode | null {
+): PlacedEndLabel[] {
   const step = Math.ceil(fontSize * LINE_HEIGHT)
   const placed = labels
     .flatMap((label) => (label.point ? { ...label, point: label.point } : []))
@@ -147,7 +149,6 @@ function endLabelLayer(
       const y = inSight(label.point[1], area.y, area.y + area.height).at
       return { ...label, point: [label.point[0], y] as const, y }
     })
-  if (!placed.length) return null
   // Top to bottom, each a line below the one before; then back up from the bottom of the plot.
   let floor = area.y
   for (const label of placed) {
@@ -159,13 +160,30 @@ function endLabelLayer(
     label.y = Math.min(label.y, ceiling)
     ceiling = label.y - step
   }
+  return placed
+}
+
+/**
+ * The labels layer: every label beside the `point` its line ends at, on the
+ * left of the plot when the lines run that way (`left`). `overhang` is what
+ * the marks take beyond the plot's edge.
+ */
+export function endLabelLayer(
+  placed: readonly PlacedEndLabel[],
+  area: Rect,
+  left: boolean,
+  fontSize: number,
+  overhang: number,
+  key = 'end-labels',
+): VNode | null {
+  if (!placed.length) return null
   const sign = left ? -1 : 1
   const edge = left ? area.x - overhang : area.x + area.width + overhang
   const at = edge + sign * LEAD
-  const room = iconColumn(labels, fontSize)
+  const room = iconColumn(placed, fontSize)
   return h(
     'g',
-    { key: 'end-labels', class: 'tc-end-labels', 'aria-hidden': 'true' },
+    { key, class: 'tc-end-labels', 'aria-hidden': 'true' },
     placed.map((label) => {
       const [px, py] = label.point
       const moved = Math.abs(label.y - py) > 1
@@ -178,7 +196,7 @@ function endLabelLayer(
         'g',
         {
           key: label.key,
-          class: ['tc-end-label', 'tc-series', `tc-series-${label.index + 1}`],
+          class: ['tc-end-label', 'tc-series', `tc-series-${label.index + 1}`, label.class],
           // A map, so values from data cannot inject CSS (see normalizeStyle).
           style: { '--tc-series-color': label.color },
         },
@@ -206,11 +224,17 @@ function endLabelLayer(
                     { class: 'tc-end-label-value', dx: change ? GAP : undefined },
                     label.value,
                   ),
-                h('tspan', { dx: label.value || change ? GAP : undefined }, label.name),
+                label.name &&
+                  h('tspan', { dx: label.value || change ? GAP : undefined }, label.name),
               ]
             : [
                 label.name,
-                label.value && h('tspan', { class: 'tc-end-label-value', dx: GAP }, label.value),
+                label.value &&
+                  h(
+                    'tspan',
+                    { class: 'tc-end-label-value', dx: label.name ? GAP : undefined },
+                    label.value,
+                  ),
                 change && h('tspan', { class: change[0], dx: GAP }, change[1]),
               ],
         ),
@@ -243,10 +267,14 @@ export function endLabels<O extends Options>(
     },
     layer: (points, area) =>
       endLabelLayer(
-        texts.map((label) => ({
-          ...label,
-          point: (points[label.index] ?? []).filter((p) => p != null).pop() ?? null,
-        })),
+        placeEndLabels(
+          texts.map((label) => ({
+            ...label,
+            point: (points[label.index] ?? []).filter((p) => p != null).pop() ?? null,
+          })),
+          area,
+          ctx.fontSize,
+        ),
         area,
         left,
         ctx.fontSize,
