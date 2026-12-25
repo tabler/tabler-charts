@@ -35,6 +35,7 @@ const CASES: Record<string, object[]> = {
   treemap: named,
   funnel: named,
   waterfall: named,
+  slope: many((n) => ({ labels: ['a', 'b'], series: [{ name: 'A', values: [1, n] }] })),
   histogram: [{ data: [1, 2] }, { data: [1, 2, 3, 4, 9] }],
   'percentage-bar': named,
   waffle: named,

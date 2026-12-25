@@ -33,6 +33,7 @@ import { reactDemo } from './demos/react.tsx'
 import { rtlDemo } from './demos/rtl.ts'
 import { sankeyDemo } from './demos/sankey.ts'
 import { scatterDemo } from './demos/scatter.ts'
+import { slopeDemo } from './demos/slope.ts'
 import { sparklineDemo } from './demos/sparkline.ts'
 import { syncDemo } from './demos/sync.ts'
 import { tablerDemo } from './demos/tabler.ts'
@@ -63,6 +64,7 @@ const demos: Demo[] = [
   treemapDemo,
   funnelDemo,
   waterfallDemo,
+  slopeDemo,
   histogramDemo,
   rangeBarDemo,
   radarDemo,

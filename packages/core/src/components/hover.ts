@@ -37,6 +37,22 @@ function halo(hit: Hit, mark: Extract<Highlight, { kind: 'halo' }>): VNode | und
   )
 }
 
+/** The line of the hit's series, drawn again over the others. */
+function seriesLine(hit: Hit, mark: Extract<Highlight, { kind: 'line' }>): VNode | undefined {
+  const item = hit.items[0]
+  if (!item) return undefined
+  return h(
+    'g',
+    { key: 'line' },
+    seriesGroup(
+      item.seriesIndex,
+      item.color,
+      h('path', { class: 'tc-line tc-hover-line', d: mark.d }),
+      mark.clip,
+    ),
+  )
+}
+
 /**
  * Hover marks drawn below the series: the band behind the hovered category
  * (bars), a crosshair through it (point charts; a spoke in radars), or a
@@ -62,7 +78,7 @@ export function hoverUnderlay(hit: Hit, crosshair = true): VNode {
           })
         : mark.kind === 'spoke'
           ? line(mark.x1, mark.y1, mark.x2, mark.y2)
-          : line(hit.x, area.y, hit.x, area.y + area.height),
+          : mark.kind === 'crosshair' && line(hit.x, area.y, hit.x, area.y + area.height),
   )
 }
 
@@ -83,28 +99,31 @@ export function hoverOverlay(
     { class: 'tc-hover', 'aria-hidden': 'true' },
     mark?.kind === 'halo'
       ? !mark.under && halo(hit, mark)
-      : points &&
-          mark?.kind !== 'band' &&
-          hit.items.map(
-            (item) =>
-              item.y !== null &&
-              !item.outside &&
-              seriesGroup(
-                item.seriesIndex,
-                item.color,
-                shape
-                  ? h('path', {
-                      class: 'tc-point tc-point-active tc-marker',
-                      d: shape(item.seriesIndex, item.x, item.y, radius),
-                    })
-                  : h('circle', {
-                      class: 'tc-point tc-point-active',
-                      cx: round(item.x),
-                      cy: round(item.y),
-                      r: radius,
-                    }),
-              ),
-          ),
+      : [
+          mark?.kind === 'line' && seriesLine(hit, mark),
+          points &&
+            mark?.kind !== 'band' &&
+            hit.items.map(
+              (item) =>
+                item.y !== null &&
+                !item.outside &&
+                seriesGroup(
+                  item.seriesIndex,
+                  item.color,
+                  shape
+                    ? h('path', {
+                        class: 'tc-point tc-point-active tc-marker',
+                        d: shape(item.seriesIndex, item.x, item.y, radius),
+                      })
+                    : h('circle', {
+                        class: 'tc-point tc-point-active',
+                        cx: round(item.x),
+                        cy: round(item.y),
+                        r: radius,
+                      }),
+                ),
+            ),
+        ],
   )
 }
 

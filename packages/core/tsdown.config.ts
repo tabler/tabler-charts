@@ -26,6 +26,7 @@ export default defineConfig({
     'src/radial-bar.ts',
     'src/histogram.ts',
     'src/waffle.ts',
+    'src/slope.ts',
     'src/range-bar.ts',
     'src/heatmap.ts',
     'src/calendar.ts',
