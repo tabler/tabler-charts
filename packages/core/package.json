@@ -244,6 +244,10 @@
       "import": "./dist/value-labels.js",
       "require": "./dist/value-labels.cjs"
     },
+    "./waffle": {
+      "import": "./dist/waffle.js",
+      "require": "./dist/waffle.cjs"
+    },
     "./waterfall": {
       "import": "./dist/waterfall.js",
       "require": "./dist/waterfall.cjs"

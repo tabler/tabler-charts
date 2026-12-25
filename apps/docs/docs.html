@@ -160,7 +160,7 @@ const chart = new Chart('#sales', {
             understands are type-checked with it.
           </p>
           <pre><code>import { area, bar, boxplot, calendar, candlestick, donut, funnel, gauge, heatmap,
-         line, map, parliament, percentageBar, bullet, pie, radar, radialBar, rangeBar, sankey, scatter, slope, sparkline, treemap, waterfall, histogram, bump } from '@tabler/charts'</code></pre>
+         line, map, parliament, percentageBar, bullet, pie, radar, radialBar, rangeBar, sankey, scatter, slope, sparkline, treemap, waterfall, histogram, waffle, bump } from '@tabler/charts'</code></pre>
           <div class="docs-table">
             <table>
               <thead><tr><th>Type</th><th>Data</th><th>Notable options</th></tr></thead>
@@ -174,6 +174,7 @@ const chart = new Chart('#sales', {
                 <tr><td><code>parliament</code></td><td><code>[{ name, seats }]</code></td><td><code>total</code> (vacant seats), <code>rows</code>, <code>angle</code> (<code>180</code> for a hemicycle), <code>innerRadius</code>, <code>center</code></td></tr>
                 <tr><td><code>treemap</code></td><td><code>[{ name, value }]</code>, or groups <code>[{ name, children }]</code></td><td><code>gap</code>, <code>radius</code>, <code>labels</code>, <code>format</code>, <code>colorBy: 'value'</code> (one hue, <code>--tc-heat-color</code>, lighter as the value drops) with <code>min</code>, <code>max</code>, <code>colors</code> + <code>mid</code>; <code>--tc-treemap-opacity</code> fades the tiles</td></tr>
                 <tr><td><code>percentageBar</code></td><td><code>[{ name, value }]</code></td><td><code>order: 'data' | 'size'</code>, <code>maxSlices</code> (the rest is grouped into <code>othersLabel</code>), <code>gap</code>, <code>radius</code>, <code>format</code>; a strip 16 px tall unless <code>height</code> is set</td></tr>
+                <tr><td><code>waffle</code></td><td><code>[{ name, value }]</code></td><td>a cell for each percent, filled row by row from the foot; <code>total</code> (more than the sum leaves empty cells), <code>unit</code> (what one cell counts), <code>columns</code>, <code>rows</code>, <code>gap</code>, <code>radius</code>, <code>maxSlices</code>, <code>format</code></td></tr>
                 <tr><td><code>bullet</code></td><td><code>value</code>, <code>{ name, value, target }</code> or a list of them</td><td><code>max</code>, <code>thickness</code>, <code>gap</code>, <code>radius</code>, <code>targetName</code>, <code>format</code>; as tall as its bars unless <code>height</code> is set</td></tr>
                 <tr><td><code>funnel</code></td><td><code>[{ name, value }]</code>, in the order of the process</td><td><code>labels</code>, <code>radius</code>, <code>format</code>; <code>--tc-funnel-color</code> is the color the stages shade towards</td></tr>
                 <tr><td><code>waterfall</code></td><td><code>[{ name, value, total? }]</code>, in order</td><td>each bar starts where the one before ended; a <code>total</code> step is a bar from zero; <code>connectors</code>, <code>radius</code>, <code>maxBarWidth</code>, <code>groupPadding</code>, <code>changeName</code>, <code>totalName</code>; <code>--tc-up-color</code>, <code>--tc-negative-color</code> and <code>--tc-waterfall-total-color</code> color the bars</td></tr>

@@ -33,6 +33,7 @@ import { scatter } from './charts/scatter.ts'
 import { slope } from './charts/slope.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waffle } from './charts/waffle.ts'
 import { waterfall } from './charts/waterfall.ts'
 import { Chart, type ChartConfig, chartToString } from './core.ts'
 import './decimate.ts'
@@ -93,6 +94,7 @@ const KINDS = [
   'waterfall',
   'radial-bar',
   'histogram',
+  'waffle',
   'bump',
   'slope',
 ] as const
@@ -254,6 +256,8 @@ function config(): ChartConfig<object> {
       } as never
     case 'histogram':
       return { type: histogram, ...common, data: parts().map((part) => part.value) } as never
+    case 'waffle':
+      return { type: waffle, ...common, data: parts() } as never
     case 'funnel':
       return { type: funnel, ...common, data: parts() } as never
     case 'range-bar':

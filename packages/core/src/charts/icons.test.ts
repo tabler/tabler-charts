@@ -17,6 +17,7 @@ import { type Icon, iconMark, iconRoom } from './icons.ts'
 import { line } from './line.ts'
 import { donut } from './pie.ts'
 import { slope } from './slope.ts'
+import { waffle } from './waffle.ts'
 
 const BOX = 'M0,0H24V24H0Z'
 const markup = (icon: unknown) => {
@@ -126,6 +127,7 @@ describe('icon', () => {
     ['line', { type: line, data }],
     ['bump', { type: bump, data }],
     ['donut', { type: donut, data: [{ name: 'One', value: 2, icon: BOX }] }],
+    ['waffle', { type: waffle, data: [{ name: 'One', value: 2, icon: BOX }] }],
   ])('shows in the tooltip of a %s chart, and in an export', (_, config) => {
     const el = document.createElement('div')
     document.body.append(el)
@@ -136,7 +138,8 @@ describe('icon', () => {
     )
     flush()
     expect(el.querySelectorAll('.tc-tooltip .tc-icon')).toHaveLength(1)
-    if (config.type !== donut) expect(exportSVG(chart as never)).toContain(BOX)
+    if (config.type !== donut && config.type !== waffle)
+      expect(exportSVG(chart as never)).toContain(BOX)
     chart.destroy()
   })
 

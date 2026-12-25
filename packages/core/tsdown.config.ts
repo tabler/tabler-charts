@@ -25,6 +25,7 @@ export default defineConfig({
     'src/waterfall.ts',
     'src/radial-bar.ts',
     'src/histogram.ts',
+    'src/waffle.ts',
     'src/bump.ts',
     'src/slope.ts',
     'src/range-bar.ts',

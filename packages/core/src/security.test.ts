@@ -29,6 +29,7 @@ import { sankey } from './charts/sankey.ts'
 import { scatter } from './charts/scatter.ts'
 import { slope } from './charts/slope.ts'
 import { treemap } from './charts/treemap.ts'
+import { waffle } from './charts/waffle.ts'
 import { world } from './maps/world.ts'
 import { flush } from './scheduler.ts'
 import { missingTypes } from './test-utils.ts'
@@ -107,6 +108,7 @@ const cases: [string, Record<string, unknown>][] = [
       colors: [EVIL, 'red', EVIL],
     },
   ],
+  ['waffle part', { type: waffle, data: [{ name: 'A', value: 4, color: EVIL }] }],
   ['funnel stage', { type: funnel, data: [{ name: 'A', value: 4, color: EVIL }] }],
   [
     'bump series',

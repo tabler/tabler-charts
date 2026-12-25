@@ -84,6 +84,7 @@ describe('built package', () => {
     const { bump } = await import('../dist/bump.js')
     const { slope } = await import('../dist/slope.js')
     const { histogram } = await import('../dist/histogram.js')
+    const { waffle } = await import('../dist/waffle.js')
     for (const type of [line, area, bar, bump])
       expect(chartToString({ type, data }, size)).toContain('tc-series-1')
     for (const type of [pie, donut]) {
@@ -131,6 +132,9 @@ describe('built package', () => {
     ).toContain('tc-boxplot-outlier')
     expect(chartToString({ type: radialBar, data: [{ name: 'A', value: 3 }] }, size)).toContain(
       'tc-radial-bar-arc',
+    )
+    expect(chartToString({ type: waffle, data: [{ name: 'A', value: 3 }] }, size)).toContain(
+      'tc-waffle-cell',
     )
     expect(chartToString({ type: slope, data }, size)).toContain('tc-slope-lines')
     expect(chartToString({ type: histogram, data: [1, 2, 2, 3] }, size)).toContain(

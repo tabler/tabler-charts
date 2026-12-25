@@ -26,6 +26,7 @@ import { scatter } from './charts/scatter.ts'
 import { slope } from './charts/slope.ts'
 import { sparkline } from './charts/sparkline.ts'
 import { treemap } from './charts/treemap.ts'
+import { waffle } from './charts/waffle.ts'
 import { waterfall } from './charts/waterfall.ts'
 import { chartToString } from './core.ts'
 import './annotations.ts'
@@ -251,6 +252,11 @@ const TYPES: [string, ChartType<object>, () => unknown][] = [
   [
     'percentage bar',
     percentageBar as ChartType<object>,
+    () => list(() => (chance(0.1) ? junk() : { name: text(), value: num(), color: color() })),
+  ],
+  [
+    'waffle',
+    waffle as ChartType<object>,
     () => list(() => (chance(0.1) ? junk() : { name: text(), value: num(), color: color() })),
   ],
   [
@@ -484,6 +490,7 @@ test('numeric options that are not finite count as left out', () => {
     ],
     [treemap, slices, ['gap', 'radius']],
     [percentageBar, slices, ['gap', 'radius', 'maxSlices']],
+    [waffle, slices, ['total', 'unit', 'columns', 'rows', 'gap', 'radius', 'maxSlices']],
     [bullet, [{ name: 'a', value: 3, target: 2 }], ['max', 'thickness', 'gap', 'radius']],
     [funnel, slices, ['radius']],
     [waterfall, slices, ['radius', 'maxBarWidth', 'groupPadding']],

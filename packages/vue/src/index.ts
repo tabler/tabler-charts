@@ -64,7 +64,9 @@ import {
   sparkline,
   type TreemapOptions,
   treemap,
+  type WaffleOptions,
   type WaterfallOptions,
+  waffle,
   waterfall,
 } from '@tabler/charts'
 import { type ChartComponent, chartComponent } from './chart.ts'
@@ -141,6 +143,10 @@ export const BulletChart: ChartComponent<BulletOptions> = /* @__PURE__ */ chartC
 export const WaterfallChart: ChartComponent<WaterfallOptions> = /* @__PURE__ */ chartComponent(
   waterfall,
   'WaterfallChart',
+)
+export const WaffleChart: ChartComponent<WaffleOptions> = /* @__PURE__ */ chartComponent(
+  waffle,
+  'WaffleChart',
 )
 export const HistogramChart: ChartComponent<HistogramOptions> = /* @__PURE__ */ chartComponent(
   histogram,
