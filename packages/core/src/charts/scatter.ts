@@ -118,9 +118,9 @@ export interface ScatterOptions {
   imageSize?: number
   /**
    * Write the `label` of each point beside it: below it, or above, or to a
-   * side where that place is taken. A label that would cover a point or
-   * another label, or reach out of the plot, is left out: the tooltip and
-   * the table still name the point. Defaults to `false`.
+   * side where that place is taken. A label that would cover a point,
+   * another label or a line of `quadrants`, or reach out of the plot, is left
+   * out: the tooltip and the table still name the point. Defaults to `false`.
    */
   pointLabels?: boolean
   /**
@@ -473,7 +473,7 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
         )
       : []
 
-  // Boxes of the text written in the plot: no two may overlap.
+  // Boxes of the text written in the plot, and of the quadrant lines: no name may overlap one.
   const names: Rect[] = []
   const lineHeight = fontSize * 1.2
   const right = area.x + area.width
@@ -527,6 +527,11 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
         d: `M${round(area.x)},${qy}H${round(right)}M${qx},${round(area.y)}V${round(bottom)}`,
       }),
       (['left', 'right', 'top', 'bottom'] as const).map(label),
+    )
+    // The lines are in the way of the points' names too: a name lies on neither.
+    names.push(
+      { x: area.x, y: qy - 1, width: area.width, height: 2 },
+      { x: qx - 1, y: area.y, width: 2, height: area.height },
     )
   }
   // The names of the points, each in the first free place around its point.

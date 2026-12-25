@@ -530,6 +530,24 @@ describe('scatter', () => {
       expect(cy).toBeCloseTo(((top as number) + (bottom as number)) / 2, 1)
     })
 
+    test('the name of a point lies on neither line', () => {
+      const points = [
+        { x: 0, y: 0 },
+        { x: 30, y: 55, label: 'Near' },
+        { x: 100, y: 100 },
+      ]
+      const config = { pointLabels: true, data: { series: [{ name: 'S', points }] } }
+      const labelY = (node: ReturnType<typeof render>) =>
+        Number(findByClass(node, 'tc-point-label')[0]?.attrs.y)
+      const at = interactionOf(config).hitIndex(1)?.highlight as { x: number; y: number }
+      // Under its point, the name would reach over the line across at 50.
+      expect(labelY(render(config))).toBeGreaterThan(at.y)
+      const split = render({ ...config, quadrants: { x: 70, y: 50 } })
+      const [, cy] = lines(split)
+      expect(cy).toBeGreaterThan(at.y)
+      expect(labelY(split)).toBeLessThan(at.y)
+    })
+
     test('the lines stand at their values, which the axes reach to', () => {
       const points = [
         { x: 10, y: 10, label: 'a' },
@@ -597,7 +615,7 @@ describe('scatter', () => {
     })
 
     test('a point label keeps clear of the label of a line', () => {
-      // A point where the lines cross at the top: the label of the line lies under it.
+      // A point on the line down, at the top: the label of the line lies beside it.
       const points = [
         { x: 5, y: 10, label: 'top' },
         { x: 0, y: 0 },
@@ -611,8 +629,9 @@ describe('scatter', () => {
         })
         return { x: Number(findByClass(node, 'tc-point-label')[0]?.attrs.x), cx: lines(node)[3] }
       }
+      // Under the point it would lie on the line down: it is after the line.
       const free = placed(true)
-      expect(free.x).toBe(free.cx)
+      expect(free.x).toBeGreaterThan(free.cx as number)
       // The label of the line is after the line: the name of the point moves before it.
       const beside = placed({ labels: { top: 'A long label of the line' } })
       expect(beside.x).toBeLessThan(beside.cx as number)
