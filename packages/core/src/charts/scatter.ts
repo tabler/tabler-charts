@@ -143,10 +143,16 @@ const LABEL_GAP = 3
 /** URLs an image may be loaded from: the web, the page itself, or a relative path (no other scheme). */
 const IMAGE_URL = /^(?:https?:|blob:|data:image\/|(?![a-z][a-z\d+.-]*:))/i
 
-/** The URL of a point's image without the space around it, or `undefined` when it is not one to load. */
+/**
+ * The URL of a point's image without the space around it, or `undefined` when
+ * it is not one to load. The scheme is read as a browser reads it, which drops
+ * tabs and line breaks from a URL: `java\nscript:` is a scheme too. A URL that
+ * starts with `//` stays allowed, as it leads to the web like `https:`.
+ */
 const imageUrl = (v: unknown): string | undefined => {
   const url = typeof v === 'string' ? v.trim() : ''
-  return url && IMAGE_URL.test(url) ? url : undefined
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what is removed
+  return url && IMAGE_URL.test(url.replace(/[\u0000-\u0020]/g, '')) ? url : undefined
 }
 
 const overlaps = (a: Rect, b: Rect): boolean =>

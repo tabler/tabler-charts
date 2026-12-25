@@ -428,6 +428,9 @@ describe('scatter', () => {
       const urls = [
         'javascript:alert(1)',
         ' javascript:alert(1)',
+        'java\nscript:alert(1)',
+        'java\tscript:alert(1)',
+        'j a v a s c r i p t:alert(1)',
         'data:text/html,<script>alert(1)</script>',
         'file:///etc/passwd',
         '',
@@ -437,7 +440,14 @@ describe('scatter', () => {
       const node = render({ data: { series: [{ name: 'A', points }] } as never })
       expect(findByClass(node, 'tc-point-image')).toHaveLength(0)
       expect(circles(node)).toHaveLength(urls.length)
-      const safe = ['https://example.com/a.png', 'HTTP://example.com/a.png', 'blob:x', 'a/b.svg']
+      const safe = [
+        'https://example.com/a.png',
+        'HTTP://example.com/a.png',
+        'blob:x',
+        'a/b.svg',
+        '//example.com/a.png',
+        'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>',
+      ]
       const kept = render({
         data: { series: [{ name: 'A', points: safe.map((image, x) => ({ x, y: x, image })) }] },
       })
