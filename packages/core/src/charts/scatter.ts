@@ -5,11 +5,11 @@ import { grid } from '../components/grid.ts'
 import { features } from '../features.ts'
 import { formatDetail, formatNumber } from '../format.ts'
 import type { Hit, HitItem, Interaction } from '../interaction.ts'
-import { type InsetsInput, inSight, round } from '../layout.ts'
+import { estimateTextWidth, type InsetsInput, inSight, type Rect, round } from '../layout.ts'
 import { extent } from '../scales/extent.ts'
 import type { LinearScale } from '../scales/linear.ts'
 import { circlePath } from '../shapes/circle.ts'
-import { type ClassValue, h } from '../vnode.ts'
+import { type ChildInput, type ClassValue, h } from '../vnode.ts'
 import {
   domainOf,
   markerShape,
@@ -33,8 +33,16 @@ export interface ScatterPoint {
   y: number
   /** Bubble size; the circle area is proportional to it. */
   size?: number
-  /** Name shown in the tooltip and table (e.g. a country). */
+  /** Name shown in the tooltip and table (e.g. a country); with `pointLabels`, written beside the point. */
   label?: string
+  /**
+   * An image drawn at the point in place of its dot (a flag, a logo): its
+   * URL, fitted whole in a square of `imageSize`, or as large as the bubble
+   * when the point has a `size`. An `http(s):`, `blob:` or `data:image/` URL,
+   * or a relative one; any other is ignored and the point stays a dot. Only
+   * images in `data:` URLs are kept in an exported picture of the chart.
+   */
+  image?: string
 }
 
 export interface ScatterSeries {
@@ -79,6 +87,20 @@ export interface ScatterData {
   series: readonly ScatterSeries[]
 }
 
+/** The plot of a scatter chart split in four (see `ScatterOptions.quadrants`). */
+export interface ScatterQuadrants {
+  /** The value on the x axis the vertical line stands at. Defaults to the middle of the plot (as it does over categories). */
+  x?: number
+  /** The value on the y axis the horizontal line stands at. Defaults to the middle of the plot. */
+  y?: number
+  /**
+   * Text at the ends of the lines, saying what each direction means:
+   * `left` and `right` under the ends of the line across the plot (the sides
+   * swap with `rtl`), `top` and `bottom` beside the ends of the line down it.
+   */
+  labels?: { left?: string; right?: string; top?: string; bottom?: string }
+}
+
 export interface ScatterOptions {
   data: ScatterData
   /**
@@ -92,6 +114,22 @@ export interface ScatterOptions {
   radius?: number
   /** Radius range for bubbles (points with `size`). Defaults to `{ min: 4, max: 24 }`. */
   size?: { min?: number; max?: number }
+  /** Side of the square a point's `image` is fitted in, in pixels. Defaults to `24`. */
+  imageSize?: number
+  /**
+   * Write the `label` of each point beside it: below it, or above, or to a
+   * side where that place is taken. A label that would cover a point,
+   * another label or a line of `quadrants`, or reach out of the plot, is left
+   * out: the tooltip and the table still name the point. Defaults to `false`.
+   */
+  pointLabels?: boolean
+  /**
+   * Split the plot in four: a line across it and a line down it, crossing
+   * at a value of each axis (`x`, `y`) or in the middle of the plot (`true`),
+   * and text at the ends of the lines (`labels`). The axes reach to the
+   * values the lines stand at.
+   */
+  quadrants?: boolean | ScatterQuadrants
   /** Extra space around the plot area, in pixels. */
   padding?: InsetsInput
 }
@@ -99,8 +137,31 @@ export interface ScatterOptions {
 /** Pointer distance (in pixels, beyond the radius) that still hits a point. */
 const HIT_RADIUS = 24
 
+/** Space between a point and its label. */
+const LABEL_GAP = 3
+
+/** URLs an image may be loaded from: the web, the page itself, or a relative path (no other scheme). */
+const IMAGE_URL = /^(?:https?:|blob:|data:image\/|(?![a-z][a-z\d+.-]*:))/i
+
+/**
+ * The URL of a point's image without the space around it, or `undefined` when
+ * it is not one to load. The scheme is read as a browser reads it, which drops
+ * tabs and line breaks from a URL: `java\nscript:` is a scheme too. A URL that
+ * starts with `//` stays allowed, as it leads to the web like `https:`.
+ */
+const imageUrl = (v: unknown): string | undefined => {
+  const url = typeof v === 'string' ? v.trim() : ''
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what is removed
+  return url && IMAGE_URL.test(url.replace(/[\u0000-\u0020]/g, '')) ? url : undefined
+}
+
+const overlaps = (a: Rect, b: Rect): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
 interface Placed {
   seriesIndex: number
+  /** The place of the point among the drawn points of its series. */
+  index: number
   point: ScatterPoint
   cx: number
   cy: number
@@ -154,6 +215,7 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
   const xOptions = options.x ?? {}
   const yOptions = options.y ?? {}
   const radius = options.radius ?? 4
+  const imageSize = options.imageSize ?? 24
   // Only points that can be plotted on both axes are drawn (a log axis has no zero).
   const all = options.points.map((points) =>
     points.filter(
@@ -172,19 +234,35 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
     size != null && size > 0 && maxSize > 0
       ? rMin + (rMax - rMin) * Math.sqrt(size / maxSize)
       : radius
-  const overhang = Math.max(radius, sizes.length ? rMax : 0) + 2
+  // An image without a size takes its square, as a dot takes `radius`.
+  const radiusOf = (p: ScatterPoint) =>
+    p.image && sizeOf(p) === undefined ? imageSize / 2 : bubble(sizeOf(p))
+  const largest = Math.max(
+    radius,
+    sizes.length ? rMax : 0,
+    shown.some((p) => p.image) ? imageSize / 2 : 0,
+  )
+  const overhang = largest + 2
 
   const countY = tickCount(yOptions, Math.max(2, Math.round(height / 60)))
   const countX = tickCount(xOptions, Math.max(2, Math.round(width / 80)))
   // With all its series hidden, the chart keeps its axes instead of jumping to 0…1.
   const spanned = visible.length ? shown : all.flat()
-  const xDomain = domainOf(labels ? [] : spanned.map((p) => p.x as number), xOptions, false, countX)
-  const yDomain = domainOf(
-    spanned.map((p) => p.y),
-    yOptions,
+  // Where the quadrant lines stand, when they are at values the axes can show.
+  const quadrants = options.quadrants === true ? {} : options.quadrants || null
+  const crossing = (value: unknown, axis: ValueAxisOptions): number[] => {
+    const v = quadrants && finite(value)
+    return typeof v === 'number' && plottable(v, axis) ? [v] : []
+  }
+  const crossX = labels ? [] : crossing(quadrants?.x, xOptions)
+  const crossY = crossing(quadrants?.y, yOptions)
+  const xDomain = domainOf(
+    labels ? [] : [...spanned.map((p) => p.x as number), ...crossX],
+    xOptions,
     false,
-    countY,
+    countX,
   )
+  const yDomain = domainOf([...spanned.map((p) => p.y), ...crossY], yOptions, false, countY)
 
   const showX = xOptions.show !== false
   const showY = yOptions.show !== false
@@ -234,14 +312,16 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
   const placed: Placed[] = []
   all.forEach((points, seriesIndex) => {
     if (isHidden(seriesIndex)) return
-    for (const point of points)
+    points.forEach((point, index) => {
       placed.push({
         seriesIndex,
+        index,
         point,
         cx: x(point.x),
         cy: y(point.y),
-        r: bubble(sizeOf(point)),
+        r: radiusOf(point),
       })
+    })
   })
   placed.sort((a, b) => a.cx - b.cx)
 
@@ -289,7 +369,7 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
       // Binary search the first point within reach on x, then scan the window.
       let lo = 0
       let hi = placed.length
-      const reach = HIT_RADIUS + Math.max(radius, rMax)
+      const reach = HIT_RADIUS + Math.max(largest, rMax)
       while (lo < hi) {
         const mid = (lo + hi) >> 1
         if ((placed[mid] as Placed).cx < px - reach) lo = mid + 1
@@ -349,20 +429,28 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
         // commands while the point count does, so new data morphs. Bubbles
         // stay circles: each is see-through over the others.
         dotsPath(
-          (all[seriesIndex] ?? []).filter((p) => sizeOf(p) === undefined),
+          (all[seriesIndex] ?? []).filter((p) => sizeOf(p) === undefined && !p.image),
           seriesIndex,
         ),
-        all[seriesIndex]?.map(
-          (point, i) =>
-            sizeOf(point) !== undefined &&
-            h('circle', {
+        all[seriesIndex]?.map((point, i) => {
+          const r = round(radiusOf(point))
+          const cx = round(x(point.x))
+          const cy = round(y(point.y))
+          if (point.image)
+            return h('image', {
               key: i,
-              class: 'tc-point tc-bubble',
-              cx: round(x(point.x)),
-              cy: round(y(point.y)),
-              r: round(bubble(sizeOf(point))),
-            }),
-        ),
+              class: 'tc-point tc-point-image',
+              href: point.image,
+              x: round(cx - r),
+              y: round(cy - r),
+              width: 2 * r,
+              height: 2 * r,
+            })
+          return (
+            sizeOf(point) !== undefined &&
+            h('circle', { key: i, class: 'tc-point tc-bubble', cx, cy, r })
+          )
+        }),
       ),
   )
 
@@ -385,9 +473,131 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
         )
       : []
 
+  // Boxes of the text written in the plot, and of the quadrant lines: no name may overlap one.
+  const names: Rect[] = []
+  const lineHeight = fontSize * 1.2
+  const right = area.x + area.width
+  const bottom = area.y + area.height
+  let quarters: ChildInput = null
+  if (quadrants) {
+    const qx = round(crossX.length ? x(crossX[0] as number) : area.x + area.width / 2)
+    const qy = round(crossY.length ? y(crossY[0] as number) : area.y + area.height / 2)
+    const ends = isRecord(quadrants.labels) ? quadrants.labels : {}
+    // A label beside the end of a line: under the line across (over it at the
+    // bottom of the plot), after the line down (before it at the end of the plot).
+    const label = (side: 'left' | 'right' | 'top' | 'bottom') => {
+      // (with `rtl` the chart is mirrored, and so are the sides)
+      const mirrored = { left: 'right', right: 'left', top: 'top', bottom: 'bottom' } as const
+      const name = text(ends[ctx.rtl ? mirrored[side] : side])
+      if (!name) return null
+      const w = estimateTextWidth(name, fontSize)
+      const across = side === 'left' || side === 'right'
+      let end: boolean
+      let tx: number
+      let cy: number
+      if (across) {
+        end = side === 'right'
+        tx = end ? right - LABEL_GAP : area.x + LABEL_GAP
+        const below = qy + LABEL_GAP + lineHeight
+        cy = below <= bottom ? below - lineHeight / 2 : qy - LABEL_GAP - lineHeight / 2
+      } else {
+        end = qx + 2 * LABEL_GAP + w > right
+        tx = qx + (end ? -2 : 2) * LABEL_GAP
+        cy = side === 'top' ? area.y + lineHeight / 2 : bottom - lineHeight / 2
+      }
+      names.push({ x: end ? tx - w : tx, y: cy - lineHeight / 2, width: w, height: lineHeight })
+      return h(
+        'text',
+        {
+          key: side,
+          class: ['tc-quadrant-label', `tc-quadrant-label-${side}`],
+          x: round(tx),
+          y: round(cy),
+          'text-anchor': end ? 'end' : 'start',
+          dy: '0.35em',
+        },
+        name,
+      )
+    }
+    quarters = h(
+      'g',
+      { key: 'quadrants', class: 'tc-quadrants' },
+      h('path', {
+        class: 'tc-quadrant-line',
+        d: `M${round(area.x)},${qy}H${round(right)}M${qx},${round(area.y)}V${round(bottom)}`,
+      }),
+      (['left', 'right', 'top', 'bottom'] as const).map(label),
+    )
+    // The lines are in the way of the points' names too: a name lies on neither.
+    names.push(
+      { x: area.x, y: qy - 1, width: area.width, height: 2 },
+      { x: qx - 1, y: area.y, width: 2, height: area.height },
+    )
+  }
+  // The names of the points, each in the first free place around its point.
+  const pointLabels =
+    options.pointLabels &&
+    placed.map((p, i) => {
+      const name = p.point.label
+      if (!name) return null
+      const w = estimateTextWidth(name, fontSize)
+      const away = p.r + LABEL_GAP
+      // A label at the plot's edge moves in along it, staying clear of its own point.
+      const within = (v: number, from: number, length: number, room: number) =>
+        Math.max(from + room / 2, Math.min(v, from + length - room / 2))
+      const cx = within(p.cx, area.x, area.width, w)
+      const cy = within(p.cy, area.y, area.height, lineHeight)
+      const spots: [number, number][] = [
+        [cx, p.cy + away + lineHeight / 2],
+        [cx, p.cy - away - lineHeight / 2],
+        [p.cx + away + w / 2, cy],
+        [p.cx - away - w / 2, cy],
+      ]
+      const spot = spots.find(([cx, cy]) => {
+        const box = { x: cx - w / 2, y: cy - lineHeight / 2, width: w, height: lineHeight }
+        if (
+          box.x < area.x ||
+          box.x + w > right ||
+          box.y < area.y ||
+          box.y + lineHeight > bottom ||
+          names.some((other) => overlaps(other, box))
+        )
+          return false
+        // The points are in x order: only those within reach on x can lie under the label.
+        const covers = (step: number) => {
+          for (let j = i + step; placed[j]; j += step) {
+            const o = placed[j] as Placed
+            if (Math.abs(o.cx - cx) > w / 2 + largest) break
+            if (overlaps(box, { x: o.cx - o.r, y: o.cy - o.r, width: 2 * o.r, height: 2 * o.r }))
+              return true
+          }
+          return false
+        }
+        if (covers(-1) || covers(1)) return false
+        names.push(box)
+        return true
+      })
+      return (
+        spot &&
+        h(
+          'text',
+          {
+            key: `${p.seriesIndex}-${p.index}`,
+            class: 'tc-point-label',
+            x: round(spot[0]),
+            y: round(spot[1]),
+            'text-anchor': 'middle',
+            dy: '0.35em',
+          },
+          name,
+        )
+      )
+    })
+
   const content = [
     h('defs', null, clip.def),
     background,
+    quarters,
     h(
       'g',
       { key: 'series', class: 'tc-series-list', 'clip-path': clip.url },
@@ -398,6 +608,8 @@ function renderScatter(options: ScatterModel, ctx: RenderContext) {
     showX && axis({ position: 'bottom', ticks: xTicks, area }),
     !!yOptions.title && axisTitle(side, showY ? yTicks : [], area, yOptions.title, fontSize),
     !!xOptions.title && axisTitle('bottom', showX ? xTicks : [], area, xOptions.title, fontSize),
+    pointLabels &&
+      h('g', { key: 'point-labels', class: 'tc-point-labels', 'aria-hidden': 'true' }, pointLabels),
   ]
   return { content, interaction }
 }
@@ -460,6 +672,7 @@ export const scatter: ChartType<ScatterOptions, ScatterModel> = {
         y: finite(p.y),
         size: finite(p.size) ?? undefined,
         label: p.label == null ? undefined : text(p.label),
+        image: imageUrl(p.image),
       })).filter((p) => p.x !== null && p.y !== null),
     })),
   })),
