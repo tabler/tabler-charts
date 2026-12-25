@@ -141,7 +141,7 @@ const chart = new Chart('#sales', {
           </p>
           <p>
             Other types have the shape of their data: a pie or donut takes
-            <code>[{ name, value }]</code>, a scatter takes series of <code>{ x, y, size? }</code> points,
+            <code>[{ name, value }]</code>, a scatter takes series of <code>{ x, y, size?, label?, image? }</code> points,
             a calendar takes <code>[{ date, value }]</code>, a candlestick
             <code>[{ x, open, high, low, close }]</code>, a sparkline a plain <code>number[]</code>
             and a gauge a number.
@@ -181,7 +181,7 @@ const chart = new Chart('#sales', {
                 <tr><td><code>rangeBar</code></td><td><code>[{ name, from, to }]</code> (dates, or numbers)</td><td><code>x: { type: 'time' }</code> for dates, <code>radius</code>, <code>maxBarWidth</code>, <code>annotations</code>; ranges with the same <code>name</code> share a row</td></tr>
                 <tr><td><code>radar</code></td><td><code>{ labels, series }</code></td><td><code>grid: 'polygon' | 'circle'</code>, <code>fill</code>, <code>points</code> (also per series); <code>--tc-radar-ring-fill</code> shades the rings</td></tr>
                 <tr><td><code>sankey</code></td><td><code>{ nodes?, links: [{ from, to, value }] }</code></td><td><code>nodeWidth</code>, <code>nodePadding</code>, <code>align: 'justify' | 'left'</code>, <code>format</code>; nodes with a <code>color</code> make the legend</td></tr>
-                <tr><td><code>scatter</code></td><td><code>{ labels?, series: [{ name, points }] }</code></td><td><code>radius</code>, <code>size</code>; points with <code>size</code> are bubbles; with <code>labels</code> the x axis shows categories and a point's <code>x</code> names its label</td></tr>
+                <tr><td><code>scatter</code></td><td><code>{ labels?, series: [{ name, points }] }</code></td><td><code>radius</code>, <code>size</code>, <code>imageSize</code>, <code>pointLabels</code>, <code>quadrants</code>; points with <code>size</code> are bubbles; a point with an <code>image</code> is drawn as that image (a flag, a logo); <code>pointLabels</code> writes each point's <code>label</code> beside it; <code>quadrants</code> splits the plot in four with two lines crossing at a value of each axis, with labels at the ends of the lines; with <code>labels</code> the x axis shows categories and a point's <code>x</code> names its label</td></tr>
                 <tr><td><code>heatmap</code></td><td><code>{ labels, series }</code> (rows)</td><td><code>min</code>, <code>max</code>, <code>ranges</code>, <code>colors</code>, <code>levels</code> (shades in steps), <code>scale</code> (a “Less … More” scale below the grid), <code>x.position: 'top'</code>, <code>outlines</code> (<code>{ series, x }</code>: a line around a block of cells; <code>--tc-outline-color</code>)</td></tr>
                 <tr><td><code>calendar</code></td><td><code>[{ date, value }]</code></td><td><code>weeks</code>, <code>from</code>, <code>to</code>, <code>weekStart</code>, <code>levels</code>, <code>colors</code> (<code>'diverging'</code>)</td></tr>
                 <tr><td><code>map</code></td><td><code>{ PL: 80, DE: 45 }</code> (a value per region code)</td><td><code>map</code> (a map file, e.g. <code>world</code> from <code>@tabler/charts/maps/world</code>), <code>min</code>, <code>max</code>, <code>colors</code>, <code>markers</code>, <code>lines</code>, <code>scale</code>, <code>zoom</code>, <code>select</code></td></tr>
