@@ -41,6 +41,8 @@ export type { BoxplotGroup, BoxplotOptions } from './charts/boxplot.ts'
 export { boxplot } from './charts/boxplot.ts'
 export type { BulletBar, BulletOptions } from './charts/bullet.ts'
 export { bullet } from './charts/bullet.ts'
+export type { BumpOptions, BumpSeries } from './charts/bump.ts'
+export { bump } from './charts/bump.ts'
 export type {
   CalendarData,
   CalendarEntry,
@@ -73,6 +75,7 @@ export type { HeatmapOptions, HeatmapRange } from './charts/heatmap.ts'
 export { heatmap } from './charts/heatmap.ts'
 export type { HistogramBin, HistogramGroup, HistogramOptions } from './charts/histogram.ts'
 export { histogram } from './charts/histogram.ts'
+export type { Icon, IconPath, IconShape } from './charts/icons.ts'
 export type { LineOptions } from './charts/line.ts'
 export { line } from './charts/line.ts'
 export type {

@@ -22,6 +22,7 @@ import { numberCell } from './cell.ts'
 import { finite } from './clean.ts'
 import { categoryLabels } from './dates.ts'
 import { axisFrame } from './frame.ts'
+import type { Icon } from './icons.ts'
 import { toMs } from './moment.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 import type { TrendInput, TrendOptions } from './trend.ts'
@@ -63,6 +64,12 @@ export interface Series {
    * Values that could inject CSS (`;`, quotes, `url()` …) are ignored, so colors from user data are safe.
    */
   color?: string
+  /**
+   * A small drawing beside the name (a logo, a flag): path data in a 24 × 24
+   * box, or `{ viewBox, paths }` with colors. Needs `@tabler/charts/icons` on
+   * the core.
+   */
+  icon?: Icon
   /**
    * Dashed line: dash and gap length in pixels, or a full `stroke-dasharray`
    * such as `'6 3'`. Sets `--tc-series-dash` on the series group; values

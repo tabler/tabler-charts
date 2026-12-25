@@ -36,7 +36,7 @@ import { legendItems } from './named.ts'
 /** One line of a slope chart, with a value per label. `null` values are gaps. */
 export type SlopeSeries = Pick<
   Series,
-  'name' | 'values' | 'id' | 'color' | 'dash' | 'width' | 'class' | 'hidden'
+  'name' | 'values' | 'id' | 'color' | 'icon' | 'dash' | 'width' | 'class' | 'hidden'
 >
 
 export interface SlopeChangeOptions {
@@ -124,16 +124,19 @@ function asCartesian({ data, x, y, padding }: SlopeOptions): CartesianOptions {
     data: {
       ...(data.labels ? { labels: data.labels } : {}),
       // (Only what a slope chart knows: no second axis, no trend lines.)
-      series: data.series.map(({ name, values, id, color, dash, width, class: cls, hidden }) => ({
-        name,
-        values,
-        ...(id === undefined ? {} : { id }),
-        ...(color === undefined ? {} : { color }),
-        ...(dash === undefined ? {} : { dash }),
-        ...(width === undefined ? {} : { width }),
-        ...(hidden === undefined ? {} : { hidden }),
-        class: cls,
-      })),
+      series: data.series.map(
+        ({ name, values, id, color, icon, dash, width, class: cls, hidden }) => ({
+          name,
+          values,
+          ...(id === undefined ? {} : { id }),
+          ...(color === undefined ? {} : { color }),
+          ...(icon === undefined ? {} : { icon }),
+          ...(dash === undefined ? {} : { dash }),
+          ...(width === undefined ? {} : { width }),
+          ...(hidden === undefined ? {} : { hidden }),
+          class: cls,
+        }),
+      ),
     },
     x: { ...x, grid: true },
     y: { ...y, show: false, grid: false, nice: false },
@@ -181,6 +184,7 @@ function renderSlope(options: SlopeOptions, ctx: RenderContext): RenderResult {
     const last = s.values.filter((v): v is number => plottable(v, options.y)).pop() as number
     const first = s.values[0]
     const end: EndLabelText = { ...base, name: s.name, value: write(last) }
+    if (s.icon) end.icon = s.icon
     if (change) end.change = { text: change.label, direction: change.direction }
     const start: EndLabelText | null = plottable(first, options.y)
       ? { ...base, name: '', value: write(first) }
@@ -341,8 +345,8 @@ function renderSlope(options: SlopeOptions, ctx: RenderContext): RenderResult {
       ),
     ),
     layout.foreground,
-    endLabelLayer(startLabels, area, !reverse, overhang, 'start-labels'),
-    endLabelLayer(endLabels, area, reverse, overhang),
+    endLabelLayer(startLabels, area, !reverse, fontSize, overhang, 'start-labels'),
+    endLabelLayer(endLabels, area, reverse, fontSize, overhang),
   ]
   return { content, interaction }
 }

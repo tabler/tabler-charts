@@ -1,5 +1,5 @@
 import type { SwatchShape } from './features.ts'
-import type { Hit } from './interaction.ts'
+import type { Hit, HitItem } from './interaction.ts'
 import { swatch } from './swatch.ts'
 import { type ChildInput, h, type VNode } from './vnode.ts'
 
@@ -33,13 +33,21 @@ export interface TooltipOptions {
 
 /**
  * Default tooltip content: the category title and one row per series
- * (`shape` gives their swatches the point shapes of their slots).
+ * (`shape` gives their swatches the point shapes of their slots, `icon` draws
+ * what stands before their names). A hit on a whole line has one row per
+ * moment under the name of the line, so the icon stands in the title.
  */
-export function tooltipContent(hit: Hit, options: TooltipOptions = {}, shape?: SwatchShape): VNode {
+export function tooltipContent(
+  hit: Hit,
+  options: TooltipOptions = {},
+  shape?: SwatchShape,
+  icon?: (item: HitItem) => VNode | null,
+): VNode {
+  const whole = hit.highlight?.kind === 'line' ? hit.items[0] : undefined
   const body: ChildInput = options.format
     ? options.format(hit)
     : [
-        hit.title && h('div', { class: 'tc-tooltip-title' }, hit.title),
+        hit.title && h('div', { class: 'tc-tooltip-title' }, whole && icon?.(whole), hit.title),
         hit.items.map((item) => {
           const row = (key: string | number, name: string, text: string, color?: string) =>
             h(
@@ -56,6 +64,7 @@ export function tooltipContent(hit: Hit, options: TooltipOptions = {}, shape?: S
                 style: { '--tc-series-color': color, ...shape?.(item.seriesIndex) },
               },
               swatch('tooltip'),
+              !whole && key === item.seriesIndex && icon?.(item),
               h('span', { class: 'tc-tooltip-name' }, name),
               h('span', { class: 'tc-tooltip-value' }, text),
             )

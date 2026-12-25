@@ -5,11 +5,13 @@
  * its point, so a chart reads without its legend.
  */
 import type { RenderContext } from '../chart.ts'
+import { feature } from '../features.ts'
 import { formatDetail, formatNumber, type NumberFormat } from '../format.ts'
 import { estimateTextWidth, inSight, insets, LINE_HEIGHT, type Rect, round } from '../layout.ts'
 import type { Point } from '../shapes/path.ts'
 import { type ClassValue, h, type VNode } from '../vnode.ts'
 import { type CartesianOptions, plottable, seriesAxes, seriesKey } from './cartesian.ts'
+import type { Icon } from './icons.ts'
 
 export interface EndLabelOptions {
   /** Format of the values. Defaults to the format of the series' value axis. */
@@ -35,6 +37,8 @@ export interface EndLabelText {
   change?: { text: string; direction: 'up' | 'down' | 'flat' }
   /** The series' own color, if it has one. */
   color?: string | undefined
+  /** Drawn before the name. */
+  icon?: Icon
   /** Extra classes on the label. */
   class?: ClassValue
 }
@@ -75,6 +79,7 @@ function endLabelTexts(
       value: own.value === false ? '' : format(last),
       color: series.color,
     }
+    if (series.icon) text.icon = series.icon
     const base = own.change === 'previous' ? values[values.length - 2] : values[0]
     if (percent && values.length > 1 && base) {
       const share = percent(Math.abs((last - base) / base))
@@ -94,9 +99,40 @@ const width = (label: EndLabelText, fontSize: number): number => {
   return estimateTextWidth(label.name, fontSize) + bold(label.value) + bold(label.change?.text)
 }
 
+/** Room the widest icon takes: all names start after it, so they stay in one column. */
+const iconColumn = (labels: readonly EndLabelText[], fontSize: number): number =>
+  Math.max(
+    0,
+    ...labels.map((label) => (label.icon ? feature('icons').room(label.icon, fontSize) : 0)),
+  )
+
 /** Width the labels need beside the plot, in pixels (0 without labels). */
 export const endLabelRoom = (labels: readonly EndLabelText[], fontSize: number): number =>
-  labels.length ? Math.ceil(LEAD + Math.max(...labels.map((label) => width(label, fontSize)))) : 0
+  labels.length
+    ? Math.ceil(
+        LEAD +
+          iconColumn(labels, fontSize) +
+          Math.max(...labels.map((label) => width(label, fontSize))),
+      )
+    : 0
+
+/**
+ * The icon of a name that starts `room` past `at`, in a group that moves with
+ * the name: on the side of the name its line ends at.
+ */
+export function labelIcon(
+  icon: Icon | undefined,
+  at: number,
+  y: number,
+  left: boolean,
+  room: number,
+  fontSize: number,
+): VNode | null {
+  const mark = icon && feature('icons').mark(icon, { room, fontSize, left })
+  if (!mark) return null
+  const style = `transform:translate(${round(at)}px,${round(y)}px)`
+  return h('g', { class: 'tc-end-label-icon', style }, mark)
+}
 
 /** The labels that have a point, from top to bottom, moved apart so that none overlap. */
 export function placeEndLabels(
@@ -136,6 +172,7 @@ export function endLabelLayer(
   placed: readonly PlacedEndLabel[],
   area: Rect,
   left: boolean,
+  fontSize: number,
   overhang: number,
   key = 'end-labels',
 ): VNode | null {
@@ -143,6 +180,7 @@ export function endLabelLayer(
   const sign = left ? -1 : 1
   const edge = left ? area.x - overhang : area.x + area.width + overhang
   const at = edge + sign * LEAD
+  const room = iconColumn(placed, fontSize)
   return h(
     'g',
     { key, class: 'tc-end-labels', 'aria-hidden': 'true' },
@@ -168,11 +206,12 @@ export function endLabelLayer(
             class: 'tc-end-label-line',
             d: `M${round(px + sign * (overhang + 2))},${round(py)}L${round(at - sign * 3)},${round(label.y)}`,
           }),
+        labelIcon(label.icon, at, label.y, left, room, fontSize),
         h(
           'text',
           {
             class: 'tc-end-label-text',
-            style: `transform:translate(${round(at)}px,${round(label.y)}px)`,
+            style: `transform:translate(${round(at + sign * room)}px,${round(label.y)}px)`,
             'text-anchor': left ? 'end' : 'start',
             dy: '0.35em',
           },
@@ -238,6 +277,7 @@ export function endLabels<O extends Options>(
         ),
         area,
         left,
+        ctx.fontSize,
         overhang,
       ),
   }

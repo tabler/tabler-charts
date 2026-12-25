@@ -9,6 +9,7 @@ import { numberCell } from './cell.ts'
 import { cleanData, finite, isRecord, list, named } from './clean.ts'
 import { fit } from './fit.ts'
 import { type HeatScale, heatScale, stopsOf } from './heat.ts'
+import type { Icon } from './icons.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
 /** A tile of a treemap, or a group of them. */
@@ -26,6 +27,12 @@ export interface TreemapNode {
    * Not used when the tiles are shaded by value.
    */
   color?: string
+  /**
+   * A small drawing beside the name (a logo, a flag): path data in a 24 × 24
+   * box, or `{ viewBox, paths }` with colors. Needs `@tabler/charts/icons` on
+   * the core.
+   */
+  icon?: Icon
   /** Extra classes on the group (top level) or the tile. */
   class?: ClassValue
   /** Start hidden (top level; toggle it back from the legend, which there is none of when shaded by value). */

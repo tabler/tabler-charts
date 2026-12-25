@@ -205,7 +205,19 @@ function legendLayer(container: Element, plain: Plain): { svg: Element; box: DOM
         label.append(row)
       }
     } else label.textContent = name.textContent
-    g.append(...swatchSVG(item, box, plain, pattern), label)
+    g.append(...swatchSVG(item, box, plain, pattern))
+    const icon = item.querySelector(':scope > .tc-icon')
+    if (icon) {
+      const at = icon.getBoundingClientRect()
+      const copy = icon.cloneNode(true) as Element
+      inline(icon, copy, plain)
+      copy.setAttribute('x', String(round(at.left - box.left)))
+      copy.setAttribute('y', String(round(at.top - box.top)))
+      copy.setAttribute('width', String(round(at.width)))
+      copy.setAttribute('height', String(round(at.height)))
+      g.append(copy)
+    }
+    g.append(label)
   }
   return { svg: g, box }
 }

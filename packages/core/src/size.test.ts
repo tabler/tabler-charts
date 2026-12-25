@@ -25,6 +25,7 @@ const CASES: Record<string, object[]> = {
   line: cartesian,
   area: cartesian,
   bar: cartesian,
+  bump: cartesian,
   radar: cartesian,
   heatmap: cartesian,
   pie: named,

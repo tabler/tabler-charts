@@ -67,6 +67,7 @@ export function groupLegend<T extends Named>(slices: readonly Grouped<T>[]): Leg
   return slices.map(({ data, index }) => {
     const item: LegendItem = { key: keyOf(data), name: data.name, index }
     if (data.color) item.color = data.color
+    if (data.icon) item.icon = data.icon
     if (data.hidden) item.hidden = true
     return item
   })

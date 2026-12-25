@@ -6,6 +6,7 @@ import { type InsetsInput, innerRect, insets, round } from '../layout.ts'
 import { type ClassValue, h } from '../vnode.ts'
 import { numberCell } from './cell.ts'
 import { cleanData, cleanItems } from './clean.ts'
+import type { Icon } from './icons.ts'
 import { groupAttrs, keyOf } from './named.ts'
 import {
   type Grouped,
@@ -27,6 +28,12 @@ export interface WaffleItem {
    * Values that could inject CSS (`;`, quotes, `url()` …) are ignored, so colors from user data are safe.
    */
   color?: string
+  /**
+   * A small drawing beside the name (a logo, a flag): path data in a 24 × 24
+   * box, or `{ viewBox, paths }` with colors. Needs `@tabler/charts/icons` on
+   * the core.
+   */
+  icon?: Icon
   /** Extra classes on the group of the part. */
   class?: ClassValue
   /** Start hidden (toggle it back from the legend). */

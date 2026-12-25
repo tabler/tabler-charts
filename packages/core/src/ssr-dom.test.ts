@@ -13,6 +13,7 @@ import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
 import { boxplot } from './charts/boxplot.ts'
 import { bullet } from './charts/bullet.ts'
+import { bump } from './charts/bump.ts'
 import { calendar } from './charts/calendar.ts'
 import { candlestick } from './charts/candlestick.ts'
 import { funnel } from './charts/funnel.ts'
@@ -94,6 +95,7 @@ const KINDS = [
   'radial-bar',
   'histogram',
   'waffle',
+  'bump',
   'slope',
 ] as const
 
@@ -126,6 +128,8 @@ function config(): ChartConfig<object> {
       return { type: area, ...common, ...cart } as never
     case 'bar':
       return { type: bar, ...common, ...cart } as never
+    case 'bump':
+      return { type: bump, ...common, data: cart.data, endLabels: rnd() < 0.5 } as never
     case 'pie':
     case 'donut':
       return {

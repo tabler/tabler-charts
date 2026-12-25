@@ -11,6 +11,7 @@
 import { annotationHead, annotationLayers, annotationValues } from './charts/annotations.ts'
 import { dateLabels } from './charts/dates.ts'
 import { endLabels } from './charts/end-labels.ts'
+import { iconMark, iconRoom, iconsOf } from './charts/icons.ts'
 import { logDomain, logTicks } from './charts/log-axis.ts'
 import { patternFills } from './charts/patterns.ts'
 import { markerClip, markerPath } from './charts/point-shapes.ts'
@@ -42,6 +43,7 @@ register({
   annotations: { layers: annotationLayers, values: annotationValues, head: annotationHead },
   'end-labels': endLabels,
   'slice-labels': sliceLabels,
+  icons: { mark: iconMark, room: iconRoom, of: iconsOf },
   patterns: patternFills,
   'point-shapes': markerPath,
   swatch: markerClip,

@@ -48,6 +48,9 @@
     "./dist/slice-labels.js",
     "./dist/slice-labels.cjs",
     "./src/slice-labels.ts",
+    "./dist/icons.js",
+    "./dist/icons.cjs",
+    "./src/icons.ts",
     "./dist/value-labels.js",
     "./dist/value-labels.cjs",
     "./src/value-labels.ts",
@@ -101,6 +104,10 @@
       "import": "./dist/bullet.js",
       "require": "./dist/bullet.cjs"
     },
+    "./bump": {
+      "import": "./dist/bump.js",
+      "require": "./dist/bump.cjs"
+    },
     "./calendar": {
       "import": "./dist/calendar.js",
       "require": "./dist/calendar.cjs"
@@ -144,6 +151,10 @@
     "./hydrate": {
       "import": "./dist/hydrate.js",
       "require": "./dist/hydrate.cjs"
+    },
+    "./icons": {
+      "import": "./dist/icons.js",
+      "require": "./dist/icons.cjs"
     },
     "./line": {
       "import": "./dist/line.js",

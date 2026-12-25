@@ -11,6 +11,7 @@ import './annotations.ts'
 import { area } from './charts/area.ts'
 import { bar } from './charts/bar.ts'
 import { bullet } from './charts/bullet.ts'
+import { bump } from './charts/bump.ts'
 import { calendar } from './charts/calendar.ts'
 import { funnel } from './charts/funnel.ts'
 import { gauge } from './charts/gauge.ts'
@@ -109,6 +110,10 @@ const cases: [string, Record<string, unknown>][] = [
   ],
   ['waffle part', { type: waffle, data: [{ name: 'A', value: 4, color: EVIL }] }],
   ['funnel stage', { type: funnel, data: [{ name: 'A', value: 4, color: EVIL }] }],
+  [
+    'bump series',
+    { type: bump, data: { labels, series: [{ name: 'A', color: EVIL, values: [1, 2] }] } },
+  ],
   ['slope series', { type: slope, data: { series: [{ name: 'A', values: [1, 2], color: EVIL }] } }],
   ['histogram group', { type: histogram, data: [{ name: 'A', values: [1, 2, 4], color: EVIL }] }],
   ['range bar', { type: rangeBar, data: [{ name: 'A', from: 1, to: 4, color: EVIL }] }],

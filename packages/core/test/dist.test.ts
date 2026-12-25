@@ -81,10 +81,11 @@ describe('built package', () => {
     const { waterfall } = await import('../dist/waterfall.js')
     const { boxplot } = await import('../dist/boxplot.js')
     const { radialBar } = await import('../dist/radial-bar.js')
+    const { bump } = await import('../dist/bump.js')
     const { slope } = await import('../dist/slope.js')
     const { histogram } = await import('../dist/histogram.js')
     const { waffle } = await import('../dist/waffle.js')
-    for (const type of [line, area, bar])
+    for (const type of [line, area, bar, bump])
       expect(chartToString({ type, data }, size)).toContain('tc-series-1')
     for (const type of [pie, donut]) {
       expect(chartToString({ type, data: [{ name: 'A', value: 1 }] }, size)).toContain('tc-slice')
