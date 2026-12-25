@@ -4,6 +4,10 @@ declare module '*.svg' {
   const url: string
   export default url
 }
+declare module '*?inline' {
+  const content: string
+  export default content
+}
 
 // Vite's import.meta.glob, as these pages use it.
 interface ImportMeta {

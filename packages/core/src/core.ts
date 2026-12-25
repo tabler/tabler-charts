@@ -107,7 +107,13 @@ export type {
 export { rangeBar } from './charts/range-bar.ts'
 export type { SankeyData, SankeyLink, SankeyNode, SankeyOptions } from './charts/sankey.ts'
 export { sankey } from './charts/sankey.ts'
-export type { ScatterData, ScatterOptions, ScatterPoint, ScatterSeries } from './charts/scatter.ts'
+export type {
+  ScatterData,
+  ScatterOptions,
+  ScatterPoint,
+  ScatterQuadrants,
+  ScatterSeries,
+} from './charts/scatter.ts'
 export { scatter } from './charts/scatter.ts'
 export type { SlopeChangeOptions, SlopeOptions, SlopeSeries } from './charts/slope.ts'
 export { slope } from './charts/slope.ts'

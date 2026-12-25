@@ -486,7 +486,21 @@ test('numeric options that are not finite count as left out', () => {
     [waterfall, slices, ['radius', 'maxBarWidth', 'groupPadding']],
     [slope, { labels: ['a', 'b'], series: [{ name: 'A', values: [1, 2] }] }, ['pointRadius']],
     [histogram, [1, 2, 2, 3, 5], ['radius', 'gap', 'bins']],
-    [scatter, { series: [{ name: 'A', points: [{ x: 1, y: 2, size: 3 }] }] }, ['radius']],
+    [
+      scatter,
+      {
+        series: [
+          {
+            name: 'A',
+            points: [
+              { x: 1, y: 2, size: 3 },
+              { x: 2, y: 1, image: 'a.svg' },
+            ],
+          },
+        ],
+      },
+      ['radius', 'imageSize'],
+    ],
     [rangeBar, [{ name: 'a', from: 1, to: 3 }], ['radius', 'maxBarWidth', 'groupPadding']],
     [sparkline, [1, 2, 3], ['pointRadius']],
     [

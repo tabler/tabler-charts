@@ -726,6 +726,28 @@
   animation: tc-fade-in var(--tc-duration) var(--tc-easing);
 }
 
+/* A scatter chart split in four (quadrants): its two lines and the labels at
+   their ends. */
+.tc-quadrant-line {
+  stroke: var(--tc-quadrant-color, var(--tc-text-muted));
+  shape-rendering: crispEdges;
+}
+
+.tc-quadrant-label {
+  fill: var(--tc-text-muted);
+}
+
+/* Names beside the points of a scatter chart (pointLabels), with the same
+   halo: they read over grid lines and trend lines. */
+.tc-point-label {
+  fill: var(--tc-text-color);
+  paint-order: stroke;
+  stroke: var(--tc-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  animation: tc-fade-in var(--tc-duration) var(--tc-easing);
+}
+
 /* On the slices of a pie or donut: white with a soft dark halo in both themes, since
    the slices are mid-tones in both. Recolor them for a palette of pale slices. */
 :where(.tc-chart-pie, .tc-chart-donut) .tc-value-label {
@@ -1848,6 +1870,7 @@
     display: none;
   }
   .tc-value-label,
+  .tc-point-label,
   .tc-treemap-label {
     fill: CanvasText;
     stroke: Canvas;

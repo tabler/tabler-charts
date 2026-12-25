@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/dist", "!**/coverage", "!pnpm-lock.yaml"]
+    "includes": ["**", "!**/dist", "!**/coverage", "!pnpm-lock.yaml", "!apps/docs/src/flags/*.svg"]
   },
   "formatter": {
     "enabled": true,
