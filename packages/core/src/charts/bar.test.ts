@@ -431,23 +431,28 @@ describe('stacked entrance', () => {
     ) as [number[], number[]][]
 
   test.each([
-    ['vertical', 0, 2],
-    ['horizontal', 1, 3],
-  ] as const)('%s segments are uncovered one after another', (orientation, side, opposite) => {
-    const [a, b, c, d] = clips({ orientation }) as [number[], number[]][]
-    // Each segment is whole once the clip has run as far as its own end: 1/4, 3/4 and all of it.
-    const share = (clip?: [number[], number[]]) => {
-      const [from, to] = clip as [number[], number[]]
-      return (from[side] as number) / ((from[side] as number) - (to[side] as number))
-    }
-    expect(share(a)).toBeCloseTo(0.25, 2)
-    expect(share(b)).toBeCloseTo(0.75, 2)
-    expect(share(d)).toBeCloseTo(1, 2)
-    // Negative values grow the other way, on their own.
-    expect(c?.[0][side]).toBe(0)
-    expect(c?.[0][opposite]).toBeGreaterThan(0)
-    expect(c?.[1][opposite]).toBe(0)
-  })
+    ['vertical', false, 0, 2],
+    ['horizontal', false, 1, 3],
+    // Mirrored: bars grow to the left.
+    ['horizontal', true, 3, 1],
+  ] as const)(
+    '%s segments (rtl: %s) come one after another',
+    (orientation, rtl, side, opposite) => {
+      const [a, b, c, d] = clips({ orientation, rtl }) as [number[], number[]][]
+      // Each segment is whole once the clip has run as far as its own end: 1/4, 3/4 and all of it.
+      const share = (clip?: [number[], number[]]) => {
+        const [from, to] = clip as [number[], number[]]
+        return (from[side] as number) / ((from[side] as number) - (to[side] as number))
+      }
+      expect(share(a)).toBeCloseTo(0.25, 2)
+      expect(share(b)).toBeCloseTo(0.75, 2)
+      expect(share(d)).toBeCloseTo(1, 2)
+      // Negative values grow the other way, on their own.
+      expect(c?.[0][side]).toBe(0)
+      expect(c?.[0][opposite]).toBeGreaterThan(0)
+      expect(c?.[1][opposite]).toBe(0)
+    },
+  )
 
   test('bars side by side grow on their own', () => {
     expect(clips({ stacked: false })).toEqual([])

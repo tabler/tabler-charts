@@ -973,6 +973,13 @@
   }
 }
 
+/* Not used here any more: kept for custom styles that name it. */
+@keyframes tc-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @keyframes tc-fade-in {
   from {
     opacity: 0;
