@@ -8,7 +8,7 @@ import { arcCentroid, arcPathStable, DEG, HALO } from '../shapes/arc.ts'
 import { type ClassValue, h } from '../vnode.ts'
 import { numberCell } from './cell.ts'
 import { cleanData, cleanItems, isRecord } from './clean.ts'
-import { fitRing } from './fit-ring.ts'
+import { fitRing, maxRadius } from './fit-ring.ts'
 import type { Icon } from './icons.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
@@ -60,6 +60,11 @@ export interface GaugeOptions {
    * default; `false` hides it, or give your own `value` / `label`.
    */
   center?: false | { value?: string; label?: string }
+  /**
+   * Largest diameter of the outer ring, in pixels: it stays centered in a larger
+   * chart and still shrinks in a smaller one. By default it fills the chart.
+   */
+  maxSize?: number
   /** Extra space around the gauge, in pixels. */
   padding?: InsetsInput
 }
@@ -117,6 +122,7 @@ function renderGauge(options: GaugeOptions, ctx: RenderContext): RenderResult {
     area,
     start,
     sweep,
+    maxRadius(options.maxSize),
     showCenter ? -1.4 * ctx.fontSize : 0,
     showCenter ? (centerLabel ? 2 : 0.7) * ctx.fontSize : 0,
   )
