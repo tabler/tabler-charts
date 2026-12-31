@@ -221,7 +221,7 @@ new Chart('#el', { type: bar, data, track: true, y: { max: 100 } })
 
 ### Motion and emphasis
 
-- **Entrance.** Lines are uncovered from the start side; `entrance: 'draw'` traces each one along its path instead, in line and area charts. Bars grow one after another: `--tc-stagger` is how long the last one waits, as a share of `--tc-duration` (`0.75` by default), and `0` grows them all at once.
+- **Entrance.** Lines are uncovered from the start side; `entrance: 'draw'` traces each one along its path instead, in line and area charts. Bars grow one after another: `--tc-stagger` is how long the last one waits, as a share of `--tc-duration` (`0.75` by default), and `0` grows them all at once. The segments of a stack come in one after another, from the baseline out.
 - **Live data.** `points: 'pulse'` draws the last point of each line with a ring pulsing out of it. A sparkline has the same with `point: 'pulse'`.
 - **Glow.** `glow: true` puts a soft glow of each line's color under it, in line and area charts (`--tc-line-glow-opacity`).
 - **Legend focus.** Pointing at a legend entry, or reaching it with the keyboard, fades the other series to `--tc-fade-opacity` (`0.2` by default; `1` turns the fade off).

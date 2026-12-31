@@ -483,7 +483,7 @@ describe('value labels read their mark from the hit', () => {
         ],
       },
     })
-    const tops = [...svg.matchAll(/class="tc-bar"[^>]*? d="([^"]+)"/g)].map(([, d]) =>
+    const tops = [...svg.matchAll(/class="tc-bar[^"]*"[^>]*? d="([^"]+)"/g)].map(([, d]) =>
       Math.min(
         ...[...(d as string).matchAll(/[ML][-\d.]+,([-\d.]+)|V([-\d.]+)/g)].map((m) =>
           Number(m[1] ?? m[2]),
