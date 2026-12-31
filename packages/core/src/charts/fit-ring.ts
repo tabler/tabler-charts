@@ -1,15 +1,20 @@
 const HALF_PI = Math.PI / 2
 
+/** Largest radius under a `maxSize` option (a diameter in pixels); without a usable one there is no limit. */
+export const maxRadius = (maxSize: number | undefined): number =>
+  (maxSize as number) > 0 ? (maxSize as number) / 2 : Infinity
+
 /**
  * Radius and center that fit the swept ring into `area`, plus the text around
  * its center (from `textTop` to `textBottom`, from `textLeft` to `textRight`,
  * in pixels): a dial or half ring is centered by its own outline, not by the
- * full circle it is cut from.
+ * full circle it is cut from. The radius stays within `limit`.
  */
 export function fitRing(
   area: { x: number; y: number; width: number; height: number },
   start: number,
   sweep: number,
+  limit: number,
   textTop: number,
   textBottom: number,
   textLeft = 0,
@@ -25,7 +30,7 @@ export function fitRing(
     unit.push([Math.sin(a), -Math.cos(a)])
     a += HALF_PI
   }
-  let outer = Math.min(area.width, area.height) / 2
+  let outer = Math.min(limit, area.width / 2, area.height / 2)
   let box = { x0: 0, y0: 0, x1: 0, y1: 0 }
   // The text does not scale with the radius, so converge in a few rounds.
   for (let i = 0; i < 4; i++) {
@@ -39,7 +44,7 @@ export function fitRing(
     const scale = Math.min(area.width / (box.x1 - box.x0), area.height / (box.y1 - box.y0))
     // (Also with no room at all, where there is nothing to scale.)
     if (!(Math.abs(scale - 1) >= 1e-3) || scale === Infinity) break
-    outer = Math.max(0, outer * scale)
+    outer = Math.max(0, Math.min(limit, outer * scale))
   }
   return {
     outer,

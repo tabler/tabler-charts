@@ -7,6 +7,7 @@ import { DEG } from '../shapes/arc.ts'
 import { type ClassValue, h } from '../vnode.ts'
 import { numberCell } from './cell.ts'
 import { cleanData, finite, named, records } from './clean.ts'
+import { maxRadius } from './fit-ring.ts'
 import type { Icon } from './icons.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
@@ -59,6 +60,11 @@ export interface ParliamentOptions {
    * give your own `value` / `label` (the label sits above the value).
    */
   center?: false | { value?: string; label?: string }
+  /**
+   * Largest diameter of the benches, in pixels: the benches stay centered in a larger
+   * chart and still shrink in a smaller one. By default they fill the chart.
+   */
+  maxSize?: number
   /** Extra space around the chart, in pixels. */
   padding?: InsetsInput
 }
@@ -209,7 +215,9 @@ function renderParliament(options: ParliamentOptions, ctx: RenderContext): Rende
   const textBottom = showCenter ? (open ? 0 : (centerLabel ? 2 : 0.7) * em) : 0
 
   // Radius that fits the benches and the text: the text does not scale, so converge.
-  let outer = Math.min(area.width, area.height) / 2
+  // The outer row's seats reach past its radius.
+  const limit = maxRadius(options.maxSize) / (1 + layout.dot)
+  let outer = Math.min(limit, area.width / 2, area.height / 2)
   let box = { x0: 0, y0: 0, x1: 0, y1: 0 }
   for (let i = 0; i < 4 && outer > 0; i++) {
     box = {
@@ -220,7 +228,7 @@ function renderParliament(options: ParliamentOptions, ctx: RenderContext): Rende
     }
     const scale = Math.min(area.width / (box.x1 - box.x0), area.height / (box.y1 - box.y0))
     if (Math.abs(scale - 1) < 1e-3) break
-    outer = Math.max(0, outer * scale)
+    outer = Math.max(0, Math.min(limit, outer * scale))
   }
   const cx = area.x + (area.width - (box.x1 - box.x0)) / 2 - box.x0
   const cy = area.y + (area.height - (box.y1 - box.y0)) / 2 - box.y0

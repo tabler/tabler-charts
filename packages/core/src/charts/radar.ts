@@ -30,6 +30,7 @@ import {
 import { cleanData, cleanSeries } from './clean.ts'
 import { categoryLabels } from './dates.ts'
 import { fit } from './fit.ts'
+import { maxRadius } from './fit-ring.ts'
 import { legendItems } from './named.ts'
 
 /** Options for the radial value axis. */
@@ -79,6 +80,11 @@ export interface RadarOptions {
    * to three lines. Defaults to a quarter of the chart's width.
    */
   labelWidth?: number
+  /**
+   * Largest diameter of the outer ring, in pixels: it stays centered in a larger
+   * chart and still shrinks in a smaller one. By default it fills the chart.
+   */
+  maxSize?: number
   /** Extra space around the chart, in pixels. */
   padding?: InsetsInput
 }
@@ -183,9 +189,12 @@ function renderRadar(options: RadarOptions, ctx: RenderContext): RenderResult {
   // short (the tooltip and the table keep the labels whole).
   const labelWidth = options.labelWidth ?? area.width / 4
   const wrapped = texts.map((text) => wrap(text, labelWidth, fontSize))
-  const radius = Math.max(
-    fitRadius(area, angles, wrapped, fontSize),
-    (Math.min(area.width, area.height) / 2) * MIN_RADIUS,
+  const radius = Math.min(
+    maxRadius(options.maxSize),
+    Math.max(
+      fitRadius(area, angles, wrapped, fontSize),
+      (Math.min(area.width, area.height) / 2) * MIN_RADIUS,
+    ),
   )
   const shown = wrapped.map((lines, i) => {
     const sin = Math.sin(angles[i] as number)

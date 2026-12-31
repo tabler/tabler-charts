@@ -9,6 +9,7 @@ import { arcCentroid, arcPathStable, DEG, HALO, padAngleForGap } from '../shapes
 import { type ClassValue, h } from '../vnode.ts'
 import { numberCell } from './cell.ts'
 import { cleanData, cleanItems } from './clean.ts'
+import { maxRadius } from './fit-ring.ts'
 import type { Icon } from './icons.ts'
 import { groupAttrs, keyOf } from './named.ts'
 import { type SliceGrouping, slicesLegend, type WithSlices, withSlices } from './others.ts'
@@ -55,6 +56,11 @@ export interface PieOptions extends SliceGrouping {
    * your own `value` / `label`.
    */
   center?: false | { value?: string; label?: string }
+  /**
+   * Largest diameter of the pie, in pixels: it stays centered in a larger
+   * chart and still shrinks in a smaller one. By default it fills the chart.
+   */
+  maxSize?: number
   /** Extra space around the pie, in pixels. */
   padding?: InsetsInput
   /**
@@ -129,7 +135,10 @@ function renderPie(
       )
     : null
   const area = labelled?.area ?? frame
-  const outer = Math.max(0, Math.min(area.width, area.height) / 2 - HALO)
+  const outer = Math.max(
+    0,
+    Math.min(maxRadius(options.maxSize), area.width / 2 - HALO, area.height / 2 - HALO),
+  )
   const ratio = Math.min(0.95, Math.max(0, options.innerRadius ?? defaults.inner))
   const inner = outer * ratio
   const cornerRadius = options.cornerRadius ?? defaults.corner
