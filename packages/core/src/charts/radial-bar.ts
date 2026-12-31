@@ -10,7 +10,7 @@ import { type ClassValue, h } from '../vnode.ts'
 import { numberCell } from './cell.ts'
 import { cleanData, cleanItems } from './clean.ts'
 import { fit } from './fit.ts'
-import { fitRing } from './fit-ring.ts'
+import { fitRing, maxRadius } from './fit-ring.ts'
 import type { Icon } from './icons.ts'
 import { groupAttrs, keyOf, legendItems } from './named.ts'
 
@@ -63,6 +63,11 @@ export interface RadialBarOptions {
   labels?: boolean
   /** Values of the scale around the bars. Defaults to `true`. */
   ticks?: boolean
+  /**
+   * Largest diameter of the outer bar, in pixels: it stays centered in a larger
+   * chart and still shrinks in a smaller one. By default it fills the chart.
+   */
+  maxSize?: number
   /** Extra space around the chart, in pixels. */
   padding?: InsetsInput
 }
@@ -153,6 +158,7 @@ function renderRadialBar(options: RadialBarOptions, ctx: RenderContext): RenderR
     area,
     start,
     sweep,
+    maxRadius(options.maxSize),
     0,
     0,
     Math.min(0, reach),

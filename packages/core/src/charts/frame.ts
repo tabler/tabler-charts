@@ -44,6 +44,8 @@ export interface AxisFrameOptions {
   above?: number | undefined
   /** Least space around the plot. Defaults to 8 beside it, and half of that above and below. */
   edge?: number
+  /** With no axis or title around it, the plot runs to the sides of the chart: only strokes reach past it. */
+  flush?: boolean | undefined
 }
 
 /**
@@ -69,12 +71,14 @@ export function axisFrame(ctx: RenderContext, options: AxisFrameOptions): PlotFr
   ) as [number, number]
   if (below.backwards) outer.reverse()
   const steps = Math.max(1, bands) * 2
+  const beside =
+    options.flush && !(startSize + endSize + size('bottom', below)) ? 0 : Math.max(overhang, edge)
 
   return plotFrame(ctx, padding, (pad) => {
     // On bands a label is centered half a step from the edge: only what is wider needs margin.
     const sides = (plot: number) => ({
-      start: pad.start + Math.max(startSize, Math.ceil(outer[0] - plot / steps), overhang, edge),
-      end: pad.end + Math.max(endSize, Math.ceil(outer[1] - plot / steps), overhang, edge),
+      start: pad.start + Math.max(startSize, Math.ceil(outer[0] - plot / steps), beside),
+      end: pad.end + Math.max(endSize, Math.ceil(outer[1] - plot / steps), beside),
     })
     // The step depends on the margins, so they are worked out twice.
     const both = sides(width - pad.start - pad.end - startSize - endSize)

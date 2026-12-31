@@ -235,6 +235,8 @@ export interface CartesianLayoutOptions {
   zero2?: boolean
   /** Space marks need beyond the plot edge (point radius, stroke). */
   overhang?: number
+  /** Without axes, let the plot run to the sides of the chart (see `axisFrame()`). */
+  flush?: boolean
   /** Band padding for `scale: 'band'`. */
   paddingInner?: number
   paddingOuter?: number
@@ -721,6 +723,7 @@ export function cartesianLayout(
       bands: layout.scale === 'point' ? undefined : labels.length,
     },
     overhang,
+    flush: layout.flush,
     above: notesFeature(options)?.head(options.annotations, false, fontSize),
   })
 

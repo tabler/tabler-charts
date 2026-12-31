@@ -1,3 +1,4 @@
+import '../end-labels.ts'
 import { describe, expect, test } from 'vitest'
 import { buildChart, type ChartConfig, chartToString, renderChart } from '../chart.ts'
 import { findByClass } from '../test-utils.ts'
@@ -157,6 +158,31 @@ describe('line', () => {
     )
     expect(svg).not.toContain('tc-axis')
     expect(svg).not.toContain('tc-grid')
+  })
+
+  describe('without axes', () => {
+    const bare = { x: { show: false }, y: { show: false, grid: false } }
+    /** Where the line starts and ends. */
+    const extent = (options: object) => {
+      const [path] = findByClass(render(options), 'tc-line')
+      const d = String(path?.attrs.d)
+      const last = d.match(/(-?[\d.]+),-?[\d.]+$/)?.[1]
+      return [Number.parseFloat(d.slice(1)), Number(last)]
+    }
+
+    test('the line runs to the sides of the chart', () => {
+      expect(extent(bare)).toEqual([0, size.width])
+    })
+
+    test('padding still adds space', () => {
+      expect(extent({ ...bare, padding: 4 })).toEqual([4, size.width - 4])
+    })
+
+    test('dots, end labels and titles keep their room', () => {
+      expect(extent({ ...bare, points: 'all' })).toEqual([8, size.width - 8])
+      expect(extent({ ...bare, endLabels: true })[1]).toBeLessThan(size.width - 8)
+      expect(extent({ ...bare, x: { show: false, title: 'Month' } })[0]).toBe(8)
+    })
   })
 
   test('keeps every mark inside the chart bounds', () => {
