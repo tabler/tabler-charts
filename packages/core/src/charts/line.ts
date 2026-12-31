@@ -131,6 +131,8 @@ export function renderLines(options: LineOptions, ctx: RenderContext, fill: bool
     zero: filled || stacks !== null,
     zero2: filled,
     overhang,
+    // Dots and end labels need their room beside the plot.
+    flush: points === 'none' && !ends,
     ...(stacks
       ? {
           values: stackBounds(stacks),

@@ -40,11 +40,11 @@ module.exports = {
     { path: '.size/zoom.js', maxSize: '7KB' },
     // The trend module with what it shares with the charts (it adds about 1.7 KB to a chart).
     { path: '.size/trend.js', maxSize: '4KB' },
-    { path: '.size/default-chart-line.js', maxSize: '33.5KB' },
+    { path: '.size/default-chart-line.js', maxSize: '33.75KB' },
     { path: '.size/ssr-charttostring-line.js', maxSize: '13.25KB' },
     { path: '.size/elements-core-line.js', maxSize: '18.5KB' },
     { path: '.size/elements-every-type.js', maxSize: '76KB' },
-    { path: '.size/react-linechart.js', maxSize: '35KB' },
+    { path: '.size/react-linechart.js', maxSize: '35.25KB' },
     { path: '.size/vue-linechart.js', maxSize: '35.25KB' },
     { path: '.size/bootstrap-data-api.js', maxSize: '76KB' },
     { path: '.size/everything.js', maxSize: '80KB' },
