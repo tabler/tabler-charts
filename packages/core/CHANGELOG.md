@@ -1,5 +1,11 @@
 # @tabler/charts
 
+## 0.8.0
+
+### Minor Changes
+
+- 7461eb1: Updated the default `groupPadding` of the `bar` chart from `0.3` to `0.5`, for more space between bars.
+
 ## 0.7.0
 
 ### Minor Changes

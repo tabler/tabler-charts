@@ -1,5 +1,12 @@
 # @tabler/charts-bootstrap
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [7461eb1]
+  - @tabler/charts@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
