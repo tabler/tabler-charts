@@ -1,5 +1,22 @@
 # @tabler/charts
 
+## 0.7.0
+
+### Minor Changes
+
+- 7811166: Added `bump` chart type: series ranked at each label, a line through the ranks of each; `BumpChart` in React and Vue.
+- 38b79cd: Added `icon` option on series, slices and rings: a small SVG drawing before the name in the legend, tooltip and end labels.
+- f5acbb3: Added `maxSize`, the largest diameter in pixels, to `pie`, `donut`, `gauge`, `radialBar`, `radar` and `parliament`.
+- f90922f: Added `image` to `scatter` points (flags, logos; sized by `imageSize`) and `pointLabels`, which writes the labels beside the points.
+- 7c7370b: Added `quadrants` to `scatter`: two lines crossing at a value of each axis, with labels at their ends.
+- 7811166: Added `slope` chart type: a line per series between two moments, named at its end; `SlopeChart` in React and Vue.
+- 7811166: Added `waffle` chart type: parts of a whole as cells, one per percent or per `unit`; `WaffleChart` in React and Vue.
+
+### Patch Changes
+
+- ca2b23e: Updated `line` and `area` charts without axes and points to fill the full width of the chart.
+- 2fe4672: Fixed the entrance of `stacked` bars: segments now grow one after another from the baseline, not all at once.
+
 ## 0.6.0
 
 ### Minor Changes

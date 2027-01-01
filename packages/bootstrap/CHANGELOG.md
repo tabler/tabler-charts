@@ -1,5 +1,26 @@
 # @tabler/charts-bootstrap
 
+## 0.7.0
+
+### Minor Changes
+
+- 7811166: Added `bump` chart type: series ranked at each label, a line through the ranks of each; `BumpChart` in React and Vue.
+- 7811166: Added `slope` chart type: a line per series between two moments, named at its end; `SlopeChart` in React and Vue.
+- 7811166: Added `waffle` chart type: parts of a whole as cells, one per percent or per `unit`; `WaffleChart` in React and Vue.
+
+### Patch Changes
+
+- Updated dependencies [7811166]
+- Updated dependencies [ca2b23e]
+- Updated dependencies [38b79cd]
+- Updated dependencies [f5acbb3]
+- Updated dependencies [f90922f]
+- Updated dependencies [7c7370b]
+- Updated dependencies [7811166]
+- Updated dependencies [2fe4672]
+- Updated dependencies [7811166]
+  - @tabler/charts@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
