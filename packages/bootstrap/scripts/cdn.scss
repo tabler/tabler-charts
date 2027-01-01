@@ -15,10 +15,21 @@
     var(--bs-emphasis-color-rgb, var(--tblr-emphasis-color-rgb, 11, 11, 11)),
     0.05
   ),
-  $tc-tooltip-bg: var(--bs-emphasis-color, var(--tblr-tooltip-bg, #0b0b0b)),
-  $tc-tooltip-color: var(--bs-body-bg, var(--tblr-tooltip-color, #fff)),
-  $tc-tooltip-muted: rgba(var(--bs-body-bg-rgb, var(--tblr-body-bg-rgb, 255, 255, 255)), 0.7),
-  $tc-tooltip-border: rgba(var(--bs-body-bg-rgb, var(--tblr-body-bg-rgb, 255, 255, 255)), 0.12),
+  $tc-tooltip-bg: var(
+    --bs-emphasis-color,
+    var(--tblr-tooltip-bg, var(--tblr-bg-surface-inverted, #0b0b0b))
+  ),
+  $tc-tooltip-color: var(--bs-body-bg, var(--tblr-tooltip-color, var(--tblr-text-inverted, #fff))),
+  $tc-tooltip-muted: color-mix(
+    in srgb,
+    var(--bs-body-bg, var(--tblr-tooltip-color, var(--tblr-text-inverted, #fff))) 70%,
+    transparent
+  ),
+  $tc-tooltip-border: color-mix(
+    in srgb,
+    var(--bs-body-bg, var(--tblr-tooltip-color, var(--tblr-text-inverted, #fff))) 12%,
+    transparent
+  ),
   $tc-tooltip-shadow: var(--bs-box-shadow, var(--tblr-box-shadow, 0 4px 16px rgb(11 11 11 / 12%))),
   $tc-tooltip-radius: var(--bs-border-radius, var(--tblr-border-radius, 6px)),
   $tc-font-family: var(--bs-body-font-family, var(--tblr-body-font-family, inherit)),
