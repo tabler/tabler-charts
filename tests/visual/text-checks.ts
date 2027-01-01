@@ -66,9 +66,15 @@ export function installTextChecks(): void {
       const others = kinds.get(kind) ?? []
       // A text box is taller than its glyphs, by how much depends on the font:
       // touching boxes are fine, sharing a third of their height is not.
-      const overlaps = (o: DOMRect) =>
-        Math.min(o.right, r.right) - Math.max(o.left, r.left) > 1 &&
-        Math.min(o.bottom, r.bottom) - Math.max(o.top, r.top) > Math.min(o.height, r.height) * 0.3
+      // The height of a label turned 90° (`x.rotate`) runs along x.
+      const turned = Math.abs(text.getScreenCTM()?.b ?? 0) > 0.5
+      const overlaps = (o: DOMRect) => {
+        const x = Math.min(o.right, r.right) - Math.max(o.left, r.left)
+        const y = Math.min(o.bottom, r.bottom) - Math.max(o.top, r.top)
+        return turned
+          ? y > 1 && x > Math.min(o.width, r.width) * 0.3
+          : x > 1 && y > Math.min(o.height, r.height) * 0.3
+      }
       if (others.some(overlaps)) {
         issues.push(`"${text.textContent}" overlaps a label`)
       }
