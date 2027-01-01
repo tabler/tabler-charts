@@ -21,8 +21,22 @@
   $tc-theme-scopes: ":root, [data-bs-theme], [data-bs-theme-primary], [data-bs-theme-base], [data-bs-theme-font], [data-bs-theme-radius]" !default,
   $tc-series-1: var(--tblr-chart-1, var(--tblr-primary, #066fd1)) !default,
   $tc-surface: var(--tblr-bg-surface, #fff) !default,
-  $tc-tooltip-bg: var(--tblr-tooltip-bg, #0b0b0b) !default,
-  $tc-tooltip-color: var(--tblr-tooltip-color, #fff) !default,
+  // Tabler sets --tblr-tooltip-* on .tooltip, where a chart can't read them, so
+  // the tooltip falls back to the page variables they are made from. The muted
+  // text and the border are shades of the text color, so they stay readable on
+  // the inverted background.
+  $tc-tooltip-bg: var(--tblr-tooltip-bg, var(--tblr-bg-surface-inverted, #0b0b0b)) !default,
+  $tc-tooltip-color: var(--tblr-tooltip-color, var(--tblr-text-inverted, #fff)) !default,
+  $tc-tooltip-muted: color-mix(
+    in srgb,
+    var(--tblr-tooltip-color, var(--tblr-text-inverted, #fff)) 70%,
+    transparent
+  ) !default,
+  $tc-tooltip-border: color-mix(
+    in srgb,
+    var(--tblr-tooltip-color, var(--tblr-text-inverted, #fff)) 12%,
+    transparent
+  ) !default,
   $tc-text-muted: var(--tblr-secondary, #6f6e69) !default,
   $tc-palette-light: () !default,
   $tc-palette-dark: () !default

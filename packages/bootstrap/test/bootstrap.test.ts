@@ -90,8 +90,14 @@ describe('bootstrap mapping', () => {
       expect(tokens).toContain('--tc-color-1: var(--tblr-chart-1, var(--tblr-primary, #066fd1))')
       // Charts sit on cards: the surface is Tabler's card background.
       expect(tokens).toContain('--tc-surface: var(--tblr-bg-surface, #fff)')
-      expect(tokens).toContain('--tc-tooltip-bg: var(--tblr-tooltip-bg, #0b0b0b)')
-      expect(tokens).toContain('--tc-tooltip-color: var(--tblr-tooltip-color, #fff)')
+      // Tabler sets --tblr-tooltip-* on .tooltip only: the page variables behind them are the fallback.
+      const text = 'var(--tblr-tooltip-color, var(--tblr-text-inverted, #fff))'
+      expect(tokens).toContain(
+        '--tc-tooltip-bg: var(--tblr-tooltip-bg, var(--tblr-bg-surface-inverted, #0b0b0b))',
+      )
+      expect(tokens).toContain(`--tc-tooltip-color: ${text}`)
+      expect(tokens).toContain(`--tc-tooltip-muted: color-mix(in srgb, ${text} 70%, transparent)`)
+      expect(tokens).toContain(`--tc-tooltip-border: color-mix(in srgb, ${text} 12%, transparent)`)
       expect(tokens).toContain('--tc-text-muted: var(--tblr-secondary, #6f6e69)')
       expect(tokens).toContain('--tc-grid-color: var(--tblr-border-color-translucent, #e1e0d9)')
       expect(tokens).toContain('--tc-font-family: var(--tblr-body-font-family, inherit)')
