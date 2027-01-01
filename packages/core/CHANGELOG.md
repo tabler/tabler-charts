@@ -11,6 +11,7 @@
 - 7c7370b: Added `quadrants` to `scatter`: two lines crossing at a value of each axis, with labels at their ends.
 - 7811166: Added `slope` chart type: a line per series between two moments, named at its end; `SlopeChart` in React and Vue.
 - 7811166: Added `waffle` chart type: parts of a whole as cells, one per percent or per `unit`; `WaffleChart` in React and Vue.
+- 7461eb1: Updated the default `groupPadding` of the `bar` chart from `0.3` to `0.5`, for more space between bars.
 
 ### Patch Changes
 
