@@ -1,5 +1,11 @@
 # @tabler/charts-elements
 
+## 0.7.1
+
+### Patch Changes
+
+- @tabler/charts@0.7.1
+
 ## 0.7.0
 
 ### Minor Changes
