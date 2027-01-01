@@ -1,6 +1,7 @@
 import type { ChartType } from '../chart.ts'
 import { type BarDirection, barFadeMasks } from '../components/fade.ts'
 import { feature, features } from '../features.ts'
+import { round } from '../layout.ts'
 import { barPath, hbarPath } from '../shapes/bar.ts'
 import type { Curve, Point } from '../shapes/path.ts'
 import { h } from '../vnode.ts'
@@ -59,6 +60,20 @@ export interface BarOptions extends CartesianOptions {
    * reads as a share of the plot (colored by `--tc-bar-track-color`). Defaults to `false`.
    */
   track?: boolean
+}
+
+/**
+ * Entrance of a stacked segment: the clip that uncovers it, in
+ * `--tc-clip-from` / `--tc-clip-to`. The edge of the clip runs from zero to
+ * the end of the whole stack in every segment, so they show one after another
+ * and the stack grows as one bar. `end` and `total` are the distances of the
+ * segment's data end and the stack's end from zero, in pixels; `side` is the
+ * one it grows to (top, right, bottom, left: `0…3`).
+ */
+function stackEntrance(side: number, end: number, total: number) {
+  const clip = (inset: number) =>
+    `inset(${'0 '.repeat(side)}${round(inset)}px${' 0'.repeat(3 - side)})`
+  return { '--tc-clip-from': clip(end), '--tc-clip-to': clip(end - total) }
 }
 
 /**
@@ -275,7 +290,9 @@ export const bar: ChartType<BarOptions> = {
             // on the side it grows to (in pixels: up, right, or left when mirrored).
             const away = Math.sign(y(seg.y1) - y(seg.y0))
             const inner = seg.y0 === 0 ? 0 : away * gap
-            const rounded = !inStack(index) || (negative ? outer[i]?.down : outer[i]?.up) === index
+            const stack = inStack(index)
+            const last = negative ? outer[i]?.down : outer[i]?.up
+            const rounded = !stack || last === index
             const draw = horizontal ? hbarPath : barPath
             // The data end keeps the color: the mask fades the bar the way it grows.
             const direction: BarDirection = horizontal
@@ -285,15 +302,25 @@ export const bar: ChartType<BarOptions> = {
               : away > 0
                 ? 'down'
                 : 'up'
+            const stackEnd = segment(last ?? -1, i)?.y1 ?? 0
             return h('path', {
               key: labelKey(label),
               class: [
                 'tc-bar',
+                stack && 'tc-bar-stacked',
                 negative && 'tc-bar-negative',
                 horizontal && 'tc-bar-horizontal',
                 i > from && 'tc-bar-forecast',
               ],
-              style: staggerStyle(i, labels.length),
+              style: {
+                ...staggerStyle(i, labels.length),
+                ...(stack &&
+                  stackEntrance(
+                    horizontal ? (away > 0 ? 1 : 3) : away > 0 ? 2 : 0,
+                    Math.abs(y(seg.y1) - y(0)),
+                    Math.abs(y(stackEnd) - y(0)),
+                  )),
+              },
               mask: gradient ? `url(#${fadeId}-${direction})` : undefined,
               d: draw(
                 barLeft(index, i),

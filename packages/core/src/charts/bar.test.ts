@@ -410,6 +410,55 @@ describe('staggered entrance', () => {
   })
 })
 
+describe('stacked entrance', () => {
+  const data = {
+    labels: ['Q1'],
+    series: [
+      { name: 'A', values: [10] },
+      { name: 'B', values: [20] },
+      { name: 'C', values: [-5] },
+      { name: 'D', values: [10] },
+    ],
+  }
+  /** The insets of each segment's clip, `[from, to]` (top, right, bottom, left). */
+  const clips = (config: Partial<ChartConfig<BarOptions>> = {}) =>
+    findByClass(render({ data, stacked: true, ...config }), 'tc-bar-stacked').map((b) =>
+      ['from', 'to'].map((end) =>
+        (String(b.attrs.style).match(`--tc-clip-${end}:inset\\(([^)]+)`)?.[1] ?? '')
+          .split(' ')
+          .map(Number.parseFloat),
+      ),
+    ) as [number[], number[]][]
+
+  test.each([
+    ['vertical', false, 0, 2],
+    ['horizontal', false, 1, 3],
+    // Mirrored: bars grow to the left.
+    ['horizontal', true, 3, 1],
+  ] as const)(
+    '%s segments (rtl: %s) come one after another',
+    (orientation, rtl, side, opposite) => {
+      const [a, b, c, d] = clips({ orientation, rtl }) as [number[], number[]][]
+      // Each segment is whole once the clip has run as far as its own end: 1/4, 3/4 and all of it.
+      const share = (clip?: [number[], number[]]) => {
+        const [from, to] = clip as [number[], number[]]
+        return (from[side] as number) / ((from[side] as number) - (to[side] as number))
+      }
+      expect(share(a)).toBeCloseTo(0.25, 2)
+      expect(share(b)).toBeCloseTo(0.75, 2)
+      expect(share(d)).toBeCloseTo(1, 2)
+      // Negative values grow the other way, on their own.
+      expect(c?.[0][side]).toBe(0)
+      expect(c?.[0][opposite]).toBeGreaterThan(0)
+      expect(c?.[1][opposite]).toBe(0)
+    },
+  )
+
+  test('bars side by side grow on their own', () => {
+    expect(clips({ stacked: false })).toEqual([])
+  })
+})
+
 describe('fill: gradient', () => {
   const masks = (config: Partial<ChartConfig<BarOptions>>) =>
     findByClass(render(config), 'tc-bar').map((b) => b.attrs.mask)

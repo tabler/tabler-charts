@@ -960,12 +960,20 @@
   }
 }
 
+/* Bars scale up from their base. Stacked segments keep their size and are
+   uncovered by a clip instead, in the same keyframes: another animation name
+   would run the entrance again when a chart turns from grouped to stacked. */
 @keyframes tc-grow {
   from {
-    transform: scaleY(0);
+    transform: var(--tc-grow-from, scaleY(0));
+    clip-path: var(--tc-clip-from, none);
+  }
+  to {
+    clip-path: var(--tc-clip-to, none);
   }
 }
 
+/* Not used here any more: kept for custom styles that name it. */
 @keyframes tc-grow-x {
   from {
     transform: scaleX(0);
@@ -1367,7 +1375,7 @@
 /* Horizontal bars grow right from the baseline (left for negative values). */
 .tc-bar-horizontal {
   transform-origin: 0 50%;
-  animation-name: tc-grow-x;
+  --tc-grow-from: scaleX(0);
 }
 
 /* Mirrored in a right-to-left chart. */
@@ -1378,6 +1386,13 @@
 
 .tc-rtl .tc-bar-horizontal.tc-bar-negative {
   transform-origin: 0 50%;
+}
+
+/* A stack grows as one bar, its segments uncovered one after another from
+   zero (--tc-clip-from, --tc-clip-to: set per segment). */
+.tc-bar-stacked {
+  --tc-grow-from: none;
+  animation-duration: calc(var(--tc-duration) * 1.5);
 }
 
 /* Box plots: a tinted box from the first to the third quartile, the median
