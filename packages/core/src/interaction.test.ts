@@ -61,7 +61,9 @@ describe('line hit testing', () => {
 })
 
 describe('bar hit testing', () => {
-  const hit = testerFor({ type: bar, data, locale: 'en-US' } as ChartConfig<object>)
+  // Room for bars of the full 24px.
+  const config = { type: bar, data, locale: 'en-US', groupPadding: 0.3 }
+  const hit = testerFor(config as ChartConfig<object>)
 
   test('reports the bar directly under the pointer', () => {
     const jan = hit(60, 100) as Hit

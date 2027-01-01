@@ -87,7 +87,7 @@ A feature you use but did not import throws an error that names the import. Only
 | --- | --- | --- |
 | `line` | `{ labels, series }` | `curve` (`'monotone'`, `'linear'`, `'step'` …), `points` (`'none'`, `'last'`, `'all'`, `'pulse'`), `area`, `stacked`, `connectNulls`, `decimate`, `glow`, `entrance: 'draw'` |
 | `area` | `{ labels, series }` | as `line`, filled; `fill: 'gradient' \| 'solid'` |
-| `bar` | `{ labels, series }` | `stacked` (`true` or `'percent'`), `orientation: 'horizontal'`, `radius`, `gap`, `maxBarWidth`, `fill: 'gradient'`, `track`; `series[].type: 'line' \| 'area'` mixes in lines |
+| `bar` | `{ labels, series }` | `stacked` (`true` or `'percent'`), `orientation: 'horizontal'`, `radius`, `gap` (pixels between bars of a group or stacked segments), `groupPadding` (share of each category left empty between bars or groups, `0…1`, `0.5` by default), `maxBarWidth`, `fill: 'gradient'`, `track`; `series[].type: 'line' \| 'area'` mixes in lines |
 | `pie`, `donut` | `[{ name, value }]` | `labels` (names beside the slices), `innerRadius`, `gap`, `cornerRadius`, `maxSize` (largest diameter in pixels; the pie fills the chart without it), `center` (text in the middle), `maxSlices` (the rest is grouped into `othersLabel`) |
 | `gauge` | a number, a ring or rings | `max`, `startAngle`, `angle` (`270` for a dial), `thickness`, `maxSize` (largest diameter), `center` |
 | `radialBar` | `[{ name, value }]`, from the outside in | bars around a center on one scale; `max` (a round number above the largest value by default), `startAngle`, `angle` (`270` by default), `thickness`, `gap`, `cornerRadius`, `maxSize` (largest diameter), `ticks`, `labels` (names where the bars start; without them the legend names the bars), `format` |

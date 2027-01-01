@@ -242,7 +242,7 @@ const CONTROLS: Control[] = [
     min: 0,
     max: 0.8,
     step: 0.05,
-    default: 0.3,
+    default: 0.5,
   },
   {
     id: 'innerRadius',

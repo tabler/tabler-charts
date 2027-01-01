@@ -76,5 +76,8 @@ export const barDemo: Demo = {
     controls.range('Radius', { min: 0, max: 12, step: 1, value: 4 }, (radius) =>
       chart.update({ radius }),
     )
+    controls.range('Group padding', { min: 0, max: 0.8, step: 0.05, value: 0.5 }, (groupPadding) =>
+      chart.update({ groupPadding }),
+    )
   },
 }
