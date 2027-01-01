@@ -87,6 +87,20 @@ describe('bar', () => {
     expect(b.left - a.right).toBeCloseTo(6)
   })
 
+  test('groupPadding widens the space between categories', () => {
+    // Narrow bands, so the padding sets the bar width and not maxBarWidth.
+    const labels = Array.from({ length: 26 }, (_, i) => `Day ${i + 1}`)
+    const series = ['Web', 'Social'].map((name) => ({ name, values: labels.map(() => 10) }))
+    const shareLeftEmpty = (config: Partial<BarOptions>) => {
+      const node = render({ data: { labels, series }, stacked: true, ...config })
+      const [a, b] = ['Day 1', 'Day 2'].map((day) => bounds(barsOf(node, day)[0]?.attrs.d))
+      if (!a || !b) throw new Error('expected two bars')
+      return (b.left - a.right) / (b.left - a.left)
+    }
+    expect(shareLeftEmpty({})).toBeCloseTo(0.5, 1)
+    expect(shareLeftEmpty({ groupPadding: 0.3 })).toBeCloseTo(0.3, 1)
+  })
+
   test('rounds the data end with the given radius', () => {
     const d = (config: Partial<BarOptions>) => barsOf(render(config))[0]?.attrs.d
     expect(d({})).toContain('A4,4')

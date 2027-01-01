@@ -191,10 +191,18 @@ describe('value labels', () => {
       ],
     }
     const wide = (option: object) =>
-      chartToString({ type: bar, data, locale: 'en-US', id: 'v', valueLabels: option } as never, {
-        width: 1200,
-        height: 320,
-      })
+      chartToString(
+        // Wide bars, which leave no free place for some of the line's labels.
+        {
+          type: bar,
+          data,
+          locale: 'en-US',
+          id: 'v',
+          groupPadding: 0.3,
+          valueLabels: option,
+        } as never,
+        { width: 1200, height: 320 },
+      )
     const without = valueLabels(wide({ points: 'all' }))
     const over = valueLabels(wide({ points: 'all', overMarks: true }))
     expect(without.length).toBeLessThan(30)

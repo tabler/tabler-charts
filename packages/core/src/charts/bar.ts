@@ -33,7 +33,7 @@ export interface BarOptions extends CartesianOptions {
   maxBarWidth?: number
   /** Gap between bars of a group, or between stacked segments, in pixels. Defaults to `2`. */
   gap?: number
-  /** Share of each category left empty between groups, `0…1`. Defaults to `0.3`. */
+  /** Share of each category left empty between groups, `0…1`. Defaults to `0.5`. */
   groupPadding?: number
   /**
    * Stack series in one bar per category instead of side by side; `'percent'`
@@ -83,7 +83,7 @@ export const bar: ChartType<BarOptions> = {
       radius = 4,
       maxBarWidth = 24,
       gap = 2,
-      groupPadding = 0.3,
+      groupPadding = 0.5,
       stacked = false,
       orientation = 'vertical',
       curve = 'monotone',
