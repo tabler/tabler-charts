@@ -1,5 +1,12 @@
 # @tabler/charts-bootstrap
 
+## 0.7.1
+
+### Patch Changes
+
+- 0fd7add: Fixed the tooltip on Tabler pages: it takes the theme's tooltip colors in both color modes, and the series names are readable in dark mode
+- @tabler/charts@0.7.1
+
 ## 0.7.0
 
 ### Minor Changes
